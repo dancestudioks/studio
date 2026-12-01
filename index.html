@@ -468,7 +468,10 @@ function fmtDate(val) {
   var s = String(val).trim();
   if (/^\d{2}\.\d{2}\.\d{4}(?:\s+\d{2}:\d{2})?$/.test(s)) return s;
   var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}:\d{2}))?/);
-  if (iso) return iso ? (iso + '.' + iso + '.' + iso + ' ' + iso) : (iso + '.' + iso + '.' + iso);
+  if (iso) {
+    var dStr = iso[3] + '.' + iso[2] + '.' + iso[1];
+    return iso[4] ? (dStr + ' ' + iso[4]) : dStr;
+  }
   if (/(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|GMT)/i.test(s)) {
     var d = new Date(s);
     if (!isNaN(d.getTime())) {
@@ -494,7 +497,7 @@ function parseYMD(ymd) {
   if (!ymd) return null;
   var parts = String(ymd).split('-');
   if (parts.length !== 3) return null;
-  return new Date(Number(parts), Number(parts) - 1, Number(parts));
+  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
 }
 
 function toYMD(d) {
@@ -1662,7 +1665,7 @@ function populateReportMonths() {
   var list = Object.keys(monthsMap).sort().reverse();
   list.forEach(function(ym) {
     var parts = ym.split('-');
-    var label = (ym === nowYM ? '📅 Текущий месяц: ' : '📁 Архив: ') + parts + '.' + parts;
+    var label = (ym === nowYM ? '📅 Текущий месяц: ' : '📁 Архив: ') + parts[1] + '.' + parts[0];
     addOpt(sel, ym, label);
   });
   if (curVal && monthsMap[curVal]) sel.value = curVal;
@@ -1753,6 +1756,7 @@ function adminManualVisit() {
   var parts = val.split('|');
   var classId = parts[0];
   var dateStr = parts[1] || toYMD(new Date());
+
 
   api({ action: 'admin_manual_visit', phones: phones.join(','), classId: classId, date: dateStr }, function(d) {
     alert(d.message);
