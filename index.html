@@ -1752,13 +1752,29 @@ function renderAnalytics() {
 function adminManualVisit() {
   var phones = Object.keys(pickedClientsMap).filter(function(k) { return pickedClientsMap[k]; });
   if (!phones.length) return alert('Отметьте хотя бы одного ученика в списке');
+  var names = phones.map(function(ph) {
+    var cl = (state.clients || []).find(function(x) { return x.phone === ph; });
+    return cl ? cl.name : 'Ученик';
+  });
   var val = document.getElementById('admManualClass').value || '';
   var parts = val.split('|');
-  var classId = parts[0];
+  var classId = parts[0] || '';
   var dateStr = parts[1] || toYMD(new Date());
+  var cls = getNext7DaysSchedule().find(function(s) { return s.classId === classId && s.date === dateStr; }) ||
+            (state.schedule || []).find(function(s) { return s.classId === classId; }) || {};
 
-
-  api({ action: 'admin_manual_visit', phones: phones.join(','), classId: classId, date: dateStr }, function(d) {
+  api({
+    action: 'confirm_visit_batch',
+    phones: phones.join(','),
+    names: names.join('|'),
+    classId: classId,
+    date: dateStr,
+    time: cls.time || '',
+    day: cls.day || '',
+    title: cls.title || '',
+    teacher: cls.teacher || '',
+    location: cls.location || ''
+  }, function(d) {
     alert(d.message);
     if (d.status === 'success') {
       pickedClientsMap = {};
