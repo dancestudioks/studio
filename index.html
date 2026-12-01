@@ -1572,7 +1572,9 @@ function renderAdmin() {
       top.appendChild(btns);
       var sub = el('div', '', s.location + ' | ' + s.teacher); sub.style.fontSize = '12px'; sub.style.color = 'var(--m)';
       c.appendChild(top); c.appendChild(sub);
-      c.appendChild(buildAttendeesNode(s.classId, s.date || todayYMD, true));
+      var nextLesson = all7.find(function(x) { return x.classId === s.classId && !x.isInd; });
+	  var targetLessonDate = s.date || (nextLesson ? nextLesson.date : todayYMD);
+	  c.appendChild(buildAttendeesNode(s.classId, targetLessonDate, true));
       sBox.appendChild(c);
     });
   }
