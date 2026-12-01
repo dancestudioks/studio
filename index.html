@@ -107,7 +107,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycby6pXeZ4R2dfvP_EJrlqGNulOwfTSdLDcTXZWwR921Iv6hAeeApskwZ3Qbu8nKI1B-ciw/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbx2Vsw1YP_W3n7feHP_eU-Zb_YeUS20wV8su3AU5MZ9cdN0aH7fBQ4a5yLnQIBjQgdo2A/exec">
 
   <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
   <div id="authScreen" class="card">
@@ -149,7 +149,6 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <button class="btn-o" onclick="toggleAuthMode(false)">Уже есть аккаунт — войти</button>
     </div>
   </div>
-
   <!-- ГОСТЕВОЕ РАСПИСАНИЕ -->
   <div id="guestSchedScreen" class="hidden">
     <div class="card">
@@ -213,6 +212,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <h4 id="myPaymentsTitle">Мои оплаты</h4>
       <div id="myPaymentsList"></div>
     </div>
+
     <div id="tabProfile" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:flex-start;gap:14px;">
@@ -260,7 +260,6 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <div id="myLogList"></div>
     </div>
   </div>
-
   <!-- КАБИНЕТ ПРЕПОДАВАТЕЛЯ -->
   <div id="teacherApp" class="hidden">
     <div id="tTabSched">
@@ -299,6 +298,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <h4>Заявки на индивидуальные занятия</h4>
       <div id="admIndList"></div>
     </div>
+
     <div id="admTabSched" class="hidden">
       <div class="card">
         <h4 style="margin-top:0;" id="schedFormTitle">Добавить занятие в расписание</h4>
@@ -452,7 +452,7 @@ var comboColorMap = {}, comboColorCounter = 0;
 function getComboStyle(title, location, teacher) {
   var key = normStr(title) + '|' + normStr(location) + '|' + normStr(teacher);
   if (!comboColorMap[key]) {
-    comboColorMap[key] = CARD_PALETTE[comboColorCounter % CARD_PALETTE.length];
+    comboColorMap[key] = CARD_PALETTE.at(comboColorCounter % CARD_PALETTE.length);
     comboColorCounter++;
   }
   return comboColorMap[key];
@@ -469,8 +469,8 @@ function fmtDate(val) {
   if (/^\d{2}\.\d{2}\.\d{4}(?:\s+\d{2}:\d{2})?$/.test(s)) return s;
   var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}:\d{2}))?/);
   if (iso) {
-    var dStr = iso[3] + '.' + iso[2] + '.' + iso[1];
-    return iso[4] ? (dStr + ' ' + iso[4]) : dStr;
+    var dStr = iso.at(3) + '.' + iso.at(2) + '.' + iso.at(1);
+    return iso.at(4) ? (dStr + ' ' + iso.at(4)) : dStr;
   }
   if (/(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|GMT)/i.test(s)) {
     var d = new Date(s);
@@ -497,7 +497,7 @@ function parseYMD(ymd) {
   if (!ymd) return null;
   var parts = String(ymd).split('-');
   if (parts.length !== 3) return null;
-  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return new Date(Number(parts.at(0)), Number(parts.at(1)) - 1, Number(parts.at(2)));
 }
 
 function toYMD(d) {
@@ -523,25 +523,17 @@ function getTariffDurationText(t) {
 function addOpt(sel, val, txt) { var o = document.createElement('option'); o.value = val; o.textContent = txt; sel.appendChild(o); }
 
 function getAuthSession() {
-  if (state.user && state.user.phone && state.user.pin) {
-    return { authPhone: state.user.phone, authPin: state.user.pin };
-  }
+  if (state.user && state.user.phone && state.user.pin) return { authPhone: state.user.phone, authPin: state.user.pin };
   try {
     var saved = JSON.parse(localStorage.getItem('studio_creds') || 'null');
-    if (saved && saved.phone && saved.pin) {
-      return { authPhone: saved.phone, authPin: saved.pin };
-    }
+    if (saved && saved.phone && saved.pin) return { authPhone: saved.phone, authPin: saved.pin };
   } catch (e) {}
   return { authPhone: '', authPin: '' };
 }
 
 function api(params, cb, opts) {
   opts = opts || {};
-  if (!opts.skipLock) {
-    if (isBusy) return;
-    isBusy = true;
-    document.body.classList.add('busy');
-  }
+  if (!opts.skipLock) { if (isBusy) return; isBusy = true; document.body.classList.add('busy'); }
   if (!opts.silent) setStatus('Обновление данных...', true);
 
   var auth = getAuthSession();
@@ -553,30 +545,15 @@ function api(params, cb, opts) {
   for (var k in params) url += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
 
   var script = document.createElement('script');
-  var timer = setTimeout(function() {
-    cleanup();
-    if (!opts.silent) setStatus('Превышено время ожидания сервера', true);
-  }, 15000);
-
+  var timer = setTimeout(function() { cleanup(); if (!opts.silent) setStatus('Превышено время ожидания сервера', true); }, 15000);
   function cleanup() {
     clearTimeout(timer);
-    if (!opts.skipLock) {
-      isBusy = false;
-      document.body.classList.remove('busy');
-    }
+    if (!opts.skipLock) { isBusy = false; document.body.classList.remove('busy'); }
     if (script.parentNode) script.parentNode.removeChild(script);
     try { delete window[cbName]; } catch (e) {}
   }
-
-  window[cbName] = function(data) {
-    cleanup();
-    if (!opts.silent) setStatus('', false);
-    if (cb) cb(data);
-  };
-  script.onerror = function() {
-    cleanup();
-    if (!opts.silent) setStatus('Ошибка связи с сервером.', true);
-  };
+  window[cbName] = function(data) { cleanup(); if (!opts.silent) setStatus('', false); if (cb) cb(data); };
+  script.onerror = function() { cleanup(); if (!opts.silent) setStatus('Ошибка связи с сервером.', true); };
   script.src = url;
   document.body.appendChild(script);
 }
@@ -606,7 +583,7 @@ function getNext7DaysSchedule() {
   for (var i = 0; i < 7; i++) {
     var d = new Date(todayStart);
     d.setDate(todayStart.getDate() + i);
-    var dayName = daysMap[d.getDay()];
+    var dayName = daysMap.at(d.getDay());
     var dateStr = toYMD(d);
 
     (state.schedule || []).forEach(function(s) {
@@ -620,7 +597,7 @@ function getNext7DaysSchedule() {
         var isPastToday = false;
         if (dateStr === todayYMD && s.time && String(s.time).indexOf(':') !== -1) {
           var tp = String(s.time).split(':');
-          var lessonMins = Number(tp[0]) * 60 + Number(tp[1] || 0);
+          var lessonMins = Number(tp.at(0)) * 60 + Number(tp.at(1) || 0);
           if (!isNaN(lessonMins) && lessonMins < nowMinutes) isPastToday = true;
         }
         res.push({
@@ -636,7 +613,7 @@ function getNext7DaysSchedule() {
         var isPastInd = false;
         if (dateStr === todayYMD && ind.time && String(ind.time).indexOf(':') !== -1) {
           var itp = String(ind.time).split(':');
-          var indMins = Number(itp[0]) * 60 + Number(itp[1] || 0);
+          var indMins = Number(itp.at(0)) * 60 + Number(itp.at(1) || 0);
           if (!isNaN(indMins) && indMins < nowMinutes) isPastInd = true;
         }
         res.push({
@@ -702,7 +679,7 @@ function loadGuestData() {
 
 function toggleAuthMode(isReg) { document.getElementById('loginForm').classList.toggle('hidden', isReg); document.getElementById('regForm').classList.toggle('hidden', !isReg); }
 function handlePhoto(inp, mode) {
-  var f = inp.files[0]; if (!f) return;
+  var f = inp.files.item(0); if (!f) return;
   var r = new FileReader(); r.onload = function(e) {
     var img = new Image(); img.onload = function() {
       var c = document.createElement('canvas'); c.width = 240; c.height = 240;
@@ -887,7 +864,7 @@ function openClientQuickModal(phone) {
   if (!c) return alert('Карточка ученика не найдена');
   var logs = (state.clientLogs || []).filter(function(l) { return l.phone === phone; });
   var pays = (state.payments || []).filter(function(p) { return p.phone === phone && p.status === 'confirmed'; });
-  var lastPay = pays.length ? pays : null;
+  var lastPay = pays.length ? pays.at(0) : null;
   var body = document.getElementById('cqmBody'); body.innerHTML = '';
 
   var topRow = el('div', 'row'); topRow.style.justifyContent = 'flex-start'; topRow.style.gap = '14px'; topRow.style.marginBottom = '10px';
@@ -977,6 +954,7 @@ function buildAttendeesNode(classId, dateStr, isStaff) {
   box.appendChild(chips);
   return box;
 }
+
 function openLessonModal(s, isStaff) {
   document.getElementById('lmTitle').textContent = s.title + ' (' + s.day + ' ' + s.time + ')';
   var body = document.getElementById('lmBody'); body.innerHTML = '';
@@ -994,7 +972,7 @@ function renderWeekGrid(items, containerId, isStaff) {
   var cols = [];
   for (var i = 0; i < 7; i++) {
     var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-    cols.push({ day: daysMap[d.getDay()], date: toYMD(d), isToday: i === 0 });
+    cols.push({ day: daysMap.at(d.getDay()), date: toYMD(d), isToday: i === 0 });
   }
   cols.forEach(function(colInfo) {
     var col = el('div', 'week-col');
@@ -1242,14 +1220,27 @@ function bookClass(classId, dateStr) {
   if (!subSt.isActive) {
     if (!confirm('У вас 0 занятий. Записаться сейчас в кредит (оплатите перед занятием)?')) return;
   }
-  api({ action: 'book_class', phone: state.user.phone, classId: classId, date: dateStr }, function(d) {
+  var cls = getNext7DaysSchedule().find(function(s) { return s.classId === classId && s.date === dateStr; }) ||
+            (state.schedule || []).find(function(s) { return s.classId === classId; }) || {};
+  api({
+    action: 'book',
+    phone: state.user.phone,
+    clientName: state.user.name,
+    classId: classId,
+    date: dateStr,
+    time: cls.time || '',
+    day: cls.day || '',
+    title: cls.title || '',
+    teacher: cls.teacher || '',
+    location: cls.location || ''
+  }, function(d) {
     alert(d.message); doLogin(true);
   });
 }
 
 function cancelVisit(visitId) {
   if (!confirm('Отменить запись на занятие?')) return;
-  api({ action: 'cancel_visit', phone: state.user.phone, visitId: visitId }, function(d) {
+  api({ action: 'cancel', phone: state.user.phone, visitId: visitId }, function(d) {
     alert(d.message); doLogin(true);
   });
 }
@@ -1266,6 +1257,7 @@ function bookInd() {
   var p = {
     action: 'book_ind',
     phone: state.user.phone,
+    clientName: state.user.name,
     location: document.getElementById('indLoc').value,
     style: document.getElementById('indStyleSel').value,
     teacher: document.getElementById('indTeacherSel').value,
@@ -1484,7 +1476,6 @@ function setAdmSchedView(mode) {
   document.getElementById('admSchedGrid').classList.toggle('hidden', mode !== 'grid');
   renderAdmin();
 }
-
 function renderAdmin() {
   var alertsBox = document.getElementById('admAlertsBox'); alertsBox.innerHTML = '';
   var today = new Date(); today.setHours(0, 0, 0, 0);
@@ -1510,7 +1501,7 @@ function renderAdmin() {
     if (!s.isToday || s.isPastToday) return;
     var tp = String(s.time || '').split(':');
     if (tp.length < 2) return;
-    var lessonMins = Number(tp) * 60 + Number(tp);
+    var lessonMins = Number(tp.at(0)) * 60 + Number(tp.at(1));
     var diffMins = lessonMins - nowMinutes;
     if (diffMins >= 0 && diffMins <= 120) {
       var al2 = el('div', 'alert-box', '⏰ Предстоящий урок сегодня (' + fmtDate(s.date) + ') в ' + s.time + ' — ' + s.title + ' (' + s.location + ')');
@@ -1561,6 +1552,7 @@ function renderAdmin() {
     btns.appendChild(b1); btns.appendChild(b2);
     c.appendChild(top); c.appendChild(sub); c.appendChild(btns); iBox.appendChild(c);
   });
+
   var sBox = document.getElementById('admSchedList'); sBox.innerHTML = '';
   if (admSchedViewMode === 'grid') {
     sBox.classList.add('hidden');
@@ -1586,7 +1578,7 @@ function renderAdmin() {
   }
 
   var pBox = document.getElementById('admPayList'); pBox.innerHTML = '';
-  var pays = state.payments.filter(function(p) { return p.status === 'pending'; });
+  var pays = state.payments.filter(function(p) { return p.status === 'client_paid' || p.status === 'pending'; });
   if (!pays.length) pBox.appendChild(el('div', 'card', 'Нет ожидающих оплат'));
   pays.forEach(function(p) {
     var c = el('div', 'card');
@@ -1642,7 +1634,6 @@ function renderAdmin() {
   populateReportMonths();
   renderAnalytics();
 }
-
 function sendBroadcastNews() {
   var txt = document.getElementById('admBroadcastText').value.trim();
   if (!txt) return alert('Введите текст объявления');
@@ -1665,7 +1656,7 @@ function populateReportMonths() {
   var list = Object.keys(monthsMap).sort().reverse();
   list.forEach(function(ym) {
     var parts = ym.split('-');
-    var label = (ym === nowYM ? '📅 Текущий месяц: ' : '📁 Архив: ') + parts[1] + '.' + parts[0];
+    var label = (ym === nowYM ? '📅 Текущий месяц: ' : '📁 Архив: ') + parts.at(1) + '.' + parts.at(0);
     addOpt(sel, ym, label);
   });
   if (curVal && monthsMap[curVal]) sel.value = curVal;
@@ -1682,6 +1673,7 @@ function filterSchoolClients() {
   if (prev) iSel.value = prev;
   inspectClient();
 }
+
 function inspectClient() {
   var ph = document.getElementById('admInspectSelect').value;
   var box = document.getElementById('admInspectCard'); box.innerHTML = '';
@@ -1748,7 +1740,6 @@ function renderAnalytics() {
   });
   box.appendChild(c2);
 }
-
 function adminManualVisit() {
   var phones = Object.keys(pickedClientsMap).filter(function(k) { return pickedClientsMap[k]; });
   if (!phones.length) return alert('Отметьте хотя бы одного ученика в списке');
@@ -1758,8 +1749,8 @@ function adminManualVisit() {
   });
   var val = document.getElementById('admManualClass').value || '';
   var parts = val.split('|');
-  var classId = parts[0] || '';
-  var dateStr = parts[1] || toYMD(new Date());
+  var classId = parts.at(0) || '';
+  var dateStr = parts.at(1) || toYMD(new Date());
   var cls = getNext7DaysSchedule().find(function(s) { return s.classId === classId && s.date === dateStr; }) ||
             (state.schedule || []).find(function(s) { return s.classId === classId; }) || {};
 
@@ -1785,8 +1776,13 @@ function adminManualVisit() {
   });
 }
 
-function confirmVisit(id) { api({ action: 'confirm_visit', visitId: id }, function(d) { alert(d.message); doLogin(true); }); }
-function updInd(id, st) { api({ action: 'update_ind', indId: id, status: st }, function(d) { alert(d.message); doLogin(true); }); }
+function confirmVisit(id) {
+  var v = (state.visits || []).find(function(x) { return x.visitId === id; }) || {};
+  api({ action: 'confirm_visit', visitId: id, phone: v.phone || '', date: v.date || '', time: v.time || '', day: v.day || '', title: v.title || '' }, function(d) {
+    alert(d.message); doLogin(true);
+  });
+}
+function updInd(id, st) { api({ action: st === 'confirmed' ? 'confirm_ind' : 'reject_ind', indId: id }, function(d) { alert(d.message); doLogin(true); }); }
 function confirmPay(id) { api({ action: 'confirm_payment', payId: id }, function(d) { alert(d.message); doLogin(true); }); }
 function rejectPay(id) { if (!confirm('Отклонить оплату?')) return; api({ action: 'reject_payment', payId: id }, function(d) { alert(d.message); doLogin(true); }); }
 
@@ -1845,14 +1841,14 @@ function deleteTariffItem(id) { if (!confirm('Удалить абонемент?
 function addDictItem(type) {
   var val = type === 'teacher' ? document.getElementById('newTeacherName').value : document.getElementById('newDirName').value;
   if (!val.trim()) return;
-  api({ action: 'add_dict', type: type, name: val.trim() }, function(d) {
+  api({ action: type === 'teacher' ? 'add_teacher' : 'add_direction', name: val.trim() }, function(d) {
     alert(d.message);
     document.getElementById('newTeacherName').value = ''; document.getElementById('newDirName').value = '';
     doLogin(true);
   });
 }
 
-function delDictItem(type, id) { if (!confirm('Удалить запись?')) return; api({ action: 'del_dict', type: type, id: id }, function(d) { alert(d.message); doLogin(true); }); }
+function delDictItem(type, id) { if (!confirm('Удалить запись?')) return; api({ action: type === 'teacher' ? 'delete_teacher' : 'delete_direction', id: id }, function(d) { alert(d.message); doLogin(true); }); }
 </script>
 </body>
 </html>
