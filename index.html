@@ -1993,6 +1993,12 @@ buildAttendeesNode = function(classId, dateStr, isStaff) {
   var targetDate = dateStr || todayYMD;
   if (targetDate < todayYMD) return node;
 
+  var cls = (state.schedule || []).find(function(s) { return s.classId === classId; });
+  var titleLow = normStr(cls ? cls.title : '');
+  if (titleLow.indexOf('lady') !== -1 || titleLow.indexOf('леди') !== -1 || titleLow.indexOf('соло') !== -1 || titleLow.indexOf('solo') !== -1) {
+    return node;
+  }
+
   var list = (state.visits || []).filter(function(v) {
     return v.classId === classId && v.status === 'booked' && v.date === targetDate;
   });
