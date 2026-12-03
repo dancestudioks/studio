@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d28d9">
 <title>Студия Танцев — CRM</title>
+<link rel="preconnect" href="https://script.google.com">
 <style>
 :root { --p:#6d28d9; --bg:#f3f4f6; --c:#ffffff; --t:#111827; --m:#4b5563; --b:#e5e7eb; --s:#10b981; --d:#ef4444; --w:#f59e0b; }
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -80,12 +81,18 @@ body.busy button { opacity: 0.6; pointer-events: none; }
 .notif-dot { display: inline-block; width: 9px; height: 9px; background: var(--d); border-radius: 50%; margin-left: 4px; vertical-align: middle; }
 .sub-manage-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px; margin-top: 12px; }
 hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
+.scroll-top-btn { position: fixed; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); width: 42px; height: 42px; border-radius: 50%; background: var(--p); color: #fff; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(109,40,217,0.35); z-index: 28; padding: 0; margin: 0; border: 2px solid #fff; }
+.debt-chip-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.debt-row { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
 <header>
   <div><strong style="font-size:19px;">Студия Танцев</strong><div id="hdrSub" style="font-size:13px;opacity:.9;">Красное Село • Кировский завод</div></div>
-  <button type="button" id="logoutBtn" class="btn-sm hidden" style="background:rgba(255,255,255,0.2);" onclick="doLogout()">Выйти</button>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button type="button" id="refreshBtn" class="btn-sm hidden" title="Обновить данные" style="background:rgba(255,255,255,0.2);padding:8px 10px;" onclick="refreshAppData()">🔄</button>
+    <button type="button" id="logoutBtn" class="btn-sm hidden" style="background:rgba(255,255,255,0.2);" onclick="doLogout()">Выйти</button>
+  </div>
 </header>
 
 <div id="lessonModal" class="modal-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
@@ -166,6 +173,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <div class="row">
         <select id="gLoc" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все локации</option><option value="Красное Село">Красное Село</option><option value="Кировский завод">Кировский завод</option></select>
         <select id="gDir" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все направления</option></select>
+        <select id="gTch" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все педагоги</option></select>
       </div>
       <div class="sub-tabs" style="margin-top:10px;margin-bottom:0;">
         <button type="button" class="sub-tab active" id="gBtnViewList" onclick="setGuestSchedView('list')">📋 Список (7 дней)</button>
@@ -183,6 +191,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         <div class="row">
           <select id="fLoc" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все локации</option><option value="Красное Село">Красное Село</option><option value="Кировский завод">Кировский завод</option></select>
           <select id="fDir" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все направления</option></select>
+          <select id="fTch" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все педагоги</option></select>
         </div>
         <div class="sub-tabs" style="margin-top:10px;margin-bottom:0;">
           <button type="button" class="sub-tab active" id="btnViewList" onclick="setSchedView('list')">📋 Список (7 дней)</button>
@@ -378,11 +387,16 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
           <div id="dirsListBox" style="margin-top:10px;"></div>
         </div>
       </div>
-      <div id="subClients" class="hidden">
+            <div id="subClients" class="hidden">
         <div class="card">
           <h4 style="margin-top:0;">Карточка ученика и управление абонементом</h4>
+          <div class="sub-tabs" style="margin-bottom:8px;">
+            <button type="button" class="sub-tab active" id="btnCliAll" onclick="setSchoolClientFilter('all')">👥 Все ученики</button>
+            <button type="button" class="sub-tab" id="btnCliDebt" onclick="setSchoolClientFilter('debt')">⚠️ Долги и истекающие</button>
+          </div>
           <input type="text" id="admSchoolClientSearch" placeholder="🔍 Поиск по фамилии или имени..." oninput="filterSchoolClients()" autocomplete="off">
           <select id="admInspectSelect" onchange="inspectClient()"></select>
+          <div id="admDebtListBox" class="hidden"></div>
         </div>
         <div id="admInspectCard"></div>
       </div>
@@ -422,6 +436,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
   <button type="button" onclick="showAdminTab('admTabPayments',this)"><span class="nav-ico">💳</span><span class="nav-lbl">Абонементы</span></button>
   <button type="button" onclick="showAdminTab('admTabSchool',this)"><span class="nav-ico">🏫</span><span class="nav-lbl">Школа</span></button>
 </nav>
+<button type="button" id="scrollTopBtn" class="scroll-top-btn hidden" title="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 var STUDIO_GAS_URL = 'https://script.google.com/macros/s/AKfycbxAn3S-c3OGUIbn_OR2-PV1knB7rRqiAiM7xW8dGZAZ_JBtb74CfK_caPpA0kr-SfMl_g/exec';
 
@@ -1936,6 +1951,225 @@ function addDictItem(type) {
 }
 
 function delDictItem(type, id) { if (!confirm('Удалить запись?')) return; api({ action: type === 'teacher' ? 'delete_teacher' : 'delete_direction', id: id }, function(d) { alert(d.message); doLogin(true); }); }
+function normalizeRuPhoneInput(inp) {
+  if (!inp) return;
+  var digits = String(inp.value || '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.charAt(0) === '8') {
+    digits = '7' + digits.slice(1);
+  } else if (digits.length === 10 && digits.charAt(0) === '9') {
+    digits = '7' + digits;
+  }
+  if (digits.length > 11) digits = digits.slice(0, 11);
+  inp.value = digits;
+}
+
+['lPhone', 'rPhone', 'ePhone'].forEach(function(id) {
+  var elPh = document.getElementById(id);
+  if (elPh) {
+    elPh.addEventListener('input', function() { normalizeRuPhoneInput(elPh); });
+    elPh.addEventListener('blur', function() { normalizeRuPhoneInput(elPh); });
+  }
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    ['lessonModal', 'clientQuickModal', 'peerModal', 'fullPhotoModal'].forEach(function(mid) {
+      var m = document.getElementById(mid);
+      if (m) m.classList.add('hidden');
+    });
+  }
+});
+
+window.addEventListener('scroll', function() {
+  var btn = document.getElementById('scrollTopBtn');
+  if (!btn) return;
+  btn.classList.toggle('hidden', window.scrollY < 320);
+}, { passive: true });
+
+var origBuildAttendeesNode = buildAttendeesNode;
+buildAttendeesNode = function(classId, dateStr, isStaff) {
+  var node = origBuildAttendeesNode(classId, dateStr, isStaff);
+  var todayYMD = toYMD(new Date());
+  var targetDate = dateStr || todayYMD;
+  if (targetDate < todayYMD) return node;
+
+  var list = (state.visits || []).filter(function(v) {
+    return v.classId === classId && v.status === 'booked' && v.date === targetDate;
+  });
+  var mCount = 0, fCount = 0;
+  list.forEach(function(v) {
+    var cl = (state.clients || []).find(function(x) { return x.phone === v.phone; });
+    if (cl && cl.gender === 'M') mCount++; else fCount++;
+  });
+
+  if (mCount !== fCount) {
+    var hintRow = el('div', '', mCount < fCount
+      ? ('💡 Для баланса в парах не хватает партнёров (🕺 +' + (fCount - mCount) + ')')
+      : ('💡 Для баланса в парах не хватает партнёрш (💃 +' + (mCount - fCount) + ')'));
+    hintRow.style.cssText = 'font-size:12.5px;color:#4f46e5;font-weight:600;margin-top:6px;';
+    node.appendChild(hintRow);
+  }
+  return node;
+};
+
+var schoolClientFilterMode = 'all';
+function setSchoolClientFilter(mode) {
+  schoolClientFilterMode = mode;
+  document.getElementById('btnCliAll').classList.toggle('active', mode === 'all');
+  document.getElementById('btnCliDebt').classList.toggle('active', mode === 'debt');
+  filterSchoolClients();
+}
+
+function isClientDebtOrExpiring(c) {
+  if (c.role !== 'client') return false;
+  var bal = Number(c.balance || 0);
+  if (bal <= 0) return true;
+  if (c.expireDate) {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var exp = parseYMD(c.expireDate);
+    if (exp) {
+      var diff = Math.round((exp - today) / 86400000);
+      if (diff <= 3) return true;
+    }
+  }
+  return false;
+}
+
+function copyReminderText(c) {
+  var firstName = String(c.name || '').split(' ').slice(1).join(' ') || c.name;
+  var bal = Number(c.balance || 0);
+  var reason = bal < 0
+    ? ('у вас образовался долг по занятиям (' + bal + ' зан.)')
+    : (bal === 0 ? 'у вас закончились занятия по абонементу' : ('срок действия вашего абонемента заканчивается ' + fmtDate(c.expireDate)));
+  var msg = 'Привет, ' + firstName + '! Напоминаем из Студии Танцев: ' + reason + '. Будем рады продлению абонемента перед следующим занятием 💜';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg);
+  }
+  alert('Текст напоминания скопирован! Можно вставить в ВК или мессенджер.');
+}
+
+var origFilterSchoolClients = filterSchoolClients;
+filterSchoolClients = function() {
+  var q = normStr(document.getElementById('admSchoolClientSearch').value);
+  var iSel = document.getElementById('admInspectSelect');
+  var debtBox = document.getElementById('admDebtListBox');
+  var prev = iSel.value;
+  iSel.innerHTML = '';
+
+  var allClients = (state.clients || []).filter(function(c) {
+    if (c.role !== 'client') return false;
+    if (schoolClientFilterMode === 'debt' && !isClientDebtOrExpiring(c)) return false;
+    return !q || normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
+  });
+
+  allClients.forEach(function(c) {
+    var tag = Number(c.balance || 0) <= 0 ? ' ⚠️' : '';
+    addOpt(iSel, c.phone, c.name + ' (+' + c.phone + ')' + tag);
+  });
+  if (prev && allClients.some(function(x) { return x.phone === prev; })) iSel.value = prev;
+
+  if (debtBox) {
+    debtBox.innerHTML = '';
+    if (schoolClientFilterMode === 'debt') {
+      debtBox.classList.remove('hidden');
+      if (!allClients.length) {
+        debtBox.appendChild(el('div', 'hint', 'Отлично! Учеников с долгами или истекающим сроком сейчас нет.'));
+      } else {
+        var listWrap = el('div', 'debt-chip-list');
+        allClients.forEach(function(c) {
+          var row = el('div', 'debt-row');
+          var info = el('div');
+          info.appendChild(makeClientLink(c.name, c.phone));
+          var stTxt = Number(c.balance || 0) <= 0
+            ? (' • Остаток: ' + c.balance + ' зан.')
+            : (' • Истекает: ' + fmtDate(c.expireDate));
+          var sub = el('div', '', '+' + c.phone + stTxt);
+          sub.style.fontSize = '13px'; sub.style.color = '#991b1b';
+          info.appendChild(sub);
+
+          var btns = el('div', 'row');
+          var bCopy = el('button', 'btn-w btn-sm', '📲 Напомнить');
+          bCopy.type = 'button';
+          bCopy.onclick = function() { copyReminderText(c); };
+          btns.appendChild(bCopy);
+
+          if (c.vk && c.vk.indexOf('http') === 0) {
+            var aVk = el('a', '', 'ВК');
+            aVk.href = c.vk; aVk.target = '_blank';
+            aVk.style.cssText = 'background:#2563eb;color:#fff;padding:8px 11px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;';
+            btns.appendChild(aVk);
+          }
+
+          row.appendChild(info);
+          row.appendChild(btns);
+          listWrap.appendChild(row);
+        });
+        debtBox.appendChild(listWrap);
+      }
+    } else {
+      debtBox.classList.add('hidden');
+    }
+  }
+
+  inspectClient();
+};
+function refreshAppData() {
+  if (state.user) {
+    doLogin(false);
+  } else {
+    loadGuestData();
+    alert('Расписание обновлено');
+  }
+}
+
+var origInitApp = initApp;
+initApp = function() {
+  origInitApp();
+  var rBtn = document.getElementById('refreshBtn');
+  if (rBtn) rBtn.classList.remove('hidden');
+};
+
+var origSavePrefs = savePrefs;
+savePrefs = function() {
+  origSavePrefs();
+  var fTch = document.getElementById('fTch');
+  if (fTch) localStorage.setItem('studio_tch', fTch.value);
+};
+
+var origRenderGuestViews = renderGuestViews;
+renderGuestViews = function() {
+  var gTch = document.getElementById('gTch');
+  if (gTch && gTch.options.length <= 1) {
+    var tchs = {};
+    (state.schedule || []).forEach(function(s) { if (s.teacher) tchs[s.teacher] = true; });
+    Object.keys(tchs).forEach(function(t) { addOpt(gTch, t, t); });
+  }
+  origRenderGuestViews();
+};
+
+var origRenderClient = renderClient;
+renderClient = function() {
+  var fTch = document.getElementById('fTch');
+  if (fTch && fTch.options.length <= 1) {
+    var tchs = {};
+    (state.schedule || []).forEach(function(s) { if (s.teacher) tchs[s.teacher] = true; });
+    (state.teachers || []).forEach(function(t) { if (t.name) tchs[t.name] = true; });
+    Object.keys(tchs).forEach(function(t) { addOpt(fTch, t, t); });
+  }
+  var sTch = localStorage.getItem('studio_tch');
+  if (sTch && fTch) fTch.value = sTch;
+  origRenderClient();
+};
+
+var origGetNext7DaysSchedule = getNext7DaysSchedule;
+getNext7DaysSchedule = function() {
+  var list = origGetNext7DaysSchedule();
+  var isGuest = !state.user;
+  var selTch = document.getElementById(isGuest ? 'gTch' : 'fTch');
+  var tchVal = selTch ? selTch.value : 'all';
+  if (!tchVal || tchVal === 'all') return list;
+  return list.filter(function(s) { return s.teacher === tchVal; });
+};
 </script>
 </body>
 </html>
