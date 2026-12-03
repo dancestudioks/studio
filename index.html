@@ -2170,6 +2170,135 @@ getNext7DaysSchedule = function() {
   if (!tchVal || tchVal === 'all') return list;
   return list.filter(function(s) { return s.teacher === tchVal; });
 };
+function getAdminManualClassesList() {
+  var daysMap = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  var now = new Date();
+  var nowMs = now.getTime();
+  var twelveHoursMs = 12 * 3600 * 1000;
+  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  var recentAndUpcoming = [];
+  var olderPast = [];
+
+  for (var offset = -2; offset <= 6; offset++) {
+    var d = new Date(todayStart);
+    d.setDate(todayStart.getDate() + offset);
+    var dayName = daysMap.at(d.getDay());
+    var dateStr = toYMD(d);
+
+    (state.schedule || []).forEach(function(s) {
+      var match = false;
+      if (s.date) {
+        if (s.date === dateStr) match = true;
+      } else if (s.day === dayName) {
+        match = true;
+      }
+      if (!match) return;
+
+      var tp = String(s.time || '00:00').split(':');
+      var lessonDateObj = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(tp.at(0) || 0), Number(tp.at(1) || 0));
+      var diffMs = nowMs - lessonDateObj.getTime();
+
+      var item = {
+        classId: s.classId,
+        date: dateStr,
+        day: dayName,
+        time: s.time,
+        title: s.title,
+        teacher: s.teacher,
+        location: s.location,
+        lessonMs: lessonDateObj.getTime(),
+        isOlderThan12h: (diffMs > twelveHoursMs),
+        isWithinPast12h: (diffMs >= 0 && diffMs <= twelveHoursMs)
+      };
+
+      if (item.isOlderThan12h) {
+        olderPast.push(item);
+      } else {
+        recentAndUpcoming.push(item);
+      }
+    });
+  }
+
+  recentAndUpcoming.sort(function(a, b) { return a.lessonMs - b.lessonMs; });
+  olderPast.sort(function(a, b) { return b.lessonMs - a.lessonMs; });
+
+  return { recentAndUpcoming: recentAndUpcoming, olderPast: olderPast };
+}
+
+var origRenderAdminForPast = renderAdmin;
+renderAdmin = function() {
+  origRenderAdminForPast();
+
+  var cSel = document.getElementById('admManualClass');
+  if (!cSel) return;
+  var prevVal = cSel.value;
+  cSel.innerHTML = '';
+
+  var groups = getAdminManualClassesList();
+
+  groups.recentAndUpcoming.forEach(function(s) {
+    var prefix = s.isWithinPast12h ? '🕐 Недавно (<12ч): ' : '';
+    var label = prefix + fmtDate(s.date) + ' (' + s.day + ' ' + s.time + ') ' + s.title + ' — ' + s.location;
+    addOpt(cSel, s.classId + '|' + s.date, label);
+  });
+
+  if (groups.olderPast.length) {
+    var sep = document.createElement('option');
+    sep.disabled = true;
+    sep.textContent = '── Прошедшие (>12 часов назад) ──';
+    cSel.appendChild(sep);
+
+    groups.olderPast.forEach(function(s) {
+      var label = '🕒 ' + fmtDate(s.date) + ' (' + s.day + ' ' + s.time + ') ' + s.title + ' — ' + s.location;
+      addOpt(cSel, s.classId + '|' + s.date, label);
+    });
+  }
+
+  if (prevVal && Array.from(cSel.options).some(function(o) { return o.value === prevVal; })) {
+    cSel.value = prevVal;
+  }
+};
+
+var origAdminManualVisit = adminManualVisit;
+adminManualVisit = function() {
+  var phones = Object.keys(pickedClientsMap).filter(function(k) { return pickedClientsMap[k]; });
+  if (!phones.length) return alert('Отметьте хотя бы одного ученика в списке');
+  var names = phones.map(function(ph) {
+    var cl = (state.clients || []).find(function(x) { return x.phone === ph; });
+    return cl ? cl.name : 'Ученик';
+  });
+  var val = document.getElementById('admManualClass').value || '';
+  var parts = val.split('|');
+  var classId = parts.at(0) || '';
+  var dateStr = parts.at(1) || toYMD(new Date());
+
+  var groups = getAdminManualClassesList();
+  var allItems = groups.recentAndUpcoming.concat(groups.olderPast);
+  var cls = allItems.find(function(s) { return s.classId === classId && s.date === dateStr; }) ||
+            (state.schedule || []).find(function(s) { return s.classId === classId; }) || {};
+
+  api({
+    action: 'confirm_visit_batch',
+    phones: phones.join(','),
+    names: names.join('|'),
+    classId: classId,
+    date: dateStr,
+    time: cls.time || '',
+    day: cls.day || '',
+    title: cls.title || '',
+    teacher: cls.teacher || '',
+    location: cls.location || ''
+  }, function(d) {
+    alert(d.message);
+    if (d.status === 'success') {
+      pickedClientsMap = {};
+      document.getElementById('admClientSearch').value = '';
+      updatePickedCounter();
+      doLogin(true);
+    }
+  });
+};
 </script>
 </body>
 </html>
