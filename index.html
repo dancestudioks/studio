@@ -9,130 +9,140 @@
 <meta name="theme-color" content="#6d28d9">
 <title>Студия Танцев — CRM</title>
 <style>
-:root { --p:#6d28d9; --bg:#f3f4f6; --c:#ffffff; --t:#111827; --m:#6b7280; --b:#e5e7eb; --s:#10b981; --d:#ef4444; --w:#f59e0b; }
+:root { --p:#6d28d9; --bg:#f3f4f6; --c:#ffffff; --t:#111827; --m:#4b5563; --b:#e5e7eb; --s:#10b981; --d:#ef4444; --w:#f59e0b; }
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-body { margin: 0; background: var(--bg); color: var(--t); padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
-header { background: var(--p); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-.wrap { max-width: 680px; margin: 0 auto; padding: 12px; }
-.card { background: var(--c); border-radius: 14px; padding: 15px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+body { margin: 0; background: var(--bg); color: var(--t); font-size: 15px; line-height: 1.45; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+header { background: var(--p); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+.wrap { max-width: 720px; margin: 0 auto; padding: 12px; }
+.card { background: var(--c); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); font-size: 15px; }
+.card h3 { font-size: 19px; }
+.card h4 { font-size: 17px; }
+h4 { font-size: 17px; margin: 14px 0 8px; }
 .hidden { display: none !important; }
-input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--b); border-radius: 10px; font-size: 16px; margin-top: 6px; background: #fff; }
-.hint { font-size: 11px; color: var(--m); margin-top: 3px; display: block; }
-button { background: var(--p); color: #fff; border: none; padding: 12px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; width: 100%; margin-top: 10px; }
+input, select, textarea { width: 100%; padding: 13px; border: 1px solid var(--b); border-radius: 10px; font-size: 16px; margin-top: 6px; background: #fff; color: var(--t); }
+.hint { font-size: 13px; color: var(--m); margin-top: 4px; display: block; line-height: 1.35; }
+button { background: var(--p); color: #fff; border: none; padding: 13px 15px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; width: 100%; margin-top: 10px; }
 body.busy button { opacity: 0.6; pointer-events: none; }
 .btn-s { background: var(--s); } .btn-d { background: var(--d); } .btn-w { background: var(--w); }
-.btn-o { background: transparent; border: 1px solid var(--p); color: var(--p); }
-.btn-sm { width: auto; padding: 7px 12px; font-size: 12px; margin-top: 0; }
-.nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--b); display: flex; z-index: 30; padding-bottom: env(safe-area-inset-bottom); }
-.nav button { flex: 1; background: none; color: var(--m); border-radius: 0; padding: 10px 2px; font-size: 11px; margin: 0; border-top: 3px solid transparent; }
-.nav button.active { color: var(--p); border-top-color: var(--p); font-weight: 700; }
-.badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #ede9fe; color: var(--p); }
+.btn-o { background: transparent; border: 1.5px solid var(--p); color: var(--p); }
+.btn-sm { width: auto; padding: 9px 13px; font-size: 14px; margin-top: 0; }
+.nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--b); display: flex; align-items: stretch; z-index: 30; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(0,0,0,0.06); }
+.nav button { flex: 1; min-width: 0; background: none; color: var(--m); border-radius: 0; padding: 8px 2px 9px; margin: 0; border-top: 3px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; line-height: 1.1; }
+.nav button .nav-ico { font-size: 22px; line-height: 1; display: block; }
+.nav button .nav-lbl { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }
+@media (max-width: 370px) {
+  .nav button .nav-ico { font-size: 20px; }
+  .nav button .nav-lbl { font-size: 11px; }
+}
+.nav button.active { color: var(--p); border-top-color: var(--p); background: #faf5ff; }
+.badge { display: inline-block; padding: 5px 9px; border-radius: 7px; font-size: 12.5px; font-weight: 700; background: #ede9fe; color: var(--p); }
 .badge-loc { background: #dbeafe; color: #1e40af; }
 .badge-ind { background: #fce7f3; color: #be185d; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #ede9fe; color: var(--p); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; border: 2px solid var(--p); }
-.mini-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1px solid #fff; background: #ddd; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; }
-.peer-chip { display: inline-flex; align-items: center; gap: 5px; background: #f3f4f6; padding: 3px 8px 3px 3px; border-radius: 20px; border: 1px solid #e5e7eb; cursor: pointer; font-size: 12px; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #ede9fe; color: var(--p); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex-shrink: 0; border: 2px solid var(--p); }
+.mini-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid #fff; background: #ddd; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; }
+.peer-chip { display: inline-flex; align-items: center; gap: 6px; background: #f3f4f6; padding: 4px 10px 4px 4px; border-radius: 20px; border: 1px solid #e5e7eb; cursor: pointer; font-size: 13.5px; font-weight: 500; }
 .peer-chip:hover { border-color: var(--p); background: #ede9fe; }
-.clickable-client { color: var(--p); text-decoration: underline; cursor: pointer; font-weight: 700; }
+.clickable-client { color: var(--p); text-decoration: underline; cursor: pointer; font-weight: 700; font-size: 15px; }
 .clickable-photo { cursor: zoom-in; transition: transform 0.15s; }
 .clickable-photo:hover { transform: scale(1.04); }
-.day-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-.day-tab { width: auto; flex-shrink: 0; padding: 6px 11px; border-radius: 20px; font-size: 12px; margin: 0; background: #e5e7eb; color: #374151; }
+.day-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
+.day-tab { width: auto; flex-shrink: 0; padding: 8px 13px; border-radius: 20px; font-size: 14px; font-weight: 600; margin: 0; background: #e5e7eb; color: #374151; }
 .day-tab.active { background: var(--p); color: #fff; }
-.week-grid { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
-.week-col { min-width: 152px; flex: 1; background: #e5e7eb; border-radius: 10px; padding: 6px; }
-.week-col-head { margin: 2px 0 6px; text-align: center; font-weight: 700; color: #374151; }
-.grid-lesson { background: #fff; border-radius: 8px; padding: 8px; margin-bottom: 6px; border-left: 5px solid var(--p); box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; }
+.week-grid { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+.week-col { min-width: 168px; flex: 1; background: #e5e7eb; border-radius: 10px; padding: 7px; }
+.week-col-head { margin: 2px 0 6px; text-align: center; font-weight: 700; color: #374151; font-size: 14px; }
+.grid-lesson { background: #fff; border-radius: 8px; padding: 9px; margin-bottom: 7px; border-left: 5px solid var(--p); box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; }
 .tariffs-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-@media (max-width: 460px) { .tariffs-cols { grid-template-columns: 1fr; } }
-.tariff-col-box { background: var(--c); border-radius: 14px; padding: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-.tariff-col-title { font-size: 13px; font-weight: 700; color: var(--p); background: #ede9fe; padding: 7px 10px; border-radius: 8px; margin-bottom: 8px; text-align: center; }
-.tariff-card { border: 1px solid var(--b); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fff; }
+@media (max-width: 480px) { .tariffs-cols { grid-template-columns: 1fr; } }
+.tariff-col-box { background: var(--c); border-radius: 14px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.tariff-col-title { font-size: 15px; font-weight: 700; color: var(--p); background: #ede9fe; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; text-align: center; }
+.tariff-card { border: 1px solid var(--b); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; }
 .tariff-card:last-child { margin-bottom: 0; }
-.tariff-term { font-size: 11px; color: var(--m); margin-top: 3px; }
+.tariff-term { font-size: 13px; color: var(--m); margin-top: 4px; }
 .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-.sub-tab { flex: 1; background: #e5e7eb; color: #374151; padding: 8px; font-size: 12px; margin: 0; border-radius: 8px; min-width: 90px; }
+.sub-tab { flex: 1; background: #e5e7eb; color: #374151; padding: 10px 8px; font-size: 14px; font-weight: 600; margin: 0; border-radius: 9px; min-width: 96px; }
 .sub-tab.active { background: var(--p); color: #fff; }
-.alert-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; color: #92400e; }
+.alert-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 11px 13px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; color: #92400e; }
 .alert-danger { background: #fee2e2; border-left-color: #ef4444; color: #991b1b; }
-.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
-.modal-box { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 14px; }
+.modal-box { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; font-size: 15px; }
 .full-photo-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
 .full-photo-img { max-width: 94vw; max-height: 80vh; border-radius: 14px; object-fit: contain; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
-.attendees-box { background: #f8fafc; border-radius: 8px; padding: 8px; margin-top: 8px; border: 1px solid #e2e8f0; }
+.attendees-box { background: #f8fafc; border-radius: 9px; padding: 10px; margin-top: 10px; border: 1px solid #e2e8f0; }
 .excel-search-wrap { position: relative; }
-.excel-dropdown { border: 1px solid var(--b); border-radius: 10px; max-height: 220px; overflow-y: auto; background: #fff; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-.excel-opt { padding: 9px 12px; border-bottom: 1px solid #f3f4f6; cursor: pointer; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.excel-dropdown { border: 1px solid var(--b); border-radius: 10px; max-height: 240px; overflow-y: auto; background: #fff; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.excel-opt { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; cursor: pointer; font-size: 14.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .excel-opt:hover { background: #ede9fe; }
 .excel-opt:last-child { border-bottom: none; }
-.excel-chk { width: 18px !important; height: 18px !important; margin: 0 !important; accent-color: var(--p); flex-shrink: 0; cursor: pointer; }
-.status-banner { background: #ede9fe; color: var(--p); padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; text-align: center; margin-bottom: 10px; }
-.notif-dot { display: inline-block; width: 8px; height: 8px; background: var(--d); border-radius: 50%; margin-left: 4px; vertical-align: middle; }
+.excel-chk { width: 20px !important; height: 20px !important; margin: 0 !important; accent-color: var(--p); flex-shrink: 0; cursor: pointer; }
+.status-banner { background: #ede9fe; color: var(--p); padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; text-align: center; margin-bottom: 10px; }
+.notif-dot { display: inline-block; width: 9px; height: 9px; background: var(--d); border-radius: 50%; margin-left: 4px; vertical-align: middle; }
+.sub-manage-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px; margin-top: 12px; }
 hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 </style>
 </head>
 <body>
 <header>
-  <div><strong style="font-size:17px;">Студия Танцев</strong><div id="hdrSub" style="font-size:11px;opacity:.85;">Красное Село • Кировский завод</div></div>
-  <button id="logoutBtn" class="btn-sm hidden" style="background:rgba(255,255,255,0.2);" onclick="doLogout()">Выйти</button>
+  <div><strong style="font-size:19px;">Студия Танцев</strong><div id="hdrSub" style="font-size:13px;opacity:.9;">Красное Село • Кировский завод</div></div>
+  <button type="button" id="logoutBtn" class="btn-sm hidden" style="background:rgba(255,255,255,0.2);" onclick="doLogout()">Выйти</button>
 </header>
 
 <div id="lessonModal" class="modal-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-box">
-    <div class="row"><strong id="lmTitle" style="font-size:16px;"></strong><button class="btn-o btn-sm" onclick="document.getElementById('lessonModal').classList.add('hidden')">✕</button></div>
-    <div id="lmBody" style="margin-top:10px;font-size:13px;"></div>
+    <div class="row"><strong id="lmTitle" style="font-size:18px;"></strong><button type="button" class="btn-o btn-sm" onclick="document.getElementById('lessonModal').classList.add('hidden')">✕</button></div>
+    <div id="lmBody" style="margin-top:12px;font-size:15px;"></div>
   </div>
 </div>
 
 <div id="clientQuickModal" class="modal-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-box">
-    <div class="row"><strong id="cqmTitle" style="font-size:16px;">Карточка ученика</strong><button class="btn-o btn-sm" onclick="document.getElementById('clientQuickModal').classList.add('hidden')">✕</button></div>
-    <div id="cqmBody" style="margin-top:12px;font-size:13px;"></div>
+    <div class="row"><strong id="cqmTitle" style="font-size:18px;">Карточка ученика</strong><button type="button" class="btn-o btn-sm" onclick="document.getElementById('clientQuickModal').classList.add('hidden')">✕</button></div>
+    <div id="cqmBody" style="margin-top:12px;font-size:15px;"></div>
   </div>
 </div>
 
 <div id="peerModal" class="modal-bg hidden" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-box">
-    <div class="row"><strong id="pmTitle" style="font-size:16px;">Участник студии</strong><button class="btn-o btn-sm" onclick="document.getElementById('peerModal').classList.add('hidden')">✕</button></div>
-    <div id="pmBody" style="margin-top:12px;font-size:13px;"></div>
+    <div class="row"><strong id="pmTitle" style="font-size:18px;">Участник студии</strong><button type="button" class="btn-o btn-sm" onclick="document.getElementById('peerModal').classList.add('hidden')">✕</button></div>
+    <div id="pmBody" style="margin-top:12px;font-size:15px;"></div>
   </div>
 </div>
 
 <div id="fullPhotoModal" class="full-photo-bg hidden" onclick="this.classList.add('hidden')">
-  <img id="fullPhotoImg" class="full-photo-img" src="" alt="Фото">
-  <div id="fullPhotoCaption" style="color:#fff;margin-top:12px;font-size:14px;font-weight:600;text-align:center;"></div>
-  <div style="color:rgba(255,255,255,0.65);font-size:12px;margin-top:4px;">Нажмите в любом месте, чтобы закрыть</div>
+  <img id="fullPhotoImg" class="full-photo-img" src="" alt="Фото ученика">
+  <div id="fullPhotoCaption" style="color:#fff;margin-top:12px;font-size:16px;font-weight:600;text-align:center;"></div>
+  <div style="color:rgba(255,255,255,0.75);font-size:13px;margin-top:4px;">Нажмите в любом месте, чтобы закрыть</div>
 </div>
 
 <div class="wrap">
-  <div id="statusBanner" class="status-banner hidden">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbx2Vsw1YP_W3n7feHP_eU-Zb_YeUS20wV8su3AU5MZ9cdN0aH7fBQ4a5yLnQIBjQgdo2A/exec">
+  <div id="statusBanner" class="status-banner hidden" role="alert">Обновление данных...</div>
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxAn3S-c3OGUIbn_OR2-PV1knB7rRqiAiM7xW8dGZAZ_JBtb74CfK_caPpA0kr-SfMl_g/exec">
 
   <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
   <div id="authScreen" class="card">
-    <div id="loginForm">
+    <form id="loginForm" onsubmit="event.preventDefault(); doLogin(false);">
       <h3 style="margin-top:0;">Вход в кабинет</h3>
-      <input type="tel" id="lPhone" placeholder="Телефон (79991234567)" maxlength="11">
+      <input type="tel" id="lPhone" placeholder="Телефон (79991234567)" maxlength="11" inputmode="numeric" autocomplete="tel" aria-label="Телефон">
       <span class="hint">Только цифры, начиная с 7, без «+», пробелов и скобок (пример: 79991234567)</span>
       <div style="position:relative;">
-        <input type="password" id="lPin" placeholder="PIN-код (4 цифры)" maxlength="4" style="padding-right:44px;">
-        <button type="button" onclick="togglePinVis()" style="position:absolute;right:6px;top:11px;width:34px;height:34px;padding:0;margin:0;background:transparent;color:var(--m);font-size:16px;">👁</button>
+        <input type="password" id="lPin" placeholder="PIN-код (4 цифры)" maxlength="4" inputmode="numeric" autocomplete="current-password" aria-label="PIN-код" style="padding-right:46px;">
+        <button type="button" onclick="togglePinVis()" aria-label="Показать PIN" style="position:absolute;right:6px;top:12px;width:36px;height:36px;padding:0;margin:0;background:transparent;color:var(--m);font-size:18px;">👁</button>
       </div>
       <span class="hint">Ваш 4-значный PIN-код (только 4 цифры)</span>
-      <button onclick="doLogin(false)">Войти</button>
-      <button class="btn-o" onclick="toggleAuthMode(true)">Создать личный кабинет</button>
-    </div>
+      <button type="submit">Войти</button>
+      <button type="button" class="btn-o" onclick="toggleAuthMode(true)">Создать личный кабинет</button>
+    </form>
 
-    <div id="regForm" class="hidden">
+    <form id="regForm" class="hidden" onsubmit="event.preventDefault(); doRegister();">
       <h3 style="margin-top:0;">Регистрация нового ученика</h3>
-      <input type="text" id="rLastName" placeholder="Фамилия">
+      <input type="text" id="rLastName" placeholder="Фамилия" autocomplete="family-name">
       <span class="hint">Обязательно. Например: Иванова (будет отображаться первой при поиске)</span>
-      <input type="text" id="rFirstName" placeholder="Имя">
+      <input type="text" id="rFirstName" placeholder="Имя" autocomplete="given-name">
       <span class="hint">Обязательно. Например: Анна</span>
-      <input type="tel" id="rPhone" placeholder="Телефон (11 цифр, с 7)" maxlength="11">
+      <input type="tel" id="rPhone" placeholder="Телефон (11 цифр, с 7)" maxlength="11" inputmode="numeric" autocomplete="tel">
       <span class="hint">Обязательно. Только 11 цифр без «+», пробелов и скобок</span>
-      <input type="password" id="rPin" placeholder="Придумайте PIN (4 цифры)" maxlength="4">
+      <input type="password" id="rPin" placeholder="Придумайте PIN (4 цифры)" maxlength="4" inputmode="numeric" autocomplete="new-password">
       <span class="hint">Обязательно. Запомните эти 4 цифры для входа в кабинет</span>
       <select id="rGender">
         <option value="F">💃 Девочка (Ж)</option>
@@ -141,14 +151,15 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <span class="hint">Обязательно. Помогает видеть баланс мальчиков и девочек в группе</span>
       <input type="text" id="rVk" placeholder="Ссылка на ВК (необязательно)">
       <span class="hint">По желанию. Например: https://vk.com</span>
-      <label style="display:block;margin-top:10px;font-size:13px;color:var(--m);">📷 Загрузить фото с телефона или компьютера</label>
+      <label style="display:block;margin-top:10px;font-size:14px;color:var(--m);font-weight:600;">📷 Загрузить фото с телефона или компьютера</label>
       <input type="file" id="rPhotoFile" accept="image/*" onchange="handlePhoto(this,'reg')">
       <span class="hint">По желанию. Фото автоматически сожмётся под размер аватарки</span>
-      <img id="regPhotoPreview" class="avatar hidden" style="margin-top:8px;">
-      <button onclick="doRegister()">Зарегистрироваться</button>
-      <button class="btn-o" onclick="toggleAuthMode(false)">Уже есть аккаунт — войти</button>
-    </div>
+      <img id="regPhotoPreview" class="avatar hidden" alt="Предпросмотр фото" style="margin-top:8px;">
+      <button type="submit">Зарегистрироваться</button>
+      <button type="button" class="btn-o" onclick="toggleAuthMode(false)">Уже есть аккаунт — войти</button>
+    </form>
   </div>
+
   <!-- ГОСТЕВОЕ РАСПИСАНИЕ -->
   <div id="guestSchedScreen" class="hidden">
     <div class="card">
@@ -157,15 +168,14 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         <select id="gDir" onchange="renderGuestSched()" style="flex:1;margin-top:0;"><option value="all">Все направления</option></select>
       </div>
       <div class="sub-tabs" style="margin-top:10px;margin-bottom:0;">
-        <button class="sub-tab active" id="gBtnViewList" onclick="setGuestSchedView('list')">📋 Список (7 дней)</button>
-        <button class="sub-tab" id="gBtnViewGrid" onclick="setGuestSchedView('grid')">🗓 Сетка по дням</button>
+        <button type="button" class="sub-tab active" id="gBtnViewList" onclick="setGuestSchedView('list')">📋 Список (7 дней)</button>
+        <button type="button" class="sub-tab" id="gBtnViewGrid" onclick="setGuestSchedView('grid')">🗓 Сетка по дням</button>
       </div>
     </div>
     <div id="gDayTabs" class="day-tabs"></div>
     <div id="gScheduleList"></div>
     <div id="gScheduleGrid" class="hidden"></div>
   </div>
-
   <!-- КАБИНЕТ УЧЕНИКА -->
   <div id="clientApp" class="hidden">
     <div id="tabSched">
@@ -175,8 +185,8 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
           <select id="fDir" onchange="savePrefs();renderSchedule()" style="flex:1;margin-top:0;"><option value="all">Все направления</option></select>
         </div>
         <div class="sub-tabs" style="margin-top:10px;margin-bottom:0;">
-          <button class="sub-tab active" id="btnViewList" onclick="setSchedView('list')">📋 Список (7 дней)</button>
-          <button class="sub-tab" id="btnViewGrid" onclick="setSchedView('grid')">🗓 Сетка по дням</button>
+          <button type="button" class="sub-tab active" id="btnViewList" onclick="setSchedView('list')">📋 Список (7 дней)</button>
+          <button type="button" class="sub-tab" id="btnViewGrid" onclick="setSchedView('grid')">🗓 Сетка по дням</button>
         </div>
       </div>
       <div id="dayTabs" class="day-tabs"></div>
@@ -197,7 +207,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         <span class="hint">Укажите желаемую дату занятия (система проверит свободное время)</span>
         <input type="time" id="indTime" value="18:00">
         <span class="hint">Укажите желаемое время начала (например: 18:00)</span>
-        <button onclick="bookInd()">Отправить заявку</button>
+        <button type="button" onclick="bookInd()">Отправить заявку</button>
       </div>
       <h4>Мои заявки на индивы</h4>
       <div id="myIndList"></div>
@@ -206,7 +216,7 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
     <div id="tabTariffs" class="hidden">
       <div class="card">
         <h3 style="margin-top:0;">Абонементы студии</h3>
-        <p id="tariffsGuestHint" style="font-size:12px;color:var(--m);margin:0;">После перевода оплаты нажмите кнопку «Оплатил(а)» напротив нужного тарифа. Абонемент активируется после проверки администратором и начнет действовать со дня первого посещения.</p>
+        <p id="tariffsGuestHint" style="font-size:14px;color:var(--m);margin:0;line-height:1.45;">После перевода оплаты нажмите кнопку «Оплатил(а)» напротив нужного тарифа. Абонемент активируется после проверки администратором и начнет действовать со дня первого посещения.</p>
       </div>
       <div id="tariffsList"></div>
       <h4 id="myPaymentsTitle">Мои оплаты</h4>
@@ -217,27 +227,27 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <div class="card">
         <div class="row" style="justify-content:flex-start;gap:14px;">
           <div id="pAvatarBox" class="avatar">У</div>
-          <div><strong id="pNameDisp" style="font-size:17px;"></strong><div id="pPhoneDisp" style="font-size:13px;color:var(--m);"></div><a id="pVkLink" href="#" target="_blank" style="font-size:12px;color:var(--p);">Профиль ВК</a></div>
+          <div><strong id="pNameDisp" style="font-size:19px;"></strong><div id="pPhoneDisp" style="font-size:15px;color:var(--m);"></div><a id="pVkLink" href="#" target="_blank" style="font-size:14px;color:var(--p);font-weight:600;">Профиль ВК</a></div>
         </div>
         <hr>
-        <div style="font-size:13px;line-height:1.7;">
+        <div style="font-size:15px;line-height:1.75;">
           <div>Тариф: <strong id="pTariff"></strong></div>
           <div>ID абонемента: <strong id="pSubId" style="color:var(--p)">—</strong></div>
           <div>Период: <strong id="pDates"></strong></div>
           <div>Посещено по абонементу: <strong id="pUsed">0</strong></div>
-          <div>Остаток занятий: <strong id="pBal" style="font-size:16px;color:var(--p);">0</strong></div>
+          <div>Остаток занятий: <strong id="pBal" style="font-size:18px;color:var(--p);">0</strong></div>
           <div>Последний выбор: <strong id="pPlans" style="color:var(--m);"></strong></div>
         </div>
-        <button class="btn-o" onclick="toggleEditProfile()">Редактировать мои данные</button>
+        <button type="button" class="btn-o" onclick="toggleEditProfile()">Редактировать мои данные</button>
       </div>
 
       <div id="editProfileForm" class="card hidden">
         <h4 style="margin-top:0;">Изменение моих данных</h4>
         <input type="text" id="eName" placeholder="Фамилия Имя">
         <span class="hint">Ваши Фамилия и Имя</span>
-        <input type="tel" id="ePhone" placeholder="Телефон (11 цифр)" maxlength="11">
+        <input type="tel" id="ePhone" placeholder="Телефон (11 цифр)" maxlength="11" inputmode="numeric">
         <span class="hint">Только 11 цифр без «+», пробелов и скобок</span>
-        <input type="text" id="ePin" placeholder="PIN (4 цифры)" maxlength="4">
+        <input type="text" id="ePin" placeholder="PIN (4 цифры)" maxlength="4" inputmode="numeric">
         <span class="hint">Новый 4-значный код входа (только цифры)</span>
         <select id="eGender">
           <option value="F">💃 Девочка (Ж)</option>
@@ -245,12 +255,12 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         </select>
         <span class="hint">Ваш пол (отображается в составе групп)</span>
         <input type="text" id="eVk" placeholder="Ссылка на ВК">
-        <label style="display:block;margin-top:10px;font-size:13px;color:var(--m);">📷 Загрузить новое фото с устройства</label>
+        <label style="display:block;margin-top:10px;font-size:14px;color:var(--m);font-weight:600;">📷 Загрузить новое фото с устройства</label>
         <input type="file" accept="image/*" onchange="handlePhoto(this,'edit')">
-        <button class="btn-s" onclick="saveProfile()">Сохранить изменения</button>
+        <button type="button" class="btn-s" onclick="saveProfile()">Сохранить изменения</button>
       </div>
 
-      <div class="row" style="margin-top:12px;"><h4 style="margin:0;">🔔 Уведомления об операциях</h4><button class="btn-o btn-sm" onclick="markAllNotifsRead()">Прочитано</button></div>
+      <div class="row" style="margin-top:12px;"><h4 style="margin:0;">🔔 Уведомления об операциях</h4><button type="button" class="btn-o btn-sm" onclick="markAllNotifsRead()">Прочитано</button></div>
       <div id="myNotifsList" style="margin-top:8px;"></div>
 
       <h4 style="margin-top:14px;">История моих посещений</h4>
@@ -260,13 +270,14 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
       <div id="myLogList"></div>
     </div>
   </div>
+
   <!-- КАБИНЕТ ПРЕПОДАВАТЕЛЯ -->
   <div id="teacherApp" class="hidden">
     <div id="tTabSched">
       <div class="card">
         <div class="sub-tabs" style="margin:0;">
-          <button class="sub-tab active" id="tBtnViewList" onclick="setTeacherView('list')">📅 По ближайшим датам</button>
-          <button class="sub-tab" id="tBtnViewGrid" onclick="setTeacherView('grid')">🗓 Сетка (клик = состав)</button>
+          <button type="button" class="sub-tab active" id="tBtnViewList" onclick="setTeacherView('list')">📅 По ближайшим датам</button>
+          <button type="button" class="sub-tab" id="tBtnViewGrid" onclick="setTeacherView('grid')">🗓 Сетка (клик = состав)</button>
         </div>
       </div>
       <div id="teacherScheduleList"></div>
@@ -288,10 +299,10 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
           <input type="text" id="admClientSearch" placeholder="🔍 Поиск ученика по фамилии или имени" onfocus="openExcelDropdown()" oninput="filterAdminClients(true)" autocomplete="off">
           <div id="admClientDropdown" class="excel-dropdown hidden"></div>
         </div>
-        <div id="admPickedCounter" style="font-size:12px;color:var(--p);font-weight:600;margin-top:6px;">Отмечено учеников: 0</div>
+        <div id="admPickedCounter" style="font-size:14px;color:var(--p);font-weight:700;margin-top:8px;">Отмечено учеников: 0</div>
         <select id="admManualClass"></select>
         <span class="hint">Выберите занятие</span>
-        <button class="btn-s" onclick="adminManualVisit()">Подтвердить посещение выбранных (списать 1)</button>
+        <button type="button" class="btn-s" onclick="adminManualVisit()">Подтвердить посещение выбранных (списать 1)</button>
       </div>
       <h4>Запланированные групповые визиты</h4>
       <div id="admBookedList"></div>
@@ -310,14 +321,14 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         <select id="sDirSelect"></select>
         <select id="sTeacherSelect"></select>
         <div class="row">
-          <button onclick="saveScheduleItem()" style="flex:2;">Сохранить занятие</button>
-          <button id="cancelEditSchedBtn" class="btn-o hidden" onclick="resetSchedForm()" style="flex:1;">Отмена</button>
+          <button type="button" onclick="saveScheduleItem()" style="flex:2;">Сохранить занятие</button>
+          <button type="button" id="cancelEditSchedBtn" class="btn-o hidden" onclick="resetSchedForm()" style="flex:1;">Отмена</button>
         </div>
       </div>
       <div class="card">
         <div class="sub-tabs" style="margin:0;">
-          <button class="sub-tab active" id="admBtnViewList" onclick="setAdmSchedView('list')">📋 Список уроков</button>
-          <button class="sub-tab" id="admBtnViewGrid" onclick="setAdmSchedView('grid')">🗓 Сетка (клик = состав)</button>
+          <button type="button" class="sub-tab active" id="admBtnViewList" onclick="setAdmSchedView('list')">📋 Список уроков</button>
+          <button type="button" class="sub-tab" id="admBtnViewGrid" onclick="setAdmSchedView('grid')">🗓 Сетка (клик = состав)</button>
         </div>
       </div>
       <div id="admSchedList"></div>
@@ -335,8 +346,8 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
         <input type="number" id="tCount" placeholder="Кол-во занятий (для безлимита: 999)">
         <span class="hint">Для безлимитного укажите 999. Чтобы абонемент попал в столбец «Парные», добавьте в название слово «парный» или «парных».</span>
         <div class="row">
-          <button onclick="saveTariffItem()" style="flex:2;">Сохранить абонемент</button>
-          <button id="cancelEditTariffBtn" class="btn-o hidden" onclick="resetTariffForm()" style="flex:1;">Отмена</button>
+          <button type="button" onclick="saveTariffItem()" style="flex:2;">Сохранить абонемент</button>
+          <button type="button" id="cancelEditTariffBtn" class="btn-o hidden" onclick="resetTariffForm()" style="flex:1;">Отмена</button>
         </div>
       </div>
       <h4>Все абонементы школы</h4>
@@ -345,31 +356,31 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 
     <div id="admTabSchool" class="hidden">
       <div class="sub-tabs">
-        <button class="sub-tab active" onclick="showSchoolSub('subDicts',this)">Педагоги и стили</button>
-        <button class="sub-tab" onclick="showSchoolSub('subClients',this)">Ученики</button>
-        <button class="sub-tab" onclick="showSchoolSub('subStats',this)">Отчеты</button>
+        <button type="button" class="sub-tab active" onclick="showSchoolSub('subDicts',this)">Педагоги и стили</button>
+        <button type="button" class="sub-tab" onclick="showSchoolSub('subClients',this)">Ученики</button>
+        <button type="button" class="sub-tab" onclick="showSchoolSub('subStats',this)">Отчеты</button>
       </div>
       <div id="subDicts">
         <div class="card">
           <h4 style="margin-top:0;">📢 Объявление / новость для всех пользователей</h4>
           <textarea id="admBroadcastText" rows="3" placeholder="Введите текст объявления, новости или поздравления..."></textarea>
           <span class="hint">Уведомление придёт всем ученикам и преподавателям в личный кабинет</span>
-          <button class="btn-s" onclick="sendBroadcastNews()">Отправить всем пользователям</button>
+          <button type="button" class="btn-s" onclick="sendBroadcastNews()">Отправить всем пользователям</button>
         </div>
         <div class="card">
           <h4 style="margin-top:0;">Преподаватели</h4>
-          <div class="row"><input type="text" id="newTeacherName" placeholder="Имя Фамилия" style="flex:2;margin:0;"><button class="btn-sm" onclick="addDictItem('teacher')">Добавить</button></div>
+          <div class="row"><input type="text" id="newTeacherName" placeholder="Имя Фамилия" style="flex:2;margin:0;"><button type="button" class="btn-sm" onclick="addDictItem('teacher')">Добавить</button></div>
           <div id="teachersListBox" style="margin-top:10px;"></div>
         </div>
         <div class="card">
           <h4 style="margin-top:0;">Танцевальные направления</h4>
-          <div class="row"><input type="text" id="newDirName" placeholder="Название стиля" style="flex:2;margin:0;"><button class="btn-sm" onclick="addDictItem('direction')">Добавить</button></div>
+          <div class="row"><input type="text" id="newDirName" placeholder="Название стиля" style="flex:2;margin:0;"><button type="button" class="btn-sm" onclick="addDictItem('direction')">Добавить</button></div>
           <div id="dirsListBox" style="margin-top:10px;"></div>
         </div>
       </div>
       <div id="subClients" class="hidden">
         <div class="card">
-          <h4 style="margin-top:0;">Просмотр личного кабинета ученика</h4>
+          <h4 style="margin-top:0;">Карточка ученика и управление абонементом</h4>
           <input type="text" id="admSchoolClientSearch" placeholder="🔍 Поиск по фамилии или имени..." oninput="filterSchoolClients()" autocomplete="off">
           <select id="admInspectSelect" onchange="inspectClient()"></select>
         </div>
@@ -388,30 +399,32 @@ hr { border: none; border-top: 1px solid var(--b); margin: 12px 0; }
 </div>
 
 <nav class="nav hidden" id="clientNav">
-  <button class="active" onclick="showTab('tabSched',this)">📅 Расписание</button>
-  <button onclick="showTab('tabInd',this)">💃 Индивы</button>
-  <button onclick="showTab('tabTariffs',this)">💳 Абонементы</button>
-  <button id="navProfileBtn" onclick="showTab('tabProfile',this)">👤 Кабинет<span id="profileNotifDot" class="notif-dot hidden"></span></button>
+  <button type="button" class="active" onclick="showTab('tabSched',this)"><span class="nav-ico">📅</span><span class="nav-lbl">Расписание</span></button>
+  <button type="button" onclick="showTab('tabInd',this)"><span class="nav-ico">💃</span><span class="nav-lbl">Индивы</span></button>
+  <button type="button" onclick="showTab('tabTariffs',this)"><span class="nav-ico">💳</span><span class="nav-lbl">Абонементы</span></button>
+  <button type="button" id="navProfileBtn" onclick="showTab('tabProfile',this)"><span class="nav-ico">👤</span><span class="nav-lbl">Кабинет<span id="profileNotifDot" class="notif-dot hidden"></span></span></button>
 </nav>
 
 <nav class="nav" id="guestNav">
-  <button class="active" id="gNavLogin" onclick="showGuestTab('auth',this)">🔑 Вход</button>
-  <button id="gNavSched" onclick="showGuestTab('sched',this)">📅 Расписание</button>
-  <button id="gNavTariffs" onclick="showGuestTab('tariffs',this)">💳 Абонементы</button>
+  <button type="button" class="active" id="gNavLogin" onclick="showGuestTab('auth',this)"><span class="nav-ico">🔑</span><span class="nav-lbl">Вход</span></button>
+  <button type="button" id="gNavSched" onclick="showGuestTab('sched',this)"><span class="nav-ico">📅</span><span class="nav-lbl">Расписание</span></button>
+  <button type="button" id="gNavTariffs" onclick="showGuestTab('tariffs',this)"><span class="nav-ico">💳</span><span class="nav-lbl">Абонементы</span></button>
 </nav>
 
 <nav class="nav hidden" id="teacherNav">
-  <button class="active" onclick="showTeacherTab('tTabSched',this)">📅 Расписание</button>
-  <button onclick="showTeacherTab('tTabGroups',this)">👥 Состав групп</button>
+  <button type="button" class="active" onclick="showTeacherTab('tTabSched',this)"><span class="nav-ico">📅</span><span class="nav-lbl">Расписание</span></button>
+  <button type="button" onclick="showTeacherTab('tTabGroups',this)"><span class="nav-ico">👥</span><span class="nav-lbl">Состав групп</span></button>
 </nav>
 
 <nav class="nav hidden" id="adminNav">
-  <button class="active" onclick="showAdminTab('admTabVisits',this)">✅ Визиты</button>
-  <button onclick="showAdminTab('admTabSched',this)">🗓 Расписание</button>
-  <button onclick="showAdminTab('admTabPayments',this)">💳 Абонементы</button>
-  <button onclick="showAdminTab('admTabSchool',this)">🏫 Школа</button>
+  <button type="button" class="active" onclick="showAdminTab('admTabVisits',this)"><span class="nav-ico">✅</span><span class="nav-lbl">Визиты</span></button>
+  <button type="button" onclick="showAdminTab('admTabSched',this)"><span class="nav-ico">🗓</span><span class="nav-lbl">Расписание</span></button>
+  <button type="button" onclick="showAdminTab('admTabPayments',this)"><span class="nav-ico">💳</span><span class="nav-lbl">Абонементы</span></button>
+  <button type="button" onclick="showAdminTab('admTabSchool',this)"><span class="nav-ico">🏫</span><span class="nav-lbl">Школа</span></button>
 </nav>
 <script>
+var STUDIO_GAS_URL = 'https://script.google.com/macros/s/AKfycbxAn3S-c3OGUIbn_OR2-PV1knB7rRqiAiM7xW8dGZAZ_JBtb74CfK_caPpA0kr-SfMl_g/exec';
+
 window.alert = function(msg) {
   if (!msg) return;
   var old = document.getElementById('toastMsg');
@@ -419,12 +432,12 @@ window.alert = function(msg) {
   var t = document.createElement('div');
   t.id = 'toastMsg';
   t.textContent = msg;
-  t.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,0.25);max-width:90%;text-align:center;transition:opacity 0.3s;pointer-events:none;';
+  t.style.cssText = 'position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:12px 20px;border-radius:12px;font-size:15px;font-weight:600;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,0.28);max-width:92%;text-align:center;transition:opacity 0.3s;pointer-events:none;';
   document.body.appendChild(t);
   setTimeout(function() {
     t.style.opacity = '0';
     setTimeout(function() { if (t.parentNode) t.remove(); }, 300);
-  }, 2500);
+  }, 2600);
 };
 
 var state = { user: null, schedule: [], visits: [], individual: [], tariffs: [], payments: [], clients: [], teachers: [], directions: [], notifications: [], clientLogs: [] };
@@ -458,7 +471,11 @@ function getComboStyle(title, location, teacher) {
   return comboColorMap[key];
 }
 
-function getApiUrl() { return document.getElementById('apiUrlField').value.trim(); }
+function getApiUrl() {
+  var f = document.getElementById('apiUrlField');
+  var val = f ? f.value.trim() : '';
+  return (!val || val === 'https://google.com') ? STUDIO_GAS_URL : val;
+}
 function setStatus(txt, show) { var b = document.getElementById('statusBanner'); b.textContent = txt; b.classList.toggle('hidden', !show); }
 function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; }
 function normStr(s) { return String(s || '').trim().toLowerCase(); }
@@ -662,7 +679,6 @@ window.onload = function() {
     loadGuestData();
   }
 };
-
 function loadGuestData() {
   api({ action: 'guest_data' }, function(d) {
     if (d && d.status === 'success') {
@@ -782,7 +798,6 @@ function showTab(id, btn) { ['tabSched', 'tabInd', 'tabTariffs', 'tabProfile'].f
 function showTeacherTab(id, btn) { ['tTabSched', 'tTabGroups'].forEach(function(t) { document.getElementById(t).classList.add('hidden'); }); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#teacherNav button').forEach(function(b) { b.classList.remove('active'); }); btn.classList.add('active'); }
 function showAdminTab(id, btn) { ['admTabVisits', 'admTabSched', 'admTabPayments', 'admTabSchool'].forEach(function(t) { document.getElementById(t).classList.add('hidden'); }); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#adminNav button').forEach(function(b) { b.classList.remove('active'); }); btn.classList.add('active'); }
 function showSchoolSub(id, btn) { ['subDicts', 'subClients', 'subStats'].forEach(function(t) { document.getElementById(t).classList.add('hidden'); }); document.getElementById(id).classList.remove('hidden'); document.querySelectorAll('#admTabSchool .sub-tab').forEach(function(b) { b.classList.remove('active'); }); btn.classList.add('active'); }
-
 function openFullPhotoModal(photoSrc, caption) {
   if (!photoSrc) return;
   document.getElementById('fullPhotoImg').src = photoSrc;
@@ -823,18 +838,18 @@ function openPeerModal(phone) {
   var body = document.getElementById('pmBody'); body.innerHTML = '';
   var head = el('div', 'row'); head.style.justifyContent = 'flex-start'; head.style.gap = '14px'; head.style.marginBottom = '10px';
   if (c.photo) {
-    var im = el('img', 'avatar clickable-photo'); im.src = c.photo; im.style.width = '72px'; im.style.height = '72px';
+    var im = el('img', 'avatar clickable-photo'); im.src = c.photo; im.style.width = '76px'; im.style.height = '76px';
     im.onclick = function() { openFullPhotoModal(c.photo, c.name); };
     head.appendChild(im);
   } else {
-    var av = el('div', 'avatar', c.name.charAt(0)); av.style.width = '72px'; av.style.height = '72px'; av.style.fontSize = '24px';
+    var av = el('div', 'avatar', c.name.charAt(0)); av.style.width = '76px'; av.style.height = '76px'; av.style.fontSize = '26px';
     head.appendChild(av);
   }
   var info = el('div');
-  var nm = el('div', '', c.name); nm.style.fontSize = '16px'; nm.style.fontWeight = '700'; info.appendChild(nm);
+  var nm = el('div', '', c.name); nm.style.fontSize = '18px'; nm.style.fontWeight = '700'; info.appendChild(nm);
   info.appendChild(el('div', '', c.gender === 'M' ? '🕺 Партнёр (М)' : '💃 Партнёрша (Ж)'));
   if (c.vk && c.vk.indexOf('http') === 0) {
-    var a = el('a', '', 'Открыть страницу ВК'); a.href = c.vk; a.target = '_blank'; a.style.color = 'var(--p)'; a.style.fontSize = '12px';
+    var a = el('a', '', 'Открыть страницу ВК'); a.href = c.vk; a.target = '_blank'; a.style.color = 'var(--p)'; a.style.fontSize = '14px'; a.style.fontWeight = '600';
     info.appendChild(a);
   }
   head.appendChild(info); body.appendChild(head);
@@ -844,20 +859,80 @@ function openPeerModal(phone) {
   if (summary.mode === 'active') {
     body.appendChild(el('strong', '', 'Посещаемые группы (по действующему абонементу):'));
     summary.items.forEach(function(txt) {
-      var row = el('div', '', '• ' + txt); row.style.fontSize = '12px'; row.style.marginTop = '4px';
+      var row = el('div', '', '• ' + txt); row.style.fontSize = '14px'; row.style.marginTop = '5px';
       body.appendChild(row);
     });
   } else if (summary.mode === 'recent') {
     body.appendChild(el('strong', '', 'Последние 4 посещённых занятия:'));
     summary.items.forEach(function(txt) {
-      var row = el('div', '', '• ' + txt); row.style.fontSize = '12px'; row.style.marginTop = '4px';
+      var row = el('div', '', '• ' + txt); row.style.fontSize = '14px'; row.style.marginTop = '5px';
       body.appendChild(row);
     });
   } else {
-    var empty = el('div', '', 'Пока нет подтверждённых посещений'); empty.style.color = 'var(--m)'; empty.style.fontSize = '12px';
+    var empty = el('div', '', 'Пока нет подтверждённых посещений'); empty.style.color = 'var(--m)'; empty.style.fontSize = '14px';
     body.appendChild(empty);
   }
   document.getElementById('peerModal').classList.remove('hidden');
+}
+
+function buildAdminSubManageNode(c, closeQuickModal) {
+  var box = el('div', 'sub-manage-box');
+  var t1 = el('strong', '', '💳 Начислить абонемент вручную');
+  t1.style.display = 'block'; t1.style.fontSize = '15px'; t1.style.color = 'var(--p)';
+  box.appendChild(t1);
+
+  var sel = document.createElement('select');
+  (state.tariffs || []).forEach(function(t) {
+    addOpt(sel, t.tariffId, t.name + ' (' + t.price + ' ₽)');
+  });
+  box.appendChild(sel);
+
+  var btnAssign = el('button', 'btn-s', 'Начислить выбранный абонемент');
+  btnAssign.type = 'button';
+  btnAssign.onclick = function() {
+    var tid = sel.value;
+    if (!tid) return alert('Выберите тариф из списка');
+    var tName = sel.options.item(sel.selectedIndex).text;
+    if (!confirm('Начислить ученику ' + c.name + ' абонемент «' + tName + '»?')) return;
+    api({ action: 'admin_assign_tariff', phone: c.phone, tariffId: tid }, function(d) {
+      alert(d.message);
+      if (d.status === 'success') {
+        if (closeQuickModal) document.getElementById('clientQuickModal').classList.add('hidden');
+        doLogin(true);
+      }
+    });
+  };
+  box.appendChild(btnAssign);
+
+  box.appendChild(el('hr'));
+  var t2 = el('strong', '', '⏳ Продлить срок действующего абонемента');
+  t2.style.display = 'block'; t2.style.fontSize = '15px'; t2.style.color = 'var(--p)';
+  box.appendChild(t2);
+
+  var rowEx = el('div', 'row');
+  rowEx.style.marginTop = '6px';
+  var inpDays = document.createElement('input');
+  inpDays.type = 'number'; inpDays.min = '1'; inpDays.max = '365'; inpDays.value = '7';
+  inpDays.placeholder = 'Кол-во дней'; inpDays.style.flex = '1'; inpDays.style.marginTop = '0';
+  var btnEx = el('button', 'btn-w', 'Продлить (дн.)');
+  btnEx.type = 'button'; btnEx.style.flex = '1'; btnEx.style.marginTop = '0';
+  btnEx.onclick = function() {
+    var days = Number(inpDays.value) || 0;
+    if (days <= 0) return alert('Укажите количество дней больше 0');
+    if (!confirm('Продлить срок абонемента ученика ' + c.name + ' на ' + days + ' дн.?')) return;
+    api({ action: 'extend_sub', phone: c.phone, days: days }, function(d) {
+      alert(d.message);
+      if (d.status === 'success') {
+        if (closeQuickModal) document.getElementById('clientQuickModal').classList.add('hidden');
+        doLogin(true);
+      }
+    });
+  };
+  rowEx.appendChild(inpDays);
+  rowEx.appendChild(btnEx);
+  box.appendChild(rowEx);
+
+  return box;
 }
 function openClientQuickModal(phone) {
   var c = (state.clients || []).find(function(x) { return x.phone === phone; });
@@ -869,25 +944,25 @@ function openClientQuickModal(phone) {
 
   var topRow = el('div', 'row'); topRow.style.justifyContent = 'flex-start'; topRow.style.gap = '14px'; topRow.style.marginBottom = '10px';
   if (c.photo) {
-    var img = el('img', 'avatar clickable-photo'); img.src = c.photo; img.style.width = '76px'; img.style.height = '76px';
+    var img = el('img', 'avatar clickable-photo'); img.src = c.photo; img.style.width = '78px'; img.style.height = '78px';
     img.onclick = function() { openFullPhotoModal(c.photo, c.name + ' (+' + c.phone + ')'); };
     topRow.appendChild(img);
   } else {
-    var av = el('div', 'avatar', c.name.charAt(0)); av.style.width = '76px'; av.style.height = '76px'; av.style.fontSize = '24px';
+    var av = el('div', 'avatar', c.name.charAt(0)); av.style.width = '78px'; av.style.height = '78px'; av.style.fontSize = '26px';
     topRow.appendChild(av);
   }
   var infoCol = el('div');
-  var nm = el('div', '', c.name); nm.style.fontSize = '16px'; nm.style.fontWeight = '700'; infoCol.appendChild(nm);
+  var nm = el('div', '', c.name); nm.style.fontSize = '18px'; nm.style.fontWeight = '700'; infoCol.appendChild(nm);
   infoCol.appendChild(el('div', '', 'Телефон: +' + c.phone));
   infoCol.appendChild(el('div', '', 'Пол: ' + (c.gender === 'M' ? '🕺 Мальчик (М)' : '💃 Девочка (Ж)')));
   if (c.vk && c.vk.indexOf('http') === 0) {
-    var vkA = el('a', '', 'Профиль ВКонтакте'); vkA.href = c.vk; vkA.target = '_blank'; vkA.style.color = 'var(--p)'; vkA.style.fontSize = '12px';
+    var vkA = el('a', '', 'Профиль ВКонтакте'); vkA.href = c.vk; vkA.target = '_blank'; vkA.style.color = 'var(--p)'; vkA.style.fontSize = '14px'; vkA.style.fontWeight = '600';
     infoCol.appendChild(vkA);
   }
   topRow.appendChild(infoCol); body.appendChild(topRow);
   body.appendChild(el('hr'));
 
-  var subInfo = el('div'); subInfo.style.lineHeight = '1.65';
+  var subInfo = el('div'); subInfo.style.lineHeight = '1.7';
   subInfo.appendChild(el('div', '', 'Текущий абонемент: ' + (c.tariffName || 'Нет активного') + (c.subId ? ' (ID: ' + c.subId + ')' : '')));
   subInfo.appendChild(el('div', '', 'Дата начала абонемента: ' + (c.startDate ? fmtDate(c.startDate) : 'не активирован')));
   subInfo.appendChild(el('div', '', 'Дата окончания абонемента: ' + (c.expireDate ? fmtDate(c.expireDate) : '—')));
@@ -896,12 +971,16 @@ function openClientQuickModal(phone) {
   subInfo.appendChild(el('div', '', 'Последняя покупка: ' + (lastPay ? (lastPay.tariffName + ' (' + lastPay.price + ' ₽) от ' + fmtDate(lastPay.date)) : 'нет данных')));
   body.appendChild(subInfo);
 
+  if (state.user && state.user.role === 'admin') {
+    body.appendChild(buildAdminSubManageNode(c, true));
+  }
+
   if (logs.length) {
     body.appendChild(el('hr'));
     body.appendChild(el('strong', '', 'Последние события (' + logs.length + '):'));
     logs.slice(0, 8).forEach(function(lg) {
       var r = el('div', '', '• ' + fmtDate(lg.date) + ' — ' + fmtTextDates(lg.text));
-      r.style.fontSize = '12px'; r.style.color = 'var(--m)'; r.style.marginTop = '4px';
+      r.style.fontSize = '13.5px'; r.style.color = 'var(--m)'; r.style.marginTop = '4px';
       body.appendChild(r);
     });
   }
@@ -913,7 +992,7 @@ function buildAttendeesNode(classId, dateStr, isStaff) {
   var todayYMD = toYMD(new Date());
   var targetDate = dateStr || todayYMD;
   if (targetDate < todayYMD) {
-    var pastMsg = el('div', '', 'Запись на прошедшую дату закрыта'); pastMsg.style.fontSize = '11px'; pastMsg.style.color = 'var(--m)';
+    var pastMsg = el('div', '', 'Запись на прошедшую дату закрыта'); pastMsg.style.fontSize = '13px'; pastMsg.style.color = 'var(--m)';
     box.appendChild(pastMsg); return box;
   }
   var list = (state.visits || []).filter(function(v) {
@@ -927,12 +1006,12 @@ function buildAttendeesNode(classId, dateStr, isStaff) {
 
   var hdr = el('div', 'row'); hdr.style.marginBottom = '6px';
   var title = el('span', '', 'Записались' + (dateStr ? ' на ' + fmtDate(dateStr) : '') + ' (' + list.length + '):');
-  title.style.fontSize = '11px'; title.style.fontWeight = '700'; title.style.color = 'var(--m)';
+  title.style.fontSize = '13px'; title.style.fontWeight = '700'; title.style.color = 'var(--m)';
   var bal = el('span', 'badge', '🕺 ' + mCount + ' мальч. / 💃 ' + fCount + ' девоч.');
   hdr.appendChild(title); hdr.appendChild(bal); box.appendChild(hdr);
 
   if (!list.length) {
-    var empty = el('div', '', 'Пока никто не записался'); empty.style.fontSize = '11px'; empty.style.color = 'var(--m)';
+    var empty = el('div', '', 'Пока никто не записался'); empty.style.fontSize = '13px'; empty.style.color = 'var(--m)';
     box.appendChild(empty); return box;
   }
 
@@ -977,13 +1056,12 @@ function renderWeekGrid(items, containerId, isStaff) {
   cols.forEach(function(colInfo) {
     var col = el('div', 'week-col');
     var hd = el('div', 'week-col-head', (colInfo.isToday ? '🔥 ' : '') + colInfo.day);
-    hd.style.fontSize = '12px';
-    var dt = el('div', '', fmtDate(colInfo.date)); dt.style.fontSize = '10px'; dt.style.color = 'var(--m)'; dt.style.fontWeight = '400';
+    var dt = el('div', '', fmtDate(colInfo.date)); dt.style.fontSize = '12px'; dt.style.color = 'var(--m)'; dt.style.fontWeight = '400';
     hd.appendChild(dt); col.appendChild(hd);
     var dayItems = items.filter(function(s) { return s.date === colInfo.date; });
     dayItems.sort(function(a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
     if (!dayItems.length) {
-      var no = el('div', '', 'Нет уроков'); no.style.fontSize = '11px'; no.style.color = 'var(--m)'; no.style.textAlign = 'center'; col.appendChild(no);
+      var no = el('div', '', 'Нет уроков'); no.style.fontSize = '13px'; no.style.color = 'var(--m)'; no.style.textAlign = 'center'; col.appendChild(no);
     }
     dayItems.forEach(function(s) {
       var cStyle = getComboStyle(s.title, s.location, s.teacher);
@@ -992,14 +1070,14 @@ function renderWeekGrid(items, containerId, isStaff) {
       it.style.borderLeftColor = cStyle.border;
       if (s.isPastToday) it.style.opacity = '0.6';
       it.onclick = function() { openLessonModal(s, isStaff); };
-      var tRow = el('div', '', s.time + ' — ' + s.title); tRow.style.fontWeight = '700'; tRow.style.fontSize = '11px';
-      var lRow = el('div', '', s.location + ' • ' + s.teacher); lRow.style.fontSize = '10px'; lRow.style.color = '#374151'; lRow.style.marginTop = '2px';
+      var tRow = el('div', '', s.time + ' — ' + s.title); tRow.style.fontWeight = '700'; tRow.style.fontSize = '13.5px';
+      var lRow = el('div', '', s.location + ' • ' + s.teacher); lRow.style.fontSize = '12.5px'; lRow.style.color = '#374151'; lRow.style.marginTop = '3px';
       it.appendChild(tRow); it.appendChild(lRow);
       if (!s.isInd) {
         var cnt = (state.visits || []).filter(function(v) {
           return v.classId === s.classId && v.status === 'booked' && v.date === s.date;
         }).length;
-        var cRow = el('div', '', '👥 Записалось: ' + cnt); cRow.style.fontSize = '10px'; cRow.style.color = '#1e293b'; cRow.style.fontWeight = '600'; cRow.style.marginTop = '3px';
+        var cRow = el('div', '', '👥 Записалось: ' + cnt); cRow.style.fontSize = '12.5px'; cRow.style.color = '#1e293b'; cRow.style.fontWeight = '600'; cRow.style.marginTop = '4px';
         it.appendChild(cRow);
       }
       col.appendChild(it);
@@ -1029,6 +1107,7 @@ function renderGuestSched() {
   var tabsBox = document.getElementById('gDayTabs'); tabsBox.innerHTML = '';
   ['ALL'].concat(DAYS_ORDER).forEach(function(d) {
     var b = el('button', 'day-tab' + (guestDayFilter === d ? ' active' : ''), d === 'ALL' ? 'Все (7 дн.)' : d);
+    b.type = 'button';
     b.onclick = function() { guestDayFilter = d; renderGuestSched(); };
     tabsBox.appendChild(b);
   });
@@ -1048,8 +1127,8 @@ function renderGuestSched() {
     badges.appendChild(document.createTextNode(' '));
     badges.appendChild(el('span', 'badge badge-loc', s.location));
     top.appendChild(badges); c.appendChild(top);
-    var tit = el('div', '', s.title); tit.style.fontSize = '16px'; tit.style.fontWeight = '700'; tit.style.marginTop = '8px';
-    var tch = el('div', '', 'Преподаватель: ' + s.teacher); tch.style.fontSize = '13px'; tch.style.color = 'var(--m)';
+    var tit = el('div', '', s.title); tit.style.fontSize = '18px'; tit.style.fontWeight = '700'; tit.style.marginTop = '8px';
+    var tch = el('div', '', 'Преподаватель: ' + s.teacher); tch.style.fontSize = '14.5px'; tch.style.color = 'var(--m)'; tch.style.marginTop = '2px';
     c.appendChild(tit); c.appendChild(tch);
     if (!s.isInd) c.appendChild(buildAttendeesNode(s.classId, s.date, false));
     listBox.appendChild(c);
@@ -1124,6 +1203,7 @@ function renderSchedule() {
   var tabsBox = document.getElementById('dayTabs'); tabsBox.innerHTML = '';
   ['ALL'].concat(DAYS_ORDER).forEach(function(d) {
     var b = el('button', 'day-tab' + (currentDayFilter === d ? ' active' : ''), d === 'ALL' ? 'Все (7 дн.)' : d);
+    b.type = 'button';
     b.onclick = function() { currentDayFilter = d; renderSchedule(); };
     tabsBox.appendChild(b);
   });
@@ -1143,8 +1223,8 @@ function renderSchedule() {
     badges.appendChild(document.createTextNode(' '));
     badges.appendChild(el('span', 'badge badge-loc', s.location));
     top.appendChild(badges); c.appendChild(top);
-    var tit = el('div', '', s.title); tit.style.fontSize = '16px'; tit.style.fontWeight = '700'; tit.style.marginTop = '8px';
-    var tch = el('div', '', 'Преподаватель: ' + s.teacher); tch.style.fontSize = '13px'; tch.style.color = 'var(--m)';
+    var tit = el('div', '', s.title); tit.style.fontSize = '18px'; tit.style.fontWeight = '700'; tit.style.marginTop = '8px';
+    var tch = el('div', '', 'Преподаватель: ' + s.teacher); tch.style.fontSize = '14.5px'; tch.style.color = 'var(--m)'; tch.style.marginTop = '2px';
     c.appendChild(tit); c.appendChild(tch);
 
     if (!s.isInd) {
@@ -1155,10 +1235,12 @@ function renderSchedule() {
       if (!s.isPastToday) {
         if (booked) {
           var bCan = el('button', 'btn-d', 'Отменить запись (' + fmtDate(s.date) + ')');
+          bCan.type = 'button';
           bCan.onclick = function() { cancelVisit(booked.visitId); };
           c.appendChild(bCan);
         } else {
           var bBk = el('button', '', 'Записаться на ' + fmtDate(s.date));
+          bBk.type = 'button';
           bBk.onclick = function() { bookClass(s.classId, s.date); };
           c.appendChild(bBk);
         }
@@ -1185,15 +1267,15 @@ function renderTariffs(isGuest) {
     var card = el('div', 'tariff-card');
     var top = el('div', 'row');
     var left = el('div');
-    var nm = el('strong', '', t.name); nm.style.fontSize = '14px';
+    var nm = el('strong', '', t.name); nm.style.fontSize = '16px';
     var term = el('div', 'tariff-term', getTariffDurationText(t));
     left.appendChild(nm); left.appendChild(term);
-    var pr = el('strong', '', t.price + ' ₽'); pr.style.color = 'var(--p)'; pr.style.fontSize = '15px';
+    var pr = el('strong', '', t.price + ' ₽'); pr.style.color = 'var(--p)'; pr.style.fontSize = '17px';
     top.appendChild(left); top.appendChild(pr);
     card.appendChild(top);
 
     var btn = el('button', 'btn-s btn-sm', isGuest ? 'Войти для оплаты' : 'Оплатил(а)');
-    btn.style.width = '100%'; btn.style.marginTop = '8px';
+    btn.type = 'button'; btn.style.width = '100%'; btn.style.marginTop = '10px';
     if (isGuest) {
       btn.className = 'btn-o btn-sm';
       btn.onclick = function() { showGuestTab('auth', document.getElementById('gNavLogin')); };
@@ -1269,7 +1351,7 @@ function bookInd() {
 
 function buyTariff(id, name, price) {
   if (!confirm('Подтвердить отправку оплаты за "' + name + '" (' + price + ' ₽)?')) return;
-  api({ action: 'buy_tariff', phone: state.user.phone, tariffId: id }, function(d) { alert(d.message); doLogin(true); });
+  api({ action: 'buy_tariff', phone: state.user.phone, clientName: state.user.name, tariffId: id }, function(d) { alert(d.message); doLogin(true); });
 }
 
 function toggleEditProfile() { document.getElementById('editProfileForm').classList.toggle('hidden'); }
@@ -1312,9 +1394,9 @@ function renderClientExtra() {
   (state.notifications || []).slice(0, 10).forEach(function(n) {
     var c = el('div', 'card');
     if (!n.isRead) c.style.borderLeft = '4px solid var(--p)';
-    c.appendChild(el('strong', '', n.title));
-    var tx = el('div', '', fmtTextDates(n.text)); tx.style.fontSize = '13px'; tx.style.marginTop = '4px';
-    var dt = el('div', '', fmtDate(n.date)); dt.style.fontSize = '11px'; dt.style.color = 'var(--m)'; dt.style.marginTop = '4px';
+    c.appendChild(el('strong', '', n.title || 'Уведомление'));
+    var tx = el('div', '', fmtTextDates(n.text)); tx.style.fontSize = '14.5px'; tx.style.marginTop = '4px';
+    var dt = el('div', '', fmtDate(n.date)); dt.style.fontSize = '13px'; dt.style.color = 'var(--m)'; dt.style.marginTop = '4px';
     c.appendChild(tx); c.appendChild(dt); nb.appendChild(c);
   });
 
@@ -1323,9 +1405,9 @@ function renderClientExtra() {
   state.individual.forEach(function(i) {
     var c = el('div', 'card');
     c.appendChild(el('strong', '', i.style + ' (' + fmtDate(i.date) + ' ' + i.time + ')'));
-    var sub = el('div', '', 'Локация: ' + i.location + ' • Педагог: ' + i.teacher); sub.style.fontSize = '12px'; sub.style.color = 'var(--m)';
+    var sub = el('div', '', 'Локация: ' + i.location + ' • Педагог: ' + i.teacher); sub.style.fontSize = '14px'; sub.style.color = 'var(--m)';
     var st = el('div', '', 'Статус: ' + (i.status === 'confirmed' ? '✅ Подтверждено' : (i.status === 'rejected' ? '❌ Отклонено' : '⏳ На рассмотрении')));
-    st.style.fontSize = '12px'; st.style.fontWeight = '700'; st.style.marginTop = '4px';
+    st.style.fontSize = '14px'; st.style.fontWeight = '700'; st.style.marginTop = '4px';
     c.appendChild(sub); c.appendChild(st); ib.appendChild(c);
   });
 
@@ -1334,7 +1416,7 @@ function renderClientExtra() {
     var c = el('div', 'card');
     c.appendChild(el('strong', '', p.tariffName + ' — ' + p.price + ' ₽'));
     var st = el('div', '', fmtDate(p.date) + ' | ' + (p.status === 'confirmed' ? '✅ Зачислено' : (p.status === 'rejected' ? '❌ Отклонено' : '⏳ Проверка')));
-    st.style.fontSize = '12px'; st.style.color = 'var(--m)'; c.appendChild(st); pb.appendChild(c);
+    st.style.fontSize = '14px'; st.style.color = 'var(--m)'; c.appendChild(st); pb.appendChild(c);
   });
 
   var hb = document.getElementById('myHistoryList'); hb.innerHTML = '';
@@ -1344,15 +1426,15 @@ function renderClientExtra() {
     var c = el('div', 'card');
     c.appendChild(el('strong', '', v.title));
     var st = el('div', '', fmtDate(v.date) + ' ' + v.time + ' (' + v.location + ') — ' + (v.status === 'visited' ? '✅ Посещено' : '🕒 Запись'));
-    st.style.fontSize = '12px'; st.style.color = 'var(--m)'; c.appendChild(st); hb.appendChild(c);
+    st.style.fontSize = '14px'; st.style.color = 'var(--m)'; c.appendChild(st); hb.appendChild(c);
   });
 
   var lb = document.getElementById('myLogList'); lb.innerHTML = '';
   if (!state.clientLogs || !state.clientLogs.length) lb.appendChild(el('div', 'card', 'Записей пока нет'));
   (state.clientLogs || []).slice(0, 15).forEach(function(l) {
     var c = el('div', 'card');
-    var dt = el('div', '', fmtDate(l.date)); dt.style.fontSize = '11px'; dt.style.color = 'var(--m)';
-    var tx = el('div', '', fmtTextDates(l.text)); tx.style.fontSize = '13px'; tx.style.marginTop = '2px';
+    var dt = el('div', '', fmtDate(l.date)); dt.style.fontSize = '13px'; dt.style.color = 'var(--m)';
+    var tx = el('div', '', fmtTextDates(l.text)); tx.style.fontSize = '14.5px'; tx.style.marginTop = '2px';
     c.appendChild(dt); c.appendChild(tx); lb.appendChild(c);
   });
 }
@@ -1382,7 +1464,7 @@ function renderTeacher() {
       var dayLbl = (s.isToday ? '🔥 СЕГОДНЯ ' : '') + s.day + ' ' + fmtDate(s.date) + ' ' + s.time + ' • ' + s.location;
       if (s.isPastToday) dayLbl += ' (прошло)';
       c.appendChild(el('span', 'badge', dayLbl));
-      var t = el('div', '', s.title); t.style.fontSize = '16px'; t.style.fontWeight = '700'; t.style.marginTop = '8px';
+      var t = el('div', '', s.title); t.style.fontSize = '18px'; t.style.fontWeight = '700'; t.style.marginTop = '8px';
       c.appendChild(t);
       if (!s.isInd) c.appendChild(buildAttendeesNode(s.classId, s.date, true));
       box.appendChild(c);
@@ -1446,7 +1528,7 @@ function filterAdminClients(keepOpen) {
       left.appendChild(chk); left.appendChild(lbl);
 
       var cardBtn = el('button', 'btn-o btn-sm', '👤');
-      cardBtn.style.padding = '3px 7px'; cardBtn.title = 'Карточка ученика';
+      cardBtn.type = 'button'; cardBtn.style.padding = '4px 8px'; cardBtn.title = 'Карточка ученика';
       cardBtn.onclick = function(e) { e.stopPropagation(); openClientQuickModal(c.phone); };
 
       row.onclick = function(e) {
@@ -1529,10 +1611,10 @@ function renderAdmin() {
     var top = el('div');
     top.appendChild(makeClientLink(v.clientName, v.phone));
     top.appendChild(document.createTextNode(' (+' + v.phone + ')'));
-    var sub = el('div', '', v.title + ' • ' + fmtDate(v.date) + ' ' + v.time + ' (' + v.location + ')'); sub.style.fontSize = '12px'; sub.style.color = 'var(--m)'; sub.style.marginTop = '3px';
+    var sub = el('div', '', v.title + ' • ' + fmtDate(v.date) + ' ' + v.time + ' (' + v.location + ')'); sub.style.fontSize = '14px'; sub.style.color = 'var(--m)'; sub.style.marginTop = '3px';
     var btns = el('div', 'row');
-    var b1 = el('button', 'btn-s btn-sm', 'Пришел (списать)'); b1.style.flex = '1'; b1.onclick = function() { confirmVisit(v.visitId); };
-    var b2 = el('button', 'btn-d btn-sm', 'Не явился'); b2.style.flex = '1'; b2.onclick = function() { cancelVisit(v.visitId); };
+    var b1 = el('button', 'btn-s btn-sm', 'Пришел (списать)'); b1.type = 'button'; b1.style.flex = '1'; b1.onclick = function() { confirmVisit(v.visitId); };
+    var b2 = el('button', 'btn-d btn-sm', 'Не явился'); b2.type = 'button'; b2.style.flex = '1'; b2.onclick = function() { cancelVisit(v.visitId); };
     btns.appendChild(b1); btns.appendChild(b2);
     c.appendChild(top); c.appendChild(sub); c.appendChild(btns); bBox.appendChild(c);
   });
@@ -1545,10 +1627,10 @@ function renderAdmin() {
     var top = el('div');
     top.appendChild(makeClientLink(i.clientName, i.phone));
     top.appendChild(document.createTextNode(' — ' + i.style + ' (' + i.location + ')'));
-    var sub = el('div', '', 'Дата: ' + fmtDate(i.date) + ' ' + i.time + ' | Педагог: ' + i.teacher); sub.style.fontSize = '12px'; sub.style.color = 'var(--m)'; sub.style.marginTop = '3px';
+    var sub = el('div', '', 'Дата: ' + fmtDate(i.date) + ' ' + i.time + ' | Педагог: ' + i.teacher); sub.style.fontSize = '14px'; sub.style.color = 'var(--m)'; sub.style.marginTop = '3px';
     var btns = el('div', 'row');
-    var b1 = el('button', 'btn-s btn-sm', 'Подтвердить'); b1.style.flex = '1'; b1.onclick = function() { updInd(i.indId, 'confirmed'); };
-    var b2 = el('button', 'btn-d btn-sm', 'Отклонить'); b2.style.flex = '1'; b2.onclick = function() { updInd(i.indId, 'rejected'); };
+    var b1 = el('button', 'btn-s btn-sm', 'Подтвердить'); b1.type = 'button'; b1.style.flex = '1'; b1.onclick = function() { updInd(i.indId, 'confirmed'); };
+    var b2 = el('button', 'btn-d btn-sm', 'Отклонить'); b2.type = 'button'; b2.style.flex = '1'; b2.onclick = function() { updInd(i.indId, 'rejected'); };
     btns.appendChild(b1); btns.appendChild(b2);
     c.appendChild(top); c.appendChild(sub); c.appendChild(btns); iBox.appendChild(c);
   });
@@ -1566,15 +1648,15 @@ function renderAdmin() {
       var top = el('div', 'row');
       top.appendChild(el('strong', '', s.day + ' ' + (s.date ? fmtDate(s.date) + ' ' : '') + s.time + ' • ' + s.title));
       var btns = el('div', 'row');
-      var bEd = el('button', 'btn-o btn-sm', '✏️'); bEd.onclick = function() { editScheduleItem(s); };
-      var bDel = el('button', 'btn-d btn-sm', '🗑'); bDel.onclick = function() { deleteScheduleItem(s.classId); };
+      var bEd = el('button', 'btn-o btn-sm', '✏️'); bEd.type = 'button'; bEd.onclick = function() { editScheduleItem(s); };
+      var bDel = el('button', 'btn-d btn-sm', '🗑'); bDel.type = 'button'; bDel.onclick = function() { deleteScheduleItem(s.classId); };
       btns.appendChild(bEd); btns.appendChild(bDel);
       top.appendChild(btns);
-      var sub = el('div', '', s.location + ' | ' + s.teacher); sub.style.fontSize = '12px'; sub.style.color = 'var(--m)';
+      var sub = el('div', '', s.location + ' | ' + s.teacher); sub.style.fontSize = '14px'; sub.style.color = 'var(--m)';
       c.appendChild(top); c.appendChild(sub);
       var nextLesson = all7.find(function(x) { return x.classId === s.classId && !x.isInd; });
-	  var targetLessonDate = s.date || (nextLesson ? nextLesson.date : todayYMD);
-	  c.appendChild(buildAttendeesNode(s.classId, targetLessonDate, true));
+      var targetLessonDate = s.date || (nextLesson ? nextLesson.date : todayYMD);
+      c.appendChild(buildAttendeesNode(s.classId, targetLessonDate, true));
       sBox.appendChild(c);
     });
   }
@@ -1587,10 +1669,10 @@ function renderAdmin() {
     var top = el('div');
     top.appendChild(makeClientLink(p.clientName, p.phone));
     top.appendChild(document.createTextNode(' (+' + p.phone + ')'));
-    var sub = el('div', '', p.tariffName + ' — ' + p.price + ' ₽ (' + fmtDate(p.date) + ')'); sub.style.fontSize = '12px'; sub.style.color = 'var(--m)'; sub.style.marginTop = '3px';
+    var sub = el('div', '', p.tariffName + ' — ' + p.price + ' ₽ (' + fmtDate(p.date) + ')'); sub.style.fontSize = '14px'; sub.style.color = 'var(--m)'; sub.style.marginTop = '3px';
     var btns = el('div', 'row');
-    var b1 = el('button', 'btn-s btn-sm', 'Подтвердить оплату'); b1.style.flex = '1'; b1.onclick = function() { confirmPay(p.payId); };
-    var b2 = el('button', 'btn-d btn-sm', 'Отклонить'); b2.style.flex = '1'; b2.onclick = function() { rejectPay(p.payId); };
+    var b1 = el('button', 'btn-s btn-sm', 'Подтвердить оплату'); b1.type = 'button'; b1.style.flex = '1'; b1.onclick = function() { confirmPay(p.payId); };
+    var b2 = el('button', 'btn-d btn-sm', 'Отклонить'); b2.type = 'button'; b2.style.flex = '1'; b2.onclick = function() { rejectPay(p.payId); };
     btns.appendChild(b1); btns.appendChild(b2);
     c.appendChild(top); c.appendChild(sub); c.appendChild(btns); pBox.appendChild(c);
   });
@@ -1601,11 +1683,11 @@ function renderAdmin() {
     var top = el('div', 'row');
     var left = el('div');
     left.appendChild(el('strong', '', t.name + ' (' + t.price + ' ₽)'));
-    var dsc = el('div', '', getTariffDurationText(t)); dsc.style.fontSize = '11px'; dsc.style.color = 'var(--m)';
+    var dsc = el('div', '', getTariffDurationText(t)); dsc.style.fontSize = '13px'; dsc.style.color = 'var(--m)';
     left.appendChild(dsc);
     var btns = el('div', 'row');
-    var bEd = el('button', 'btn-o btn-sm', '✏️'); bEd.onclick = function() { editTariffItem(t); };
-    var bDel = el('button', 'btn-d btn-sm', '🗑'); bDel.onclick = function() { deleteTariffItem(t.tariffId); };
+    var bEd = el('button', 'btn-o btn-sm', '✏️'); bEd.type = 'button'; bEd.onclick = function() { editTariffItem(t); };
+    var bDel = el('button', 'btn-d btn-sm', '🗑'); bDel.type = 'button'; bDel.onclick = function() { deleteTariffItem(t.tariffId); };
     btns.appendChild(bEd); btns.appendChild(bDel);
     top.appendChild(left); top.appendChild(btns);
     c.appendChild(top); tBox.appendChild(c);
@@ -1618,17 +1700,17 @@ function renderAdmin() {
 
   var tb = document.getElementById('teachersListBox'); tb.innerHTML = '';
   (state.teachers || []).forEach(function(t) {
-    var r = el('div', 'row'); r.style.padding = '6px 0'; r.style.borderBottom = '1px solid var(--b)';
+    var r = el('div', 'row'); r.style.padding = '7px 0'; r.style.borderBottom = '1px solid var(--b)';
     r.appendChild(el('span', '', t.name));
-    var b = el('button', 'btn-d btn-sm', 'Удалить'); b.onclick = function() { delDictItem('teacher', t.id); };
+    var b = el('button', 'btn-d btn-sm', 'Удалить'); b.type = 'button'; b.onclick = function() { delDictItem('teacher', t.id); };
     r.appendChild(b); tb.appendChild(r);
   });
 
   var db = document.getElementById('dirsListBox'); db.innerHTML = '';
   (state.directions || []).forEach(function(d) {
-    var r = el('div', 'row'); r.style.padding = '6px 0'; r.style.borderBottom = '1px solid var(--b)';
+    var r = el('div', 'row'); r.style.padding = '7px 0'; r.style.borderBottom = '1px solid var(--b)';
     r.appendChild(el('span', '', d.name));
-    var b = el('button', 'btn-d btn-sm', 'Удалить'); b.onclick = function() { delDictItem('direction', d.id); };
+    var b = el('button', 'btn-d btn-sm', 'Удалить'); b.type = 'button'; b.onclick = function() { delDictItem('direction', d.id); };
     r.appendChild(b); db.appendChild(r);
   });
 
@@ -1694,10 +1776,13 @@ function inspectClient() {
   head.appendChild(hInfo); card.appendChild(head);
   card.appendChild(el('div', '', 'Тариф: ' + (c.tariffName || 'Нет') + ' | Остаток: ' + (c.balance === 999 ? 'Безлимит' : c.balance)));
   card.appendChild(el('div', '', 'Срок: ' + (c.startDate ? (fmtDate(c.startDate) + ' — ' + fmtDate(c.expireDate)) : 'не активирован')));
+
+  card.appendChild(buildAdminSubManageNode(c, false));
+
   var logs = (state.clientLogs || []).filter(function(l) { return l.phone === ph; });
   card.appendChild(el('hr')); card.appendChild(el('strong', '', 'Журнал событий (' + logs.length + '):'));
   logs.slice(0, 12).forEach(function(l) {
-    var r = el('div', '', fmtDate(l.date) + ' — ' + fmtTextDates(l.text)); r.style.fontSize = '12px'; r.style.color = 'var(--m)'; r.style.marginTop = '4px';
+    var r = el('div', '', fmtDate(l.date) + ' — ' + fmtTextDates(l.text)); r.style.fontSize = '13.5px'; r.style.color = 'var(--m)'; r.style.marginTop = '4px';
     card.appendChild(r);
   });
   box.appendChild(card);
@@ -1726,7 +1811,7 @@ function renderAnalytics() {
 
   var c1 = el('div', 'card');
   c1.innerHTML = '<h4 style="margin-top:0;">Финансы и посещаемость (' + ym.split('-').reverse().join('.') + ')</h4>' +
-    '<div>Подтвержденная выручка: <strong style="color:var(--s);font-size:16px;">' + rev + ' ₽</strong></div>' +
+    '<div>Подтвержденная выручка: <strong style="color:var(--s);font-size:18px;">' + rev + ' ₽</strong></div>' +
     '<div>Подтверждено визитов: <strong>' + visCount + '</strong></div>' +
     '<div>Самый активный ученик: <strong>' + topUser + '</strong></div><hr>' +
     '<div>Красное Село: <strong>' + byLoc['Красное Село'] + ' виз.</strong></div>' +
