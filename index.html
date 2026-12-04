@@ -3647,68 +3647,240 @@ function renderAdmin() {
     renderAdminReports();
   }
 }
-(function applyStudioVisualAndManualSelectUpgrade() {
-  var style = document.createElement('style');
-  style.textContent = [
-    'body, button, input, select, textarea, .pill, .badge, .nav-btn, .link-user, .attendee-chip, .status-banner {',
-    '  font-weight: 400 !important;',
-    '}',
-    'h1, h2, h3, h4, .hdr-title, strong {',
-    '  font-weight: 600 !important;',
-    '}',
-    '.avatar {',
-    '  width: 38px !important; height: 38px !important; min-width: 38px !important; max-width: 38px !important;',
-    '  flex: 0 0 38px !important; border-radius: 50% !important; object-fit: cover !important;',
-    '}',
-    '.avatar-lg {',
-    '  width: 76px !important; height: 76px !important; min-width: 76px !important; max-width: 76px !important;',
-    '  flex: 0 0 76px !important; font-size: 26px !important;',
-    '}',
+(function applyStudioFullProUpgrade() {
+  var st = document.createElement('style');
+  st.textContent = [
+    'body, button, input, select, textarea, .pill, .badge, .nav-btn, .link-user, .attendee-chip, .status-banner { font-weight: 400 !important; }',
+    'h1, h2, h3, h4, .hdr-title, strong { font-weight: 600 !important; }',
+    '.avatar { width: 38px !important; height: 38px !important; min-width: 38px !important; max-width: 38px !important; flex: 0 0 38px !important; border-radius: 50% !important; object-fit: cover !important; }',
+    '.avatar-lg { width: 76px !important; height: 76px !important; min-width: 76px !important; max-width: 76px !important; flex: 0 0 76px !important; font-size: 26px !important; }',
     '.grid-slot { background: #ede9fe !important; border-left: 5px solid #7c3aed !important; color: #1e1b4b !important; }',
-    '.grid-slot.c1 { background: #dbeafe !important; border-left-color: #2563eb !important; color: #172554 !important; }',
-    '.grid-slot.c2 { background: #d1fae5 !important; border-left-color: #059669 !important; color: #064e3b !important; }',
-    '.grid-slot.c3 { background: #fef3c7 !important; border-left-color: #d97706 !important; color: #451a03 !important; }',
-    '.grid-slot.c4 { background: #fce7f3 !important; border-left-color: #db2777 !important; color: #500724 !important; }',
-    '.grid-slot.c5 { background: #cffafe !important; border-left-color: #0891b2 !important; color: #164e63 !important; }',
-    '.grid-slot.c6 { background: #ffedd5 !important; border-left-color: #ea580c !important; color: #431407 !important; }',
-    '.grid-slot.c7 { background: #e0e7ff !important; border-left-color: #4f46e5 !important; color: #1e1b4b !important; }',
+    '.grid-slot.c1 { background: #d1fae5 !important; border-left-color: #059669 !important; color: #064e3b !important; }',
+    '.grid-slot.c2 { background: #fef3c7 !important; border-left-color: #d97706 !important; color: #451a03 !important; }',
+    '.grid-slot.c3 { background: #fce7f3 !important; border-left-color: #db2777 !important; color: #500724 !important; }',
+    '.grid-slot.c4 { background: #ccfbf1 !important; border-left-color: #0d9488 !important; color: #134e4a !important; }',
+    '.grid-slot.c5 { background: #ffedd5 !important; border-left-color: #ea580c !important; color: #431407 !important; }',
+    '.grid-slot.c6 { background: #ecfccb !important; border-left-color: #65a30d !important; color: #1a2e05 !important; }',
     '.nav-svg-ico { width: 26px; height: 26px; display: block; margin: 0 auto 2px; }'
   ].join('\n');
-  document.head.appendChild(style);
+  document.head.appendChild(st);
 
   var svgIcons = {
     login: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#ede9fe"/><circle cx="15" cy="16" r="5" fill="#7c3aed"/><path d="M19 16h10v4h-3v3h-3v-3h-4z" fill="#f59e0b"/></svg>',
-    sched: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="4" y="6" width="28" height="26" rx="7" fill="#dbeafe"/><path d="M4 13a7 7 0 0 1 7-7h14a7 7 0 0 1 7 7v2H4v-2z" fill="#2563eb"/><circle cx="12" cy="21" r="2.2" fill="#1d4ed8"/><circle cx="18" cy="21" r="2.2" fill="#ec4899"/><circle cx="24" cy="21" r="2.2" fill="#10b981"/><circle cx="12" cy="27" r="2.2" fill="#f59e0b"/><circle cx="18" cy="27" r="2.2" fill="#1d4ed8"/></svg>',
+    sched: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="4" y="6" width="28" height="26" rx="7" fill="#ede9fe"/><path d="M4 13a7 7 0 0 1 7-7h14a7 7 0 0 1 7 7v2H4v-2z" fill="#7c3aed"/><circle cx="12" cy="21" r="2.2" fill="#6d28d9"/><circle cx="18" cy="21" r="2.2" fill="#ec4899"/><circle cx="24" cy="21" r="2.2" fill="#10b981"/><circle cx="12" cy="27" r="2.2" fill="#f59e0b"/><circle cx="18" cy="27" r="2.2" fill="#6d28d9"/></svg>',
     tariffs: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="8" width="30" height="20" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><rect x="3" y="13" width="30" height="4" fill="#d97706"/><circle cx="26" cy="22" r="2.5" fill="#ea580c"/></svg>',
-    ind: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#fce7f3"/><circle cx="14" cy="12" r="3.2" fill="#db2777"/><circle cx="22" cy="11" r="3.2" fill="#2563eb"/><path d="M10 27l3-9 5 3-2 6zm9 0l2-10 5 2-2 8z" fill="#be185d"/></svg>',
+    ind: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#fce7f3"/><circle cx="14" cy="12" r="3.2" fill="#db2777"/><circle cx="22" cy="11" r="3.2" fill="#7c3aed"/><path d="M10 27l3-9 5 3-2 6zm9 0l2-10 5 2-2 8z" fill="#be185d"/></svg>',
     prof: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#d1fae5"/><circle cx="18" cy="14" r="5" fill="#059669"/><path d="M9 28c1.5-5 16.5-5 18 0" fill="#10b981"/></svg>',
     visits: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#dcfce7"/><path d="M11 18.5l5 5 9-10" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     school: '<svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#ffedd5"/><path d="M18 7l12 7v14H6V14l12-7z" fill="#ea580c"/><rect x="15" y="19" width="6" height="9" rx="1.5" fill="#fff"/></svg>'
   };
+  var mapIds = {
+    gNavLogin: svgIcons.login, gNavSched: svgIcons.sched, gNavTariffs: svgIcons.tariffs,
+    cNavSched: svgIcons.sched, cNavInd: svgIcons.ind, cNavSubs: svgIcons.tariffs, cNavProf: svgIcons.prof,
+    tNavSched: svgIcons.sched, tNavInd: svgIcons.ind, tNavProf: svgIcons.prof,
+    aNavVisits: svgIcons.visits, aNavSched: svgIcons.sched, aNavSubs: svgIcons.tariffs, aNavSchool: svgIcons.school
+  };
+  Object.keys(mapIds).forEach(function(id) {
+    var b = document.getElementById(id);
+    if (b && b.querySelector('.nav-ico')) b.querySelector('.nav-ico').innerHTML = mapIds[id];
+  });
 
-  var btnIconMap = {
-    gNavLogin: svgIcons.login,
-    gNavSched: svgIcons.sched,
-    gNavTariffs: svgIcons.tariffs,
-    cNavSched: svgIcons.sched,
-    cNavInd: svgIcons.ind,
-    cNavSubs: svgIcons.tariffs,
-    cNavProf: svgIcons.prof,
-    tNavSched: svgIcons.sched,
-    tNavInd: svgIcons.ind,
-    tNavProf: svgIcons.prof,
-    aNavVisits: svgIcons.visits,
-    aNavSched: svgIcons.sched,
-    aNavSubs: svgIcons.tariffs,
-    aNavSchool: svgIcons.school
+  // 2. Полная карточка клиента (для админа — все данные, абонемент, визиты и оплаты; для учеников — направления с локациями)
+  openUserModal = function(phone) {
+    var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(phone); });
+    if (!cl) return;
+    var isAdm = state.user && state.user.role === 'admin';
+    var modal = document.getElementById('userModal');
+    var titleEl = document.getElementById('uModalTitle');
+    var bodyEl = document.getElementById('uModalBody');
+    titleEl.textContent = isAdm ? 'Карточка ученика' : 'Участник студии';
+    bodyEl.innerHTML = '';
+
+    var topRow = el('div', 'row');
+    topRow.style.justifyContent = 'flex-start';
+    topRow.appendChild(makeAvatarNode(cl.name, cl.photo, true));
+
+    var infoCol = el('div');
+    infoCol.style.flex = '1';
+    infoCol.appendChild(el('h3', '', cl.name || 'Участник'));
+    infoCol.appendChild(el('span', 'badge', cl.gender === 'M' ? '🕺 Мальчик (М)' : '💃 Девочка (Ж)'));
+
+    if (isAdm) {
+      var phLine = el('div', '', 'Телефон: +' + cl.phone);
+      phLine.style.cssText = 'font-size:13.5px;color:var(--m);margin-top:4px;';
+      infoCol.appendChild(phLine);
+    }
+
+    var safeVk = sanitizeExternalUrl(cl.vk);
+    if (safeVk) {
+      var aVk = el('a', '', '🔗 Профиль ВК');
+      aVk.href = safeVk;
+      aVk.target = '_blank';
+      aVk.rel = 'noopener noreferrer';
+      aVk.style.cssText = 'display:inline-block;margin-top:6px;color:var(--p);font-size:14px;';
+      infoCol.appendChild(aVk);
+    }
+    topRow.appendChild(infoCol);
+    bodyEl.appendChild(topRow);
+
+    // Посещаемые направления с локациями (видят и ученики, и админ)
+    var dirLocMap = {};
+    (state.visits || []).forEach(function(v) {
+      if (String(v.phone) === String(cl.phone) && (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed') && v.title) {
+        var key = v.title + (v.location ? (' (' + v.location + ')') : '');
+        dirLocMap[key] = true;
+      }
+    });
+    var dirKeys = Object.keys(dirLocMap);
+    if (dirKeys.length) {
+      var gTitle = el('div', '', 'Посещаемые направления и локации:');
+      gTitle.style.cssText = 'font-size:13.5px;margin-top:12px;margin-bottom:6px;color:var(--m);';
+      bodyEl.appendChild(gTitle);
+      dirKeys.forEach(function(gn) {
+        bodyEl.appendChild(el('span', 'badge', gn));
+      });
+    }
+
+    if (isAdm) {
+      var subBox = el('div', 'card');
+      subBox.style.cssText = 'background:#f8fafc;margin-top:12px;padding:11px;';
+      var balTxt = Number(cl.balance || 0) >= 999 ? 'Безлимит' : (Number(cl.balance || 0) + ' зан.');
+      subBox.appendChild(el('h4', '', 'Абонемент: ' + (cl.tariffName || 'Не активен') + ' (' + balTxt + ')'));
+      var perTxt = cl.expireDate ? ('Срок: ' + fmtDate(cl.startDate) + ' — ' + fmtDate(cl.expireDate)) : 'Срок: не активирован';
+      var l1 = el('div', '', perTxt + ' • Посещено: ' + Number(cl.usedCount || 0));
+      l1.style.cssText = 'font-size:13px;color:var(--m);';
+      subBox.appendChild(l1);
+      if (cl.creditDate) {
+        var lDebt = el('div', '', '⚠️ Посещения в долг с: ' + fmtDate(cl.creditDate));
+        lDebt.style.cssText = 'font-size:13px;color:#b91c1c;margin-top:4px;';
+        subBox.appendChild(lDebt);
+      }
+      if (cl.plans) {
+        var lPl = el('div', '', 'Заметки ученика: ' + cl.plans);
+        lPl.style.cssText = 'font-size:13px;margin-top:4px;';
+        subBox.appendChild(lPl);
+      }
+      bodyEl.appendChild(subBox);
+
+      var clVisits = (state.visits || []).filter(function(v) {
+        return String(v.phone) === String(cl.phone) && (v.status === 'visited' || v.status === 'confirmed' || v.status === 'booked');
+      }).sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+
+      var vHdr = el('h4', '', 'Визиты и записи (' + clVisits.length + ')');
+      vHdr.style.marginTop = '10px';
+      bodyEl.appendChild(vHdr);
+      if (!clVisits.length) {
+        bodyEl.appendChild(el('div', 'hint', 'Визитов пока нет.'));
+      } else {
+        clVisits.slice(0, 15).forEach(function(v) {
+          var r = el('div', '', (v.status === 'booked' ? '⏳ ' : '✅ ') + fmtDate(v.date) + ' ' + (v.time || '') + ' — ' + v.title + ' (' + v.location + ')');
+          r.style.cssText = 'font-size:13px;padding:4px 0;border-bottom:1px solid var(--b);';
+          bodyEl.appendChild(r);
+        });
+      }
+
+      var clPays = (state.payments || []).filter(function(p) { return String(p.phone) === String(cl.phone); }).reverse();
+      var pHdr = el('h4', '', 'Оплаты (' + clPays.length + ')');
+      pHdr.style.marginTop = '10px';
+      bodyEl.appendChild(pHdr);
+      if (!clPays.length) {
+        bodyEl.appendChild(el('div', 'hint', 'Оплат пока нет.'));
+      } else {
+        clPays.slice(0, 10).forEach(function(p) {
+          var pr = el('div', '', fmtDate(p.date) + ' — ' + p.tariffName + ' (' + p.price + ' ₽) [' + p.status + ']');
+          pr.style.cssText = 'font-size:13px;padding:4px 0;border-bottom:1px solid var(--b);';
+          bodyEl.appendChild(pr);
+        });
+      }
+    }
+
+    modal.classList.remove('hidden');
+  };
+  // 3. Подробная всплывающая карточка урока при нажатии в сетке расписания
+  openLessonRosterModal = function(s, allowBooking) {
+    var modal = document.getElementById('userModal');
+    var titleEl = document.getElementById('uModalTitle');
+    var bodyEl = document.getElementById('uModalBody');
+    titleEl.textContent = s.title;
+    bodyEl.innerHTML = '';
+
+    var badgesRow = el('div');
+    badgesRow.style.marginBottom = '8px';
+    badgesRow.appendChild(el('span', 'badge' + (s.isToday ? ' badge-today' : ''), (s.isToday ? '🔥 СЕГОДНЯ ' : '') + s.day + ' • ' + fmtDate(s.date) + ' в ' + s.time));
+    badgesRow.appendChild(el('span', 'badge badge-loc', s.location));
+    bodyEl.appendChild(badgesRow);
+
+    var tchLine = el('div', '', 'Преподаватель: ' + s.teacher);
+    tchLine.style.cssText = 'font-size:14px;color:var(--m);margin-bottom:10px;';
+    bodyEl.appendChild(tchLine);
+
+    var att = getLessonAttendees(s.classId, s.date);
+    var attHdr = el('div', '', 'Записались на занятие (' + att.length + '):');
+    attHdr.style.cssText = 'font-size:13.5px;margin-bottom:4px;';
+    bodyEl.appendChild(attHdr);
+
+    renderGenderBalanceBox(bodyEl, att, s.title);
+
+    if (!att.length) {
+      var empty = el('div', '', 'Пока никто не записался');
+      empty.style.cssText = 'font-size:13.5px;color:var(--m);margin:8px 0;';
+      bodyEl.appendChild(empty);
+    } else {
+      var listWrap = el('div');
+      listWrap.style.margin = '8px 0 12px';
+      att.forEach(function(a) {
+        var chip = el('div', 'attendee-chip');
+        chip.appendChild(makeAvatarNode(a.name, a.photo, false));
+        chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
+        chip.onclick = function() { openUserModal(a.phone); };
+        listWrap.appendChild(chip);
+      });
+      bodyEl.appendChild(listWrap);
+    }
+
+    if (allowBooking && state.user && state.user.role === 'client') {
+      var myBooked = (state.visits || []).find(function(v) {
+        return String(v.phone) === String(state.user.phone) &&
+               String(v.classId) === String(s.classId) &&
+               v.date === s.date &&
+               (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed');
+      });
+
+      var actionBox = el('div');
+      actionBox.style.marginTop = '12px';
+      if (myBooked) {
+        if (myBooked.status !== 'booked') {
+          var bConf = el('button', 'btn-s', '✅ Посещение подтверждено');
+          bConf.disabled = true;
+          actionBox.appendChild(bConf);
+        } else {
+          var statusNote = el('div', 'badge badge-ok', '✔ Вы уже записаны на этот урок');
+          statusNote.style.marginBottom = '8px';
+          actionBox.appendChild(statusNote);
+
+          var bCanc = el('button', 'btn-d', 'Отменить запись на ' + fmtDate(s.date));
+          bCanc.type = 'button';
+          bCanc.onclick = function() {
+            closeUserModal();
+            cancelMyVisit(myBooked.visitId);
+          };
+          actionBox.appendChild(bCanc);
+        }
+      } else {
+        var bBook = el('button', 'btn-p', 'Записаться на ' + fmtDate(s.date));
+        bBook.type = 'button';
+        bBook.onclick = function() {
+          closeUserModal();
+          bookGroupVisit(s);
+        };
+        actionBox.appendChild(bBook);
+      }
+      bodyEl.appendChild(actionBox);
+    }
+
+    modal.classList.remove('hidden');
   };
 
-  Object.keys(btnIconMap).forEach(function(btnId) {
-    var btn = document.getElementById(btnId);
-    if (!btn) return;
-    var icoSpan = btn.querySelector('.nav-ico');
-    if (icoSpan) icoSpan.innerHTML = btnIconMap[btnId];
-  });
   renderWeekGrid = function(container, lessons, allowBooking) {
     var grid = el('div', 'week-grid');
     var byDate = {};
@@ -3727,7 +3899,7 @@ function renderAdmin() {
       return;
     }
 
-    var colorClasses = ['', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];
+    var colorClasses = ['', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
     var styleColorMap = {};
     var colorCursor = 0;
 
@@ -3743,8 +3915,7 @@ function renderAdmin() {
           colorCursor++;
         }
         var slot = el('div', 'grid-slot ' + styleColorMap[s.title]);
-        var t1 = el('div', '', s.time + ' — ' + s.title);
-        slot.appendChild(t1);
+        slot.appendChild(el('div', '', s.time + ' — ' + s.title));
 
         var t2 = el('div', '', s.location + ' • ' + s.teacher);
         t2.style.cssText = 'opacity:0.85;margin-top:2px;';
@@ -3763,27 +3934,16 @@ function renderAdmin() {
                    (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed');
           });
           if (myBooked) {
-            var bDone = el('div', '', myBooked.status !== 'booked' ? '✅ Посещено' : '✔ Вы записаны (нажмите для отмены)');
+            var bDone = el('div', '', myBooked.status !== 'booked' ? '✅ Посещено' : '✔ Вы записаны');
             bDone.style.cssText = 'margin-top:4px;color:#15803d;';
             slot.appendChild(bDone);
-            if (myBooked.status === 'booked') {
-              slot.onclick = function() {
-                if (confirm('Отменить запись на ' + s.title + ' (' + fmtDate(s.date) + ')?')) {
-                  cancelMyVisit(myBooked.visitId);
-                }
-              };
-            } else {
-              slot.onclick = function() { openLessonRosterModal(s); };
-            }
-          } else {
-            var bGo = el('div', '', '+ Записаться');
-            bGo.style.cssText = 'margin-top:4px;text-decoration:underline;';
-            slot.appendChild(bGo);
-            slot.onclick = function() { bookGroupVisit(s); };
           }
-        } else {
-          slot.onclick = function() { openLessonRosterModal(s); };
         }
+
+        // Клик по любому слоту в сетке всегда открывает подробную карточку урока
+        slot.onclick = function() {
+          openLessonRosterModal(s, allowBooking);
+        };
         col.appendChild(slot);
       });
 
@@ -3792,13 +3952,63 @@ function renderAdmin() {
 
     container.appendChild(grid);
   };
+  // 4. Умная ручная отметка посещений (без лишней строки счётчика, с 5-уровневой сортировкой)
   var manualSelectedPhones = [];
+
+  var oldCountSpan = document.getElementById('admManualCount');
+  if (oldCountSpan && oldCountSpan.parentNode) {
+    oldCountSpan.parentNode.style.display = 'none';
+  }
+
+  var selClassEl = document.getElementById('admManualClass');
+  if (selClassEl) {
+    selClassEl.addEventListener('change', function() {
+      renderManualClientsCheckboxes();
+    });
+  }
 
   renderManualClientsCheckboxes = function() {
     var box = document.getElementById('admManualClientsBox');
-    var countSpan = document.getElementById('admManualCount');
     var searchInp = document.getElementById('admManualSearch');
+    var selClass = document.getElementById('admManualClass');
     if (!box) return;
+
+    var selectedLesson = null;
+    if (selClass && selClass.value) {
+      try { selectedLesson = JSON.parse(selClass.value); } catch (e) {}
+    }
+
+    var bookedOnThisMap = {};
+    var visitedStyleMap = {};
+    var lastAnyVisitDateMap = {};
+
+    (state.visits || []).forEach(function(v) {
+      var ph = String(v.phone || '');
+      if (!ph) return;
+      if (selectedLesson &&
+          String(v.classId) === String(selectedLesson.classId) &&
+          v.date === selectedLesson.date &&
+          v.status === 'booked') {
+        bookedOnThisMap[ph] = true;
+      }
+      if (v.status === 'visited' || v.status === 'confirmed') {
+        if (selectedLesson && normStr(v.title) === normStr(selectedLesson.title)) {
+          visitedStyleMap[ph] = true;
+        }
+        if (v.date && (!lastAnyVisitDateMap[ph] || v.date > lastAnyVisitDateMap[ph])) {
+          lastAnyVisitDateMap[ph] = v.date;
+        }
+      }
+    });
+
+    function getClientSortTier(c) {
+      var ph = String(c.phone || '');
+      if (bookedOnThisMap[ph]) return 1;
+      if (visitedStyleMap[ph]) return 2;
+      if (Number(c.balance || 0) > 0) return 3;
+      if (lastAnyVisitDateMap[ph]) return 4;
+      return 5;
+    }
 
     var q = searchInp ? normStr(searchInp.value) : '';
     var list = (state.clients || []).filter(function(c) {
@@ -3806,15 +4016,23 @@ function renderAdmin() {
       if (!q) return true;
       return normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
     }).sort(function(a, b) {
+      var tA = getClientSortTier(a);
+      var tB = getClientSortTier(b);
+      if (tA !== tB) return tA - tB;
+      if (tA === 4) {
+        var dA = lastAnyVisitDateMap[String(a.phone)] || '';
+        var dB = lastAnyVisitDateMap[String(b.phone)] || '';
+        if (dA !== dB) return dB.localeCompare(dA);
+      }
       return String(a.name || '').localeCompare(String(b.name || ''));
     });
 
     box.style.maxHeight = 'none';
     box.style.border = 'none';
     box.style.padding = '0';
+    box.style.marginTop = '8px';
     box.innerHTML = '';
 
-    var row = el('div', 'row');
     var sel = document.createElement('select');
     sel.id = 'admManualClientDropdown';
     var defOpt = el('option', '', '-- Выберите ученика из списка (' + list.length + ') --');
@@ -3822,8 +4040,10 @@ function renderAdmin() {
     sel.appendChild(defOpt);
 
     list.forEach(function(c) {
-      var balTxt = c.balance >= 999 ? 'Безлимит' : (c.balance + ' зан.');
-      var opt = el('option', '', c.name + ' (' + balTxt + ')');
+      var tier = getClientSortTier(c);
+      var prefix = tier === 1 ? '📌 [Записан] ' : (tier === 2 ? '⭐ ' : (tier === 3 ? '💳 ' : ''));
+      var balTxt = Number(c.balance || 0) >= 999 ? 'Безлимит' : (Number(c.balance || 0) + ' зан.');
+      var opt = el('option', '', prefix + c.name + ' (' + balTxt + ')');
       opt.value = c.phone;
       sel.appendChild(opt);
     });
@@ -3835,8 +4055,7 @@ function renderAdmin() {
         renderManualClientsCheckboxes();
       }
     };
-    row.appendChild(sel);
-    box.appendChild(row);
+    box.appendChild(sel);
 
     if (manualSelectedPhones.length > 0) {
       var chipsWrap = el('div');
@@ -3855,8 +4074,6 @@ function renderAdmin() {
       });
       box.appendChild(chipsWrap);
     }
-
-    if (countSpan) countSpan.textContent = String(manualSelectedPhones.length);
   };
 
   submitManualVisits = function() {
