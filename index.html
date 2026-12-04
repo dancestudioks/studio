@@ -3661,6 +3661,7 @@ function renderAdmin() {
     '.grid-slot.c4 { background: #bbf7d0 !important; border-left-color: #16a34a !important; color: #052e16 !important; }',
     '.grid-slot.c5 { background: #e2e8f0 !important; border-left-color: #475569 !important; color: #0f172a !important; }',
     '.grid-slot.c6 { background: #fecdd3 !important; border-left-color: #e11d48 !important; color: #4c0519 !important; }',
+    '.grid-slot.c7 { background: #d9f99d !important; border-left-color: #4d7c0f !important; color: #1a2e05 !important; }',
     '.nav-svg-ico { width: 26px; height: 26px; display: block; margin: 0 auto 2px; }'
   ].join('\n');
   document.head.appendChild(st);
@@ -4145,6 +4146,42 @@ function renderAdmin() {
       refreshAppData(false);
     });
   };
+})();
+(function fixGridColorsFinal() {
+  var st = document.createElement('style');
+  st.textContent = [
+    '.grid-slot.c-new { background: #d9f99d !important; border-left: 5px solid #4d7c0f !important; color: #1a2e05 !important; }',
+    '.grid-slot.c-zouk { background: #cbd5e1 !important; border-left: 5px solid #334155 !important; color: #0f172a !important; }',
+    '.grid-slot.c-b1 { background: #fef08a !important; border-left: 5px solid #ca8a04 !important; color: #422006 !important; }',
+    '.grid-slot.c-b2 { background: #fed7aa !important; border-left: 5px solid #ea580c !important; color: #431407 !important; }',
+    '.grid-slot.c-b3 { background: #ede9fe !important; border-left: 5px solid #7c3aed !important; color: #1e1b4b !important; }',
+    '.grid-slot.c-lady { background: #fbcfe8 !important; border-left: 5px solid #db2777 !important; color: #500724 !important; }',
+    '.grid-slot.c-waltz { background: #bbf7d0 !important; border-left: 5px solid #16a34a !important; color: #052e16 !important; }',
+    '.grid-slot.c-salsa { background: #fecdd3 !important; border-left: 5px solid #e11d48 !important; color: #4c0519 !important; }'
+  ].join('\n');
+  document.head.appendChild(st);
+
+  function recolorSlots() {
+    document.querySelectorAll('.grid-slot').forEach(function(slot) {
+      var txt = normStr(slot.firstElementChild ? slot.firstElementChild.textContent : slot.textContent);
+      slot.classList.remove('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c-new', 'c-zouk', 'c-b1', 'c-b2', 'c-b3', 'c-lady', 'c-waltz', 'c-salsa');
+      if (txt.indexOf('набор') !== -1) slot.classList.add('c-new');
+      else if (txt.indexOf('zouk') !== -1 || txt.indexOf('зук') !== -1) slot.classList.add('c-zouk');
+      else if (txt.indexOf('бачата 1') !== -1) slot.classList.add('c-b1');
+      else if (txt.indexOf('бачата 2') !== -1) slot.classList.add('c-b2');
+      else if (txt.indexOf('бачата 3') !== -1) slot.classList.add('c-b3');
+      else if (txt.indexOf('lady') !== -1) slot.classList.add('c-lady');
+      else if (txt.indexOf('вальс') !== -1) slot.classList.add('c-waltz');
+      else if (txt.indexOf('сальса') !== -1) slot.classList.add('c-salsa');
+    });
+  }
+
+  var origGridFn = renderWeekGrid;
+  renderWeekGrid = function(container, lessons, allowBooking) {
+    origGridFn(container, lessons, allowBooking);
+    recolorSlots();
+  };
+  recolorSlots();
 })();
 </script>
 </body>
