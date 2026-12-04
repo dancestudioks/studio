@@ -4210,6 +4210,17 @@ function renderUnifiedNotifsList(containerId, dotId) {
     box.appendChild(item);
   });
 }
+document.addEventListener('click', function(ev) {
+  var searchInp = document.getElementById('admManualSearch');
+  var box = document.getElementById('admManualClientsBox');
+  if (!searchInp || !box) return;
+  if (!searchInp.contains(ev.target) && !box.contains(ev.target)) {
+    var dropMenu = box.firstElementChild;
+    if (dropMenu && dropMenu.tagName === 'DIV') {
+      dropMenu.style.display = 'none';
+    }
+  }
+});
 </script>
 </body>
 </html>
