@@ -4183,6 +4183,33 @@ function renderAdmin() {
   };
   recolorSlots();
 })();
+function renderUnifiedNotifsList(containerId, dotId) {
+  var box = document.getElementById(containerId);
+  if (!box) return;
+  box.innerHTML = '';
+  var notifs = (state.notifications || []).slice().reverse();
+  var unreadCnt = notifs.filter(function(n) { return n.isRead !== 'yes'; }).length;
+  var dot = document.getElementById(dotId);
+  if (dot) dot.classList.toggle('hidden', unreadCnt === 0);
+
+  if (!notifs.length) {
+    box.appendChild(el('div', 'hint', 'Уведомлений пока нет.'));
+    return;
+  }
+  notifs.forEach(function(n) {
+    var item = el('div', 'alert-box');
+    if (n.isRead === 'yes') {
+      item.style.cssText = 'background:#f8fafc;border-color:var(--b);border-left-color:#94a3b8;color:var(--t);';
+    }
+    var dLine = el('div', '', n.date || '');
+    dLine.style.cssText = 'font-size:11.5px;color:var(--m);margin-bottom:3px;';
+    item.appendChild(dLine);
+    var tLine = el('div', '', n.text || '');
+    tLine.style.whiteSpace = 'pre-wrap';
+    item.appendChild(tLine);
+    box.appendChild(item);
+  });
+}
 </script>
 </body>
 </html>
