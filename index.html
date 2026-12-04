@@ -3952,7 +3952,7 @@ function renderAdmin() {
 
     container.appendChild(grid);
   };
-  // 4. Умная ручная отметка посещений (без лишней строки счётчика, с 5-уровневой сортировкой)
+   // 4. Единое поле «Поиск по буквам + мгновенный выпадающий список» в ручной отметке визитов
   var manualSelectedPhones = [];
 
   var oldCountSpan = document.getElementById('admManualCount');
@@ -3971,7 +3971,11 @@ function renderAdmin() {
     var box = document.getElementById('admManualClientsBox');
     var searchInp = document.getElementById('admManualSearch');
     var selClass = document.getElementById('admManualClass');
-    if (!box) return;
+    if (!box || !searchInp) return;
+
+    // Превращаем searchInp в единое поле с мгновенным выпадающим списком под ним
+    searchInp.placeholder = '🔍 Начните вводить фамилию или имя ученика...';
+    searchInp.autocomplete = 'off';
 
     var selectedLesson = null;
     if (selClass && selClass.value) {
@@ -4010,7 +4014,7 @@ function renderAdmin() {
       return 5;
     }
 
-    var q = searchInp ? normStr(searchInp.value) : '';
+    var q = normStr(searchInp.value);
     var list = (state.clients || []).filter(function(c) {
       if (c.role !== 'client') return false;
       if (!q) return true;
@@ -4030,32 +4034,67 @@ function renderAdmin() {
     box.style.maxHeight = 'none';
     box.style.border = 'none';
     box.style.padding = '0';
-    box.style.marginTop = '8px';
+    box.style.marginTop = '4px';
     box.innerHTML = '';
 
-    var sel = document.createElement('select');
-    sel.id = 'admManualClientDropdown';
-    var defOpt = el('option', '', '-- Выберите ученика из списка (' + list.length + ') --');
-    defOpt.value = '';
-    sel.appendChild(defOpt);
+    // Выпадающий список, пристыкованный прямо к полю ввода
+    var dropMenu = document.createElement('div');
+    dropMenu.style.cssText = 'border:1px solid #cbd5e1;border-radius:12px;background:#fff;max-height:210px;overflow-y:auto;box-shadow:0 6px 18px rgba(15,23,42,0.08);';
 
-    list.forEach(function(c) {
-      var tier = getClientSortTier(c);
-      var prefix = tier === 1 ? '📌 [Записан] ' : (tier === 2 ? '⭐ ' : (tier === 3 ? '💳 ' : ''));
-      var balTxt = Number(c.balance || 0) >= 999 ? 'Безлимит' : (Number(c.balance || 0) + ' зан.');
-      var opt = el('option', '', prefix + c.name + ' (' + balTxt + ')');
-      opt.value = c.phone;
-      sel.appendChild(opt);
-    });
+    // Показываем список всегда, когда поле в фокусе или введена хотя бы 1 буква
+    var isFocused = (document.activeElement === searchInp) || (q.length > 0);
+    if (!isFocused) {
+      dropMenu.style.display = 'none';
+    }
 
-    sel.onchange = function() {
-      var ph = sel.value;
-      if (ph && manualSelectedPhones.indexOf(ph) === -1) {
-        manualSelectedPhones.push(ph);
+    if (!list.length) {
+      var emptyRow = el('div', '', 'Ученик не найден');
+      emptyRow.style.cssText = 'padding:10px 12px;font-size:13.5px;color:var(--m);';
+      dropMenu.appendChild(emptyRow);
+    } else {
+      list.forEach(function(c) {
+        var ph = String(c.phone);
+        var isAlreadyPicked = manualSelectedPhones.indexOf(ph) !== -1;
+        var tier = getClientSortTier(c);
+        var prefix = tier === 1 ? '📌 ' : (tier === 2 ? '⭐ ' : (tier === 3 ? '💳 ' : ''));
+        var balTxt = Number(c.balance || 0) >= 999 ? 'Безлимит' : (Number(c.balance || 0) + ' зан.');
+
+        var item = el('div');
+        item.style.cssText = 'padding:9px 12px;border-bottom:1px solid var(--b);font-size:14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;' +
+          (isAlreadyPicked ? 'background:#f5f3ff;color:var(--p);' : 'background:#fff;color:var(--t);');
+
+        var leftSpan = el('span', '', prefix + c.name + (isAlreadyPicked ? ' ✔' : ''));
+        var rightSpan = el('span', 'badge', balTxt);
+        rightSpan.style.margin = '0';
+        item.appendChild(leftSpan);
+        item.appendChild(rightSpan);
+
+        item.onmousedown = function(ev) {
+          ev.preventDefault();
+          if (isAlreadyPicked) {
+            manualSelectedPhones = manualSelectedPhones.filter(function(x) { return x !== ph; });
+          } else {
+            manualSelectedPhones.push(ph);
+          }
+          searchInp.value = '';
+          renderManualClientsCheckboxes();
+        };
+        dropMenu.appendChild(item);
+      });
+    }
+    box.appendChild(dropMenu);
+
+    if (!searchInp.dataset.comboBound) {
+      searchInp.dataset.comboBound = '1';
+      searchInp.addEventListener('focus', function() {
         renderManualClientsCheckboxes();
-      }
-    };
-    box.appendChild(sel);
+      });
+      searchInp.addEventListener('blur', function() {
+        setTimeout(function() {
+          if (dropMenu && !searchInp.value.trim()) dropMenu.style.display = 'none';
+        }, 160);
+      });
+    }
 
     if (manualSelectedPhones.length > 0) {
       var chipsWrap = el('div');
@@ -4083,7 +4122,7 @@ function renderAdmin() {
       return;
     }
     if (!manualSelectedPhones.length) {
-      showToast('Выберите хотя бы одного ученика из выпадающего списка', true);
+      showToast('Выберите хотя бы одного ученика из списка', true);
       return;
     }
     var info = JSON.parse(selClass.value);
@@ -4100,6 +4139,8 @@ function renderAdmin() {
       location: info.location
     }, function() {
       manualSelectedPhones = [];
+      var searchInp = document.getElementById('admManualSearch');
+      if (searchInp) searchInp.value = '';
       showToast('Посещение отмечено (' + countConfirmed + ' чел.)!');
       refreshAppData(false);
     });
