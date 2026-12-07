@@ -3964,7 +3964,8 @@ function renderAdmin() {
   var schComboMenu = null;
 
   if (schSearchInp && schSelectEl && schSearchInp.parentNode) {
-    schSearchInp.autocomplete = 'off';
+    schSelectEl.classList.add('hidden');   
+	schSearchInp.autocomplete = 'off';
     schSearchInp.placeholder = '🔍 Начните вводить фамилию или имя ученика...';
 
     schComboMenu = document.createElement('div');
