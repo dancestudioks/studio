@@ -4034,6 +4034,23 @@ function renderAdmin() {
     });
   }
 })();
+  var origRenderAdminAlerts = renderAdminAlerts;
+  renderAdminAlerts = function() {
+    origRenderAdminAlerts();
+    var box = document.getElementById('admAlertsBox');
+    if (!box) return;
+    var pendingInds = (state.individual || []).filter(function(ind) {
+      return ind.status === 'pending';
+    });
+    pendingInds.forEach(function(ind) {
+      var card = el('div', 'alert-box');
+      card.appendChild(document.createTextNode('💃 Новая заявка на индив от '));
+      card.appendChild(makeClientLink(ind.clientName || 'Ученик', ind.phone));
+      var dayS = getRuDayShort(ind.date);
+      card.appendChild(document.createTextNode(': ' + ind.style + ' • ' + (dayS ? (dayS + ' ') : '') + fmtDate(ind.date) + ' в ' + ind.time + ' (' + ind.location + ', педагог: ' + ind.teacher + ').'));
+      box.insertBefore(card, box.firstChild);
+    });
+  };
 </script>
 </body>
 </html>
