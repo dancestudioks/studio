@@ -297,7 +297,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxs6dAULKG2NedXQS-6RyxDLZoFf9aZuRs47EHT76qMZcGshWRUVayxn7IagaGrfaJqvQ/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyzg0N1Om02L1ZJfHomVIG4j3_Y3cX1lp_u_CJWEKl0b7Y1aYJg-WM3kMRIF_Sr6gSfdw/exec">
 
   <!-- ГОСТЕВОЙ ЭКРАН -->
   <div id="authView">
@@ -318,7 +318,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <button type="button" class="btn-g" style="width:100%;margin-top:8px;" onclick="switchAuthTab('reg')">Создать личный кабинет</button>
       </form>
     </div>
-
     <div class="card hidden" id="regCard">
       <h3>Регистрация нового ученика</h3>
       <form id="regForm" onsubmit="handleRegSubmit(event)">
@@ -471,7 +470,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <div id="clientHistoryList"></div>
       </div>
     </div>
-
     <nav class="bottom-nav" aria-label="Навигация ученика">
       <button type="button" class="nav-btn active" id="cNavSched" onclick="switchClientTab('sched')">
         <span class="nav-ico"><svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="4" y="6" width="28" height="26" rx="7" fill="#ede9fe"/><path d="M4 13a7 7 0 0 1 7-7h14a7 7 0 0 1 7 7v2H4v-2z" fill="#7c3aed"/><circle cx="12" cy="21" r="2.2" fill="#6d28d9"/><circle cx="18" cy="21" r="2.2" fill="#ec4899"/><circle cx="24" cy="21" r="2.2" fill="#10b981"/><circle cx="12" cy="27" r="2.2" fill="#f59e0b"/><circle cx="18" cy="27" r="2.2" fill="#6d28d9"/></svg></span>
@@ -770,9 +768,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 </div>
 
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
-
 <script>
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxs6dAULKG2NedXQS-6RyxDLZoFf9aZuRs47EHT76qMZcGshWRUVayxn7IagaGrfaJqvQ/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyzg0N1Om02L1ZJfHomVIG4j3_Y3cX1lp_u_CJWEKl0b7Y1aYJg-WM3kMRIF_Sr6gSfdw/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -780,6 +777,7 @@ var sessionEpoch = 1;
 var regPhotoBase64 = '';
 var lastFocusedEl = null;
 var manualSelectedPhones = [];
+
 function getApiUrl() {
   var f = document.getElementById('apiUrlField');
   var v = (f && f.value) ? f.value.trim() : '';
@@ -933,7 +931,6 @@ function sanitizeExternalUrl(rawUrl) {
   } catch (e) {}
   return '';
 }
-
 function togglePinEye(inputId) {
   var inp = document.getElementById(inputId);
   if (!inp) return;
@@ -1024,6 +1021,7 @@ function loadSnapshot() {
     return false;
   }
 }
+
 function saveUserPrefs() {
   try {
     var ids = ['gLoc', 'gDir', 'gTch', 'fLoc', 'fDir', 'fTch'];
@@ -1142,7 +1140,6 @@ function api(params, onSuccess, onError, opts) {
   script.src = getApiUrl() + '?' + queryParts.join('&');
   document.body.appendChild(script);
 }
-
 function applyServerState(data, skipSave) {
   if (!data || typeof data !== 'object') return;
   if (data.token) {
@@ -1314,6 +1311,7 @@ function logout() {
     initApp();
   }, null, { silent: true, readOnly: true });
 }
+
 window.onload = function() {
   var indDateEl = document.getElementById('indDate');
   if (indDateEl && !indDateEl.value) indDateEl.value = toYMD(new Date());
@@ -1353,7 +1351,6 @@ window.addEventListener('scroll', function() {
   if (window.scrollY > 280) btn.classList.remove('hidden');
   else btn.classList.add('hidden');
 });
-
 document.addEventListener('keydown', function(ev) {
   if (ev.key === 'Escape') {
     closeUserModal();
@@ -1548,14 +1545,12 @@ function getNext7DaysSchedule() {
       });
     });
   }
-
   out.sort(function(a, b) {
     if (a.date !== b.date) return a.date.localeCompare(b.date);
     return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
   });
   return out;
 }
-
 function getSlotStatsOrAttendees(classId, ymd) {
   if (!state.user) {
     var agg = (state.slotAggregates || []).find(function(a) {
@@ -1575,10 +1570,11 @@ function getSlotStatsOrAttendees(classId, ymd) {
   var fCnt = 0;
   (state.visits || []).forEach(function(v) {
     if (String(v.classId) === String(classId) && v.date === ymd && (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed')) {
-      if (seen[v.phone]) return;
-      seen[v.phone] = true;
-      var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(v.phone); });
-      var g = (cl && cl.gender) ? cl.gender : 'F';
+      var dedupKey = v.phone ? ('p:' + v.phone) : ('v:' + (v.visitId || (v.clientName + '_' + (v.gender || 'F'))));
+      if (seen[dedupKey]) return;
+      seen[dedupKey] = true;
+      var cl = v.phone ? (state.clients || []).find(function(c) { return String(c.phone) === String(v.phone); }) : null;
+      var g = (cl && cl.gender) ? cl.gender : (v.gender || 'F');
       if (g === 'M') mCnt++;
       else fCnt++;
       list.push({
@@ -1600,6 +1596,7 @@ function getSlotStatsOrAttendees(classId, ymd) {
     list: list
   };
 }
+
 function isSoloStyle(title) {
   var t = normStr(title);
   return t.indexOf('lady') !== -1 || t.indexOf('леди') !== -1 || t.indexOf('соло') !== -1 || t.indexOf('solo') !== -1 || t.indexOf('стретчинг') !== -1 || t.indexOf('растяжка') !== -1;
@@ -1625,7 +1622,7 @@ function renderGenderBalanceBox(parent, statsObj, title) {
 }
 
 function makeAvatarNode(name, photoUrl, isLarge) {
-  if (photoUrl && photoUrl.indexOf('data:image/') === 0) {
+  if (photoUrl && (photoUrl.indexOf('data:image/') === 0 || /^https?:\/\//i.test(photoUrl))) {
     var img = document.createElement('img');
     img.className = 'avatar' + (isLarge ? ' avatar-lg' : '');
     img.src = photoUrl;
@@ -1762,7 +1759,6 @@ function openUserModal(phone) {
 
   showModalWithFocus(modal);
 }
-
 function openLessonRosterModal(s, allowBooking) {
   var modal = document.getElementById('userModal');
   var titleEl = document.getElementById('uModalTitle');
@@ -1868,6 +1864,7 @@ function makeClientLink(name, phone) {
   btn.onclick = function() { openUserModal(phone); };
   return btn;
 }
+
 function getMoscowNowInfo() {
   var now = new Date();
   var utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -2004,7 +2001,6 @@ function renderSmart2300Banner() {
     }
   }
 }
-
 function setSchedMode(mode) {
   state.schedMode = mode;
   saveUserPrefs();
@@ -2353,7 +2349,6 @@ function submitIndBooking() {
     refreshAppData(false);
   });
 }
-
 function renderClientIndAndSubs() {
   var u = state.user;
   if (!u) return;
@@ -2522,7 +2517,7 @@ function handlePhotoUpload(inp) {
         .then(function(res) {
           setStatusBanner(false);
           if (res && res.ok) {
-            state.user.photo = dataUrl;
+            state.user.photo = res.photoUrl || dataUrl;
             saveSnapshot();
             renderClientProfileAndNotifs();
             showToast('Фото профиля обновлено!');
@@ -2540,7 +2535,6 @@ function handlePhotoUpload(inp) {
   reader.readAsDataURL(file);
   inp.value = '';
 }
-
 function renderUnifiedNotifsList(containerId, dotId) {
   var box = document.getElementById(containerId);
   if (!box) return;
@@ -2581,6 +2575,7 @@ function markMyNotifsRead() {
     renderUnifiedNotifsList('adminNotifsList', null);
   }, null, { silent: true });
 }
+
 function renderClientProfileAndNotifs() {
   var u = state.user;
   if (!u) return;
@@ -2750,7 +2745,6 @@ function renderClientProfileAndNotifs() {
     });
   }
 }
-
 function switchTeacherTab(tab) {
   state.teacherTab = tab;
   document.getElementById('tTabSched').classList.toggle('hidden', tab !== 'sched');
@@ -3224,7 +3218,6 @@ function resetScheduleForm() {
   document.getElementById('scTitle').value = '';
   document.getElementById('admSchedFormTitle').textContent = 'Добавить занятие в расписание';
 }
-
 function renderAdminScheduleList() {
   var locVal = document.getElementById('afLoc') ? document.getElementById('afLoc').value : '';
   var dirVal = document.getElementById('afDir') ? document.getElementById('afDir').value : '';
@@ -3573,7 +3566,6 @@ function renderSchoolClientSelect() {
   sel.innerHTML = '';
 
   var clients = (state.clients || []).filter(function(c) {
-    if (c.role !== 'client') return false;
     if (!q) return true;
     return normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
   }).sort(function(a, b) {
@@ -3581,7 +3573,8 @@ function renderSchoolClientSelect() {
   });
 
   clients.forEach(function(c) {
-    var opt = el('option', '', c.name + ' (+' + c.phone + ')');
+    var roleTag = c.role === 'admin' ? ' [Админ]' : (c.role === 'teacher' ? ' [Педагог]' : '');
+    var opt = el('option', '', c.name + roleTag + ' (+' + c.phone + ')');
     opt.value = c.phone;
     sel.appendChild(opt);
   });
@@ -3599,7 +3592,7 @@ function renderSelectedClientCard() {
   var ph = sel.value;
   var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(ph); });
   if (!cl) {
-    box.appendChild(el('div', 'hint', 'Выберите ученика из списка выше.'));
+    box.appendChild(el('div', 'hint', 'Выберите участника из списка выше.'));
     return;
   }
 
@@ -3661,7 +3654,108 @@ function renderSelectedClientCard() {
   rowExt.appendChild(btnExt);
   card.appendChild(lblExt);
   card.appendChild(rowExt);
+  var divider = document.createElement('hr');
+  divider.style.cssText = 'border:none;border-top:1px dashed var(--b);margin:14px 0;';
+  card.appendChild(divider);
 
+  var editTitle = el('h4', '', '✏️ Редактировать данные карточки ученика');
+  editTitle.style.margin = '0 0 8px 0';
+  card.appendChild(editTitle);
+
+  card.appendChild(el('label', '', 'Фамилия и Имя'));
+  var inpEditName = el('input');
+  inpEditName.type = 'text';
+  inpEditName.value = cl.name || '';
+  card.appendChild(inpEditName);
+
+  card.appendChild(el('label', '', 'Телефон (11 цифр, начиная с 7)'));
+  var inpEditPhone = el('input');
+  inpEditPhone.type = 'tel';
+  inpEditPhone.inputMode = 'numeric';
+  inpEditPhone.value = cl.phone || '';
+  card.appendChild(inpEditPhone);
+
+  card.appendChild(el('label', '', 'Новый 4-значный PIN-код (оставьте пустым, чтобы не менять)'));
+  var inpEditPin = el('input');
+  inpEditPin.type = 'text';
+  inpEditPin.maxLength = 4;
+  inpEditPin.inputMode = 'numeric';
+  inpEditPin.placeholder = 'Например: 1234';
+  card.appendChild(inpEditPin);
+
+  card.appendChild(el('label', '', 'Пол'));
+  var selEditGender = el('select');
+  var optF = el('option', '', '💃 Девочка (Ж)');
+  optF.value = 'F';
+  var optM = el('option', '', '🕺 Мальчик (М)');
+  optM.value = 'M';
+  selEditGender.appendChild(optF);
+  selEditGender.appendChild(optM);
+  selEditGender.value = (cl.gender === 'M') ? 'M' : 'F';
+  card.appendChild(selEditGender);
+
+  card.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
+  var inpEditVk = el('input');
+  inpEditVk.type = 'url';
+  inpEditVk.value = cl.vk || '';
+  inpEditVk.placeholder = 'https://vk.com...';
+  card.appendChild(inpEditVk);
+
+  card.appendChild(el('label', '', 'Роль в системе'));
+  var selEditRole = el('select');
+  [
+    { v: 'client', t: 'Ученик (client)' },
+    { v: 'teacher', t: 'Преподаватель (teacher)' },
+    { v: 'admin', t: 'Администратор (admin)' }
+  ].forEach(function(rItem) {
+    var o = el('option', '', rItem.t);
+    o.value = rItem.v;
+    selEditRole.appendChild(o);
+  });
+  selEditRole.value = cl.role || 'client';
+  card.appendChild(selEditRole);
+
+  card.appendChild(el('label', '', 'Корректировка баланса занятий (число)'));
+  var inpEditBal = el('input');
+  inpEditBal.type = 'number';
+  inpEditBal.value = String(cl.balance || 0);
+  card.appendChild(inpEditBal);
+
+  var btnSaveProfile = el('button', 'btn-p btn-sm', '💾 Сохранить изменения профиля');
+  btnSaveProfile.type = 'button';
+  btnSaveProfile.style.marginTop = '10px';
+  btnSaveProfile.onclick = function() {
+    var nextName = String(inpEditName.value || '').trim();
+    var nextPhone = normalizePhoneClient(inpEditPhone.value);
+    var nextPin = String(inpEditPin.value || '').trim();
+    if (!nextName) {
+      showToast('Введите Фамилию и Имя ученика', true);
+      return;
+    }
+    if (!/^7\d{10}$/.test(nextPhone)) {
+      showToast('Телефон должен состоять из 11 цифр, начиная с 7', true);
+      return;
+    }
+    if (nextPin && !/^\d{4}$/.test(nextPin)) {
+      showToast('Новый PIN-код должен состоять ровно из 4 цифр', true);
+      return;
+    }
+    api({
+      action: 'update_profile',
+      oldPhone: cl.phone,
+      phone: nextPhone,
+      name: nextName,
+      pin: nextPin,
+      vk: String(inpEditVk.value || '').trim(),
+      gender: selEditGender.value,
+      role: selEditRole.value,
+      balance: inpEditBal.value
+    }, function() {
+      showToast('Данные ученика обновлены!');
+      refreshAppData(false);
+    });
+  };
+  card.appendChild(btnSaveProfile);
   box.appendChild(card);
 }
 
@@ -3700,7 +3794,6 @@ function submitSendNews() {
     refreshAppData(false);
   });
 }
-
 function renderAdminRefs() {
   var tBox = document.getElementById('admTeachersList');
   if (tBox) {
@@ -3874,7 +3967,6 @@ function renderAdminReports() {
   }
   box.appendChild(c2);
 }
-
 function renderAdmin() {
   if (!state.user || state.user.role !== 'admin') return;
   renderAdminAlerts();
@@ -3894,8 +3986,8 @@ function renderAdmin() {
     renderAdminReports();
   }
 }
+
 (function applyMobileUXAndSchoolSearchUpgrade() {
-  // 1. Увеличенный, читаемый шрифт на телефоне без накладок и выхода за ширину экрана
   var st = document.createElement('style');
   st.textContent = [
     '@media (max-width: 600px) {',
@@ -3919,7 +4011,6 @@ function renderAdmin() {
   ].join('\n');
   document.head.appendChild(st);
 
-  // 2. Закрытие модального окна карточки ученика/урока по телефонной кнопке «Назад»
   var modalHistoryActive = false;
 
   showModalWithFocus = function(modal) {
@@ -3958,15 +4049,14 @@ function renderAdmin() {
     }
   });
 
-  // 3. Живой выпадающий список всех совпадений в «Школа -> Ученики» (как в «Визитах»)
   var schSearchInp = document.getElementById('schClientSearch');
   var schSelectEl = document.getElementById('schClientSelect');
   var schComboMenu = null;
 
   if (schSearchInp && schSelectEl && schSearchInp.parentNode) {
-    schSelectEl.classList.add('hidden');   
-	schSearchInp.autocomplete = 'off';
-    schSearchInp.placeholder = '🔍 Начните вводить фамилию или имя ученика...';
+    schSelectEl.classList.add('hidden');
+    schSearchInp.autocomplete = 'off';
+    schSearchInp.placeholder = '🔍 Начните вводить фамилию или имя участника...';
 
     schComboMenu = document.createElement('div');
     schComboMenu.id = 'schClientComboMenu';
@@ -3976,7 +4066,6 @@ function renderAdmin() {
     function renderSchoolSearchDropdown(forceOpen) {
       var q = normStr(schSearchInp.value);
       var matches = (state.clients || []).filter(function(c) {
-        if (c.role !== 'client') return false;
         if (!q) return true;
         return normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
       }).sort(function(a, b) {
@@ -3989,7 +4078,7 @@ function renderAdmin() {
       }
 
       if (!matches.length) {
-        var emptyRow = el('div', '', 'Ученик не найден');
+        var emptyRow = el('div', '', 'Участник не найден');
         emptyRow.style.cssText = 'padding:10px 12px;font-size:14px;color:var(--m);';
         schComboMenu.appendChild(emptyRow);
         return;
@@ -3998,11 +4087,12 @@ function renderAdmin() {
       matches.forEach(function(c) {
         var ph = String(c.phone);
         var isCurrent = (String(schSelectEl.value) === ph);
+        var roleTag = c.role === 'admin' ? ' [Админ]' : (c.role === 'teacher' ? ' [Педагог]' : '');
         var balTxt = Number(c.balance || 0) >= 999 ? 'Безлимит' : (Number(c.balance || 0) + ' зан.');
 
         var item = el('button', 'combo-item' + (isCurrent ? ' picked' : ''));
         item.type = 'button';
-        item.appendChild(el('span', '', c.name));
+        item.appendChild(el('span', '', c.name + roleTag));
         var b = el('span', 'badge', balTxt);
         b.style.margin = '0';
         item.appendChild(b);
@@ -4034,23 +4124,24 @@ function renderAdmin() {
     });
   }
 })();
-  var origRenderAdminAlerts = renderAdminAlerts;
-  renderAdminAlerts = function() {
-    origRenderAdminAlerts();
-    var box = document.getElementById('admAlertsBox');
-    if (!box) return;
-    var pendingInds = (state.individual || []).filter(function(ind) {
-      return ind.status === 'pending';
-    });
-    pendingInds.forEach(function(ind) {
-      var card = el('div', 'alert-box');
-      card.appendChild(document.createTextNode('💃 Новая заявка на индив от '));
-      card.appendChild(makeClientLink(ind.clientName || 'Ученик', ind.phone));
-      var dayS = getRuDayShort(ind.date);
-      card.appendChild(document.createTextNode(': ' + ind.style + ' • ' + (dayS ? (dayS + ' ') : '') + fmtDate(ind.date) + ' в ' + ind.time + ' (' + ind.location + ', педагог: ' + ind.teacher + ').'));
-      box.insertBefore(card, box.firstChild);
-    });
-  };
+
+var origRenderAdminAlerts = renderAdminAlerts;
+renderAdminAlerts = function() {
+  origRenderAdminAlerts();
+  var box = document.getElementById('admAlertsBox');
+  if (!box) return;
+  var pendingInds = (state.individual || []).filter(function(ind) {
+    return ind.status === 'pending';
+  });
+  pendingInds.forEach(function(ind) {
+    var card = el('div', 'alert-box');
+    card.appendChild(document.createTextNode('💃 Новая заявка на индив от '));
+    card.appendChild(makeClientLink(ind.clientName || 'Ученик', ind.phone));
+    var dayS = getRuDayShort(ind.date);
+    card.appendChild(document.createTextNode(': ' + ind.style + ' • ' + (dayS ? (dayS + ' ') : '') + fmtDate(ind.date) + ' в ' + ind.time + ' (' + ind.location + ', педагог: ' + ind.teacher + ').'));
+    box.insertBefore(card, box.firstChild);
+  });
+};
 </script>
 </body>
 </html>
