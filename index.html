@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d28d9">
-<link rel="preconnect" href="https://google.com">
 <title>Студия Танцев — CRM</title>
 <style>
 :root {
@@ -297,7 +296,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbygaCU7Iztzk7-XZYOc2X5ZxicDHER2NJPUdrdppPwKePKjyj3fNGLGMGIWTawKhnVq8g/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyjG_0Iz5B3Ls9ipfMtuLhU3hbH-GLGi3Ule3PZrrWPRnoG8pzlvud-TBdv7iZI3vrk5g/exec">
 
   <!-- ГОСТЕВОЙ ЭКРАН -->
   <div id="authView">
@@ -769,7 +768,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbygaCU7Iztzk7-XZYOc2X5ZxicDHER2NJPUdrdppPwKePKjyj3fNGLGMGIWTawKhnVq8g/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyjG_0Iz5B3Ls9ipfMtuLhU3hbH-GLGi3Ule3PZrrWPRnoG8pzlvud-TBdv7iZI3vrk5g/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -1144,7 +1143,6 @@ function api(params, onSuccess, onError, opts) {
   script.src = getApiUrl() + '?' + queryParts.join('&');
   document.body.appendChild(script);
 }
-
 function applyServerState(data, skipSave) {
   if (!data || typeof data !== 'object') return;
   if (data.token) {
@@ -1870,9 +1868,21 @@ function openLessonRosterModal(s, allowBooking) {
         bBook.type = 'button';
         bBook.onclick = function() {
           closeUserModal();
-          bookGroupVisit(s);
+          bookGroupVisit(s, false);
         };
         actionBox.appendChild(bBook);
+
+        if (state.user && state.user.partnerPhone) {
+          var bPair = el('button', 'btn-g', '💃🕺 Записаться вдвоём на ' + fmtDate(s.date));
+          bPair.type = 'button';
+          bPair.style.width = '100%';
+          bPair.style.marginTop = '6px';
+          bPair.onclick = function() {
+            closeUserModal();
+            bookGroupVisit(s, true);
+          };
+          actionBox.appendChild(bPair);
+        }
       }
       bodyEl.appendChild(actionBox);
     }
@@ -2216,15 +2226,19 @@ function onClientFilterChange() {
   renderClient();
 }
 
-function bookGroupVisit(s) {
+function bookGroupVisit(s, withPartner) {
   if (!state.user) return;
-  api({
+  var params = {
     action: 'book_visit',
     classId: s.classId,
     phone: state.user.phone,
     date: s.date
-  }, function() {
-    showToast('Вы записаны на ' + s.title + ' (' + fmtDate(s.date) + ')!');
+  };
+  if (withPartner) params.withPartner = '1';
+  api(params, function() {
+    showToast(withPartner
+      ? ('Вы записаны вдвоём на ' + s.title + ' (' + fmtDate(s.date) + ')!')
+      : ('Вы записаны на ' + s.title + ' (' + fmtDate(s.date) + ')!'));
     refreshAppData(false);
   });
 }
@@ -2333,8 +2347,17 @@ function renderClient() {
         } else {
           var bBook = el('button', 'btn-p', 'Записаться на ' + fmtDate(s.date));
           bBook.type = 'button';
-          bBook.onclick = function() { bookGroupVisit(s); };
+          bBook.onclick = function() { bookGroupVisit(s, false); };
           c.appendChild(bBook);
+
+          if (state.user && state.user.partnerPhone) {
+            var bPair = el('button', 'btn-g', '💃🕺 Записаться вдвоём на ' + fmtDate(s.date));
+            bPair.type = 'button';
+            bPair.style.width = '100%';
+            bPair.style.marginTop = '6px';
+            bPair.onclick = function() { bookGroupVisit(s, true); };
+            c.appendChild(bPair);
+          }
         }
 
         listEl.appendChild(c);
@@ -2425,6 +2448,12 @@ function renderClientIndAndSubs() {
   perLine.style.cssText = 'font-size:13px;color:var(--m);margin-top:4px;';
   sumEl.appendChild(perLine);
 
+  if (u.partnerPhone) {
+    var pLine = el('div', 'badge badge-ok', '💃🕺 Парный абонемент активен (общий баланс и срок)');
+    pLine.style.marginTop = '6px';
+    sumEl.appendChild(pLine);
+  }
+
   var tListEl = document.getElementById('clientTariffsList');
   tListEl.innerHTML = '';
   var activeTariffs = (state.tariffs || []).filter(function(t) { return t.isActive !== 'no'; });
@@ -2445,17 +2474,44 @@ function renderClientIndAndSubs() {
       var sub = el('div', '', t.count >= 999 ? 'Безлимит на 1 месяц' : (t.count + ' зан. на 1 месяц'));
       sub.style.cssText = 'font-size:12.5px;color:var(--m);';
       info.appendChild(sub);
+
+      var isPair = normStr(t.name).indexOf('парн') !== -1;
+      var selPartner = null;
+      if (isPair) {
+        selPartner = el('select');
+        selPartner.style.marginTop = '6px';
+        var defOpt = el('option', '', '— Выберите партнёра —');
+        defOpt.value = '';
+        selPartner.appendChild(defOpt);
+        (state.clients || [])
+          .filter(function(c) { return c.id && String(c.id) !== String(u.id); })
+          .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
+          .forEach(function(c) {
+            var o = el('option', '', c.name);
+            o.value = c.id;
+            selPartner.appendChild(o);
+          });
+        info.appendChild(selPartner);
+      }
+
       row.appendChild(info);
 
       var btn = el('button', 'btn-p btn-sm', 'Оплатил(а)');
       btn.type = 'button';
       btn.onclick = function() {
+        var partnerId = selPartner ? selPartner.value : '';
+        if (isPair && !partnerId) {
+          showToast('Выберите партнёра для парного абонемента', true);
+          return;
+        }
         if (!confirm('Вы оплатили тариф «' + t.name + '» (' + t.price + ' ₽) и хотите отправить уведомление администратору?')) return;
-        api({
+        var payload = {
           action: 'buy_tariff',
           phone: u.phone,
           tariffId: t.tariffId
-        }, function() {
+        };
+        if (isPair) payload.partnerId = partnerId;
+        api(payload, function() {
           showToast('Уведомление об оплате отправлено администратору!');
           refreshAppData(false);
         });
@@ -2479,8 +2535,16 @@ function renderClientIndAndSubs() {
   } else {
     myPays.forEach(function(p) {
       var c = el('div', 'card');
-      var stLbl = p.status === 'confirmed' ? '✅ Подтверждено' : (p.status === 'manual_grant' ? '🎁 Начислено админом' : (p.status === 'rejected' ? '❌ Отклонено' : '⏳ Ожидает проверки'));
-      var stCls = (p.status === 'confirmed' || p.status === 'manual_grant') ? 'badge-ok' : (p.status === 'rejected' ? 'badge-err' : 'badge-today');
+      var stLbl = p.status === 'confirmed'
+        ? '✅ Подтверждено'
+        : (p.status === 'manual_grant'
+          ? '🎁 Начислено админом'
+          : (p.status === 'pair_linked'
+            ? '💃🕺 Парный (оплачен партнёром)'
+            : (p.status === 'rejected' ? '❌ Отклонено' : '⏳ Ожидает проверки')));
+      var stCls = (p.status === 'confirmed' || p.status === 'manual_grant' || p.status === 'pair_linked')
+        ? 'badge-ok'
+        : (p.status === 'rejected' ? 'badge-err' : 'badge-today');
       c.appendChild(el('span', 'badge ' + stCls, stLbl));
       var h = el('div', '', p.tariffName + ' — ' + p.price + ' ₽ (' + fmtDate(p.date) + ')');
       h.style.marginTop = '4px';
@@ -3642,6 +3706,14 @@ function renderSelectedClientCard() {
     card.appendChild(subInfo);
   }
 
+  if (cl.partnerPhone) {
+    var partnerObj = (state.clients || []).find(function(c) { return String(c.phone) === String(cl.partnerPhone); });
+    var pLabel = partnerObj ? (partnerObj.name + ' (+' + cl.partnerPhone + ')') : ('+' + cl.partnerPhone);
+    var pBadge = el('div', 'badge badge-ok', '💃🕺 Пара: ' + pLabel);
+    pBadge.style.marginTop = '5px';
+    card.appendChild(pBadge);
+  }
+
   var lblT = el('label', '', 'Начислить абонемент вручную (без учёта в кассовой выручке)');
   var selT = el('select');
   (state.tariffs || []).forEach(function(t) {
@@ -3652,12 +3724,29 @@ function renderSelectedClientCard() {
   card.appendChild(lblT);
   card.appendChild(selT);
 
+  var selAssignPartner = el('select');
+  selAssignPartner.style.marginTop = '6px';
+  var pDef = el('option', '', 'Партнёр (только для парного тарифа)');
+  pDef.value = '';
+  selAssignPartner.appendChild(pDef);
+  (state.clients || [])
+    .filter(function(c) { return c.role === 'client' && String(c.phone) !== String(cl.phone); })
+    .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
+    .forEach(function(c) {
+      var o = el('option', '', c.name + ' (+' + c.phone + ')');
+      o.value = c.phone;
+      selAssignPartner.appendChild(o);
+    });
+  card.appendChild(selAssignPartner);
+
   var btnAssign = el('button', 'btn-p btn-sm', 'Начислить абонемент');
   btnAssign.type = 'button';
   btnAssign.style.marginTop = '8px';
   btnAssign.onclick = function() {
     if (!selT.value) return;
-    api({ action: 'admin_assign_tariff', phone: cl.phone, tariffId: selT.value }, function() {
+    var payload = { action: 'admin_assign_tariff', phone: cl.phone, tariffId: selT.value };
+    if (selAssignPartner.value) payload.partnerPhone = selAssignPartner.value;
+    api(payload, function() {
       showToast('Абонемент начислен!');
       refreshAppData(false);
     });
@@ -3956,7 +4045,6 @@ function renderAdminReports() {
     var dir = v.title || 'Без названия';
     byDir[dir] = (byDir[dir] || 0) + 1;
   });
-
   var topUser = '—';
   var topCnt = 0;
   Object.keys(byClientKey).forEach(function(k) {
