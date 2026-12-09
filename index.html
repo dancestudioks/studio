@@ -931,6 +931,220 @@ function sanitizeExternalUrl(rawUrl) {
   } catch (e) {}
   return '';
 }
+function togglePinEye(inputId) {
+  var inp = document.getElementById(inputId);
+  if (!inp) return;
+  inp.type = (inp.type === 'password') ? 'text' : 'password';
+}
+
+function setStatusBanner(visible, text, isOffline) {
+  var b = document.getElementById('statusBanner');
+  if (!b) return;
+  if (text) b.textContent = text;
+  b.classList.toggle('offline', !!isOffline);
+  b.classList.toggle('hidden', !visible);
+}
+
+function getSavedSession() {
+  try {
+    var raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveSession(token, phone) {
+  state.token = token || '';
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token || '', phone: phone || '', savedAt: Date.now() }));
+  } catch (e) {}
+}
+
+function clearPrivateStateAndStorage() {
+  state.user = null;
+  state.token = '';
+  state.isOfflineSnapshot = false;
+  state.clients = [];
+  state.visits = [];
+  state.slotAggregates = [];
+  state.individual = [];
+  state.payments = [];
+  state.notifications = [];
+  state.clientLog = [];
+  manualSelectedPhones = [];
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SNAPSHOT_KEY);
+  } catch (e) {}
+}
+
+function saveSnapshot() {
+  if (!state.user) return;
+  try {
+    var safeUser = Object.assign({}, state.user);
+    if (safeUser.photo && safeUser.photo.indexOf('data:image/') === 0) {
+      safeUser.photo = '';
+    }
+    var copy = {
+      savedAt: Date.now(),
+      ownerPhone: state.user.phone,
+      user: safeUser,
+      schedule: state.schedule,
+      tariffs: state.tariffs,
+      teachers: state.teachers,
+      directions: state.directions,
+      visits: state.visits,
+      individual: state.individual,
+      payments: state.payments,
+      notifications: state.notifications
+    };
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(copy));
+  } catch (e) {}
+}
+
+function loadSnapshot() {
+  try {
+    var sess = getSavedSession();
+    var raw = localStorage.getItem(SNAPSHOT_KEY);
+    if (!sess || !sess.token || !raw) return false;
+    var parsed = JSON.parse(raw);
+    if (!parsed || !parsed.user || !parsed.savedAt || (Date.now() - parsed.savedAt > CACHE_TTL_MS)) {
+      localStorage.removeItem(SNAPSHOT_KEY);
+      return false;
+    }
+    if (sess.phone && parsed.ownerPhone !== sess.phone) {
+      localStorage.removeItem(SNAPSHOT_KEY);
+      return false;
+    }
+    state.token = sess.token;
+    state.isOfflineSnapshot = true;
+    applyServerState(parsed, true);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function saveUserPrefs() {
+  try {
+    var ids = ['gLoc', 'gDir', 'gTch', 'fLoc', 'fDir', 'fTch'];
+    ids.forEach(function(id) {
+      var elNode = document.getElementById(id);
+      if (elNode) localStorage.setItem('st4_' + id, elNode.value);
+    });
+    localStorage.setItem('st4_schedMode', state.schedMode);
+  } catch (e) {}
+}
+
+function syncSchedModeButtons() {
+  var mode = state.schedMode;
+  var pairs = [
+    ['gModeListBtn', 'gModeGridBtn'],
+    ['cModeListBtn', 'cModeGridBtn'],
+    ['tModeListBtn', 'tModeGridBtn'],
+    ['aModeListBtn', 'aModeGridBtn']
+  ];
+  pairs.forEach(function(p) {
+    var bL = document.getElementById(p[0]);
+    var bG = document.getElementById(p[1]);
+    if (bL) bL.className = (mode === 'list') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+    if (bG) bG.className = (mode === 'grid') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  });
+}
+
+function restoreUserPrefs() {
+  try {
+    var savedMode = localStorage.getItem('st4_schedMode');
+    if (savedMode === 'list' || savedMode === 'grid') state.schedMode = savedMode;
+    var ids = ['gLoc', 'gDir', 'gTch', 'fLoc', 'fDir', 'fTch'];
+    ids.forEach(function(id) {
+      var elNode = document.getElementById(id);
+      var val = localStorage.getItem('st4_' + id);
+      if (elNode && val !== null) elNode.value = val;
+    });
+  } catch (e) {}
+  syncSchedModeButtons();
+}
+
+function api(params, onSuccess, onError, opts) {
+  opts = opts || {};
+  var reqEpoch = sessionEpoch;
+  var isMutating = !opts.readOnly;
+
+  if (!opts.silent) setStatusBanner(true, 'Обновление данных...', false);
+  if (isMutating) document.body.classList.add('busy');
+
+  var q = Object.assign({}, params || {});
+  if (state.token && !q.token) {
+    q.token = state.token;
+  }
+
+  var cbName = 'st_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  var queryParts = ['callback=' + encodeURIComponent(cbName)];
+  Object.keys(q).forEach(function(k) {
+    if (q[k] !== undefined && q[k] !== null) {
+      queryParts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(q[k])));
+    }
+  });
+
+  var script = document.createElement('script');
+  var done = false;
+  var timer = setTimeout(function() {
+    if (done) return;
+    done = true;
+    cleanup();
+    if (reqEpoch !== sessionEpoch) return;
+    if (!opts.silent) setStatusBanner(false);
+    showToast('Превышено время ожидания сервера. Проверьте интернет.', true);
+    if (typeof onError === 'function') onError(new Error('Timeout'), false);
+  }, 18000);
+
+  function cleanup() {
+    clearTimeout(timer);
+    if (isMutating) document.body.classList.remove('busy');
+    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+    if (script.parentNode) script.parentNode.removeChild(script);
+  }
+
+  window[cbName] = function(data) {
+    if (done) return;
+    done = true;
+    cleanup();
+    if (reqEpoch !== sessionEpoch) return;
+    if (!opts.silent) setStatusBanner(false);
+
+    if (!data || data.ok === false) {
+      var errMsg = (data && data.error) ? data.error : 'Ошибка выполнения запроса';
+      var isAuthErr = !!(data && data.authError);
+      if (isAuthErr && state.user) {
+        clearPrivateStateAndStorage();
+        closeUserModal();
+        initApp();
+      }
+      showToast(errMsg, true);
+      if (typeof onError === 'function') onError(new Error(errMsg), isAuthErr);
+      return;
+    }
+
+    state.isOfflineSnapshot = false;
+    if (typeof onSuccess === 'function') onSuccess(data);
+  };
+
+  script.onerror = function() {
+    if (done) return;
+    done = true;
+    cleanup();
+    if (reqEpoch !== sessionEpoch) return;
+    if (!opts.silent) setStatusBanner(false);
+    showToast('Нет связи с сервером.', true);
+    if (typeof onError === 'function') onError(new Error('Network error'), false);
+  };
+
+  script.src = getApiUrl() + '?' + queryParts.join('&');
+  document.body.appendChild(script);
+}
+
 function applyServerState(data, skipSave) {
   if (!data || typeof data !== 'object') return;
   if (data.token) {
