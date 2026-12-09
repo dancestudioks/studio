@@ -3658,32 +3658,48 @@ function renderSelectedClientCard() {
   divider.style.cssText = 'border:none;border-top:1px dashed var(--b);margin:14px 0;';
   card.appendChild(divider);
 
-  var editTitle = el('h4', '', '✏️ Редактировать данные карточки ученика');
-  editTitle.style.margin = '0 0 8px 0';
-  card.appendChild(editTitle);
+  var editWrap = el('div', 'hidden');
+  editWrap.style.marginTop = '10px';
 
-  card.appendChild(el('label', '', 'Фамилия и Имя'));
+  var btnToggleEdit = el('button', 'btn-g btn-sm', '✏️ Редактировать данные карточки ученика');
+  btnToggleEdit.type = 'button';
+  btnToggleEdit.style.width = '100%';
+  btnToggleEdit.setAttribute('aria-expanded', 'false');
+  btnToggleEdit.onclick = function() {
+    var willOpen = editWrap.classList.contains('hidden');
+    editWrap.classList.toggle('hidden', !willOpen);
+    btnToggleEdit.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    btnToggleEdit.textContent = willOpen
+      ? '▲ Скрыть редактирование данных'
+      : '✏️ Редактировать данные карточки ученика';
+    if (willOpen) {
+      editWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
+  card.appendChild(btnToggleEdit);
+
+  editWrap.appendChild(el('label', '', 'Фамилия и Имя'));
   var inpEditName = el('input');
   inpEditName.type = 'text';
   inpEditName.value = cl.name || '';
-  card.appendChild(inpEditName);
+  editWrap.appendChild(inpEditName);
 
-  card.appendChild(el('label', '', 'Телефон (11 цифр, начиная с 7)'));
+  editWrap.appendChild(el('label', '', 'Телефон (11 цифр, начиная с 7)'));
   var inpEditPhone = el('input');
   inpEditPhone.type = 'tel';
   inpEditPhone.inputMode = 'numeric';
   inpEditPhone.value = cl.phone || '';
-  card.appendChild(inpEditPhone);
+  editWrap.appendChild(inpEditPhone);
 
-  card.appendChild(el('label', '', 'Новый 4-значный PIN-код (оставьте пустым, чтобы не менять)'));
+  editWrap.appendChild(el('label', '', 'Новый 4-значный PIN-код (оставьте пустым, чтобы не менять)'));
   var inpEditPin = el('input');
   inpEditPin.type = 'text';
   inpEditPin.maxLength = 4;
   inpEditPin.inputMode = 'numeric';
   inpEditPin.placeholder = 'Например: 1234';
-  card.appendChild(inpEditPin);
+  editWrap.appendChild(inpEditPin);
 
-  card.appendChild(el('label', '', 'Пол'));
+  editWrap.appendChild(el('label', '', 'Пол'));
   var selEditGender = el('select');
   var optF = el('option', '', '💃 Девочка (Ж)');
   optF.value = 'F';
@@ -3692,16 +3708,16 @@ function renderSelectedClientCard() {
   selEditGender.appendChild(optF);
   selEditGender.appendChild(optM);
   selEditGender.value = (cl.gender === 'M') ? 'M' : 'F';
-  card.appendChild(selEditGender);
+  editWrap.appendChild(selEditGender);
 
-  card.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
+  editWrap.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
   var inpEditVk = el('input');
   inpEditVk.type = 'url';
   inpEditVk.value = cl.vk || '';
   inpEditVk.placeholder = 'https://vk.com...';
-  card.appendChild(inpEditVk);
+  editWrap.appendChild(inpEditVk);
 
-  card.appendChild(el('label', '', 'Роль в системе'));
+  editWrap.appendChild(el('label', '', 'Роль в системе'));
   var selEditRole = el('select');
   [
     { v: 'client', t: 'Ученик (client)' },
@@ -3713,13 +3729,13 @@ function renderSelectedClientCard() {
     selEditRole.appendChild(o);
   });
   selEditRole.value = cl.role || 'client';
-  card.appendChild(selEditRole);
+  editWrap.appendChild(selEditRole);
 
-  card.appendChild(el('label', '', 'Корректировка баланса занятий (число)'));
+  editWrap.appendChild(el('label', '', 'Корректировка баланса занятий (число)'));
   var inpEditBal = el('input');
   inpEditBal.type = 'number';
   inpEditBal.value = String(cl.balance || 0);
-  card.appendChild(inpEditBal);
+  editWrap.appendChild(inpEditBal);
 
   var btnSaveProfile = el('button', 'btn-p btn-sm', '💾 Сохранить изменения профиля');
   btnSaveProfile.type = 'button';
@@ -3755,7 +3771,9 @@ function renderSelectedClientCard() {
       refreshAppData(false);
     });
   };
-  card.appendChild(btnSaveProfile);
+  editWrap.appendChild(btnSaveProfile);
+
+  card.appendChild(editWrap);
   box.appendChild(card);
 }
 
