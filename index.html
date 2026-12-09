@@ -113,6 +113,22 @@ input, select, textarea {
   outline: none;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--p); box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.14); }
+input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 18px !important;
+  accent-color: var(--p);
+}
+input[type="checkbox"]:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--p);
+  outline-offset: 2px;
+}
 button {
   border: none;
   border-radius: 12px;
