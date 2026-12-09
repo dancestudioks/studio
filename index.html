@@ -6,6 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d28d9">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Студия Танцев — CRM</title>
 <style>
 :root {
@@ -296,7 +299,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbzs9w_-fxN6AKRLDGwGMrCRxjLGY9Ya1ltORYBDuHaTMYOHu60lj67OoDLiw30-REZH4A/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbymK2GWGFTss5sBr1Koyh42ADm160O6P6jBqaV4LEDRNrZY8mmSqsBH7a18reoYuS_MDA/exec">
 
   <!-- ГОСТЕВОЙ ЭКРАН -->
   <div id="authView">
@@ -768,7 +771,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzs9w_-fxN6AKRLDGwGMrCRxjLGY9Ya1ltORYBDuHaTMYOHu60lj67OoDLiw30-REZH4A/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbymK2GWGFTss5sBr1Koyh42ADm160O6P6jBqaV4LEDRNrZY8mmSqsBH7a18reoYuS_MDA/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
