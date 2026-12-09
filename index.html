@@ -297,7 +297,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyzg0N1Om02L1ZJfHomVIG4j3_Y3cX1lp_u_CJWEKl0b7Y1aYJg-WM3kMRIF_Sr6gSfdw/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbygaCU7Iztzk7-XZYOc2X5ZxicDHER2NJPUdrdppPwKePKjyj3fNGLGMGIWTawKhnVq8g/exec">
 
   <!-- ГОСТЕВОЙ ЭКРАН -->
   <div id="authView">
@@ -769,7 +769,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyzg0N1Om02L1ZJfHomVIG4j3_Y3cX1lp_u_CJWEKl0b7Y1aYJg-WM3kMRIF_Sr6gSfdw/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbygaCU7Iztzk7-XZYOc2X5ZxicDHER2NJPUdrdppPwKePKjyj3fNGLGMGIWTawKhnVq8g/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -930,215 +930,6 @@ function sanitizeExternalUrl(rawUrl) {
     if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
   } catch (e) {}
   return '';
-}
-function togglePinEye(inputId) {
-  var inp = document.getElementById(inputId);
-  if (!inp) return;
-  inp.type = (inp.type === 'password') ? 'text' : 'password';
-}
-
-function setStatusBanner(visible, text, isOffline) {
-  var b = document.getElementById('statusBanner');
-  if (!b) return;
-  if (text) b.textContent = text;
-  b.classList.toggle('offline', !!isOffline);
-  b.classList.toggle('hidden', !visible);
-}
-
-function getSavedSession() {
-  try {
-    var raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    return null;
-  }
-}
-
-function saveSession(token, phone) {
-  state.token = token || '';
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: token || '', phone: phone || '', savedAt: Date.now() }));
-  } catch (e) {}
-}
-
-function clearPrivateStateAndStorage() {
-  state.user = null;
-  state.token = '';
-  state.isOfflineSnapshot = false;
-  state.clients = [];
-  state.visits = [];
-  state.slotAggregates = [];
-  state.individual = [];
-  state.payments = [];
-  state.notifications = [];
-  state.clientLog = [];
-  manualSelectedPhones = [];
-  try {
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SNAPSHOT_KEY);
-  } catch (e) {}
-}
-
-function saveSnapshot() {
-  if (!state.user) return;
-  try {
-    var copy = {
-      savedAt: Date.now(),
-      ownerPhone: state.user.phone,
-      user: state.user,
-      schedule: state.schedule,
-      tariffs: state.tariffs,
-      teachers: state.teachers,
-      directions: state.directions,
-      visits: state.visits,
-      individual: state.individual,
-      payments: state.payments,
-      notifications: state.notifications
-    };
-    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(copy));
-  } catch (e) {}
-}
-
-function loadSnapshot() {
-  try {
-    var sess = getSavedSession();
-    var raw = localStorage.getItem(SNAPSHOT_KEY);
-    if (!sess || !sess.token || !raw) return false;
-    var parsed = JSON.parse(raw);
-    if (!parsed || !parsed.user || !parsed.savedAt || (Date.now() - parsed.savedAt > CACHE_TTL_MS)) {
-      localStorage.removeItem(SNAPSHOT_KEY);
-      return false;
-    }
-    if (sess.phone && parsed.ownerPhone !== sess.phone) {
-      localStorage.removeItem(SNAPSHOT_KEY);
-      return false;
-    }
-    state.token = sess.token;
-    state.isOfflineSnapshot = true;
-    applyServerState(parsed, true);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-function saveUserPrefs() {
-  try {
-    var ids = ['gLoc', 'gDir', 'gTch', 'fLoc', 'fDir', 'fTch'];
-    ids.forEach(function(id) {
-      var elNode = document.getElementById(id);
-      if (elNode) localStorage.setItem('st4_' + id, elNode.value);
-    });
-    localStorage.setItem('st4_schedMode', state.schedMode);
-  } catch (e) {}
-}
-
-function syncSchedModeButtons() {
-  var mode = state.schedMode;
-  var pairs = [
-    ['gModeListBtn', 'gModeGridBtn'],
-    ['cModeListBtn', 'cModeGridBtn'],
-    ['tModeListBtn', 'tModeGridBtn'],
-    ['aModeListBtn', 'aModeGridBtn']
-  ];
-  pairs.forEach(function(p) {
-    var bL = document.getElementById(p[0]);
-    var bG = document.getElementById(p[1]);
-    if (bL) bL.className = (mode === 'list') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-    if (bG) bG.className = (mode === 'grid') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-  });
-}
-
-function restoreUserPrefs() {
-  try {
-    var savedMode = localStorage.getItem('st4_schedMode');
-    if (savedMode === 'list' || savedMode === 'grid') state.schedMode = savedMode;
-    var ids = ['gLoc', 'gDir', 'gTch', 'fLoc', 'fDir', 'fTch'];
-    ids.forEach(function(id) {
-      var elNode = document.getElementById(id);
-      var val = localStorage.getItem('st4_' + id);
-      if (elNode && val !== null) elNode.value = val;
-    });
-  } catch (e) {}
-  syncSchedModeButtons();
-}
-
-function api(params, onSuccess, onError, opts) {
-  opts = opts || {};
-  var reqEpoch = sessionEpoch;
-  var isMutating = !opts.readOnly;
-
-  if (!opts.silent) setStatusBanner(true, 'Обновление данных...', false);
-  if (isMutating) document.body.classList.add('busy');
-
-  var q = Object.assign({}, params || {});
-  if (state.token && !q.token) {
-    q.token = state.token;
-  }
-
-  var cbName = 'st_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
-  var queryParts = ['callback=' + encodeURIComponent(cbName)];
-  Object.keys(q).forEach(function(k) {
-    if (q[k] !== undefined && q[k] !== null) {
-      queryParts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(q[k])));
-    }
-  });
-
-  var script = document.createElement('script');
-  var done = false;
-  var timer = setTimeout(function() {
-    if (done) return;
-    done = true;
-    cleanup();
-    if (reqEpoch !== sessionEpoch) return;
-    if (!opts.silent) setStatusBanner(false);
-    showToast('Превышено время ожидания сервера. Проверьте интернет.', true);
-    if (typeof onError === 'function') onError(new Error('Timeout'), false);
-  }, 18000);
-
-  function cleanup() {
-    clearTimeout(timer);
-    if (isMutating) document.body.classList.remove('busy');
-    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-    if (script.parentNode) script.parentNode.removeChild(script);
-  }
-
-  window[cbName] = function(data) {
-    if (done) return;
-    done = true;
-    cleanup();
-    if (reqEpoch !== sessionEpoch) return;
-    if (!opts.silent) setStatusBanner(false);
-
-    if (!data || data.ok === false) {
-      var errMsg = (data && data.error) ? data.error : 'Ошибка выполнения запроса';
-      var isAuthErr = !!(data && data.authError);
-      if (isAuthErr && state.user) {
-        clearPrivateStateAndStorage();
-        closeUserModal();
-        initApp();
-      }
-      showToast(errMsg, true);
-      if (typeof onError === 'function') onError(new Error(errMsg), isAuthErr);
-      return;
-    }
-
-    state.isOfflineSnapshot = false;
-    if (typeof onSuccess === 'function') onSuccess(data);
-  };
-
-  script.onerror = function() {
-    if (done) return;
-    done = true;
-    cleanup();
-    if (reqEpoch !== sessionEpoch) return;
-    if (!opts.silent) setStatusBanner(false);
-    showToast('Нет связи с сервером.', true);
-    if (typeof onError === 'function') onError(new Error('Network error'), false);
-  };
-
-  script.src = getApiUrl() + '?' + queryParts.join('&');
-  document.body.appendChild(script);
 }
 function applyServerState(data, skipSave) {
   if (!data || typeof data !== 'object') return;
@@ -1417,12 +1208,12 @@ function previewRegPhoto(inp) {
     var img = new Image();
     img.onload = function() {
       var canvas = document.createElement('canvas');
-      canvas.width = 200;
-      canvas.height = 200;
+      canvas.width = 640;
+      canvas.height = 640;
       var ctx = canvas.getContext('2d');
       var minS = Math.min(img.width, img.height);
-      ctx.drawImage(img, (img.width - minS) / 2, (img.height - minS) / 2, minS, minS, 0, 0, 200, 200);
-      regPhotoBase64 = canvas.toDataURL('image/jpeg', 0.78);
+      ctx.drawImage(img, (img.width - minS) / 2, (img.height - minS) / 2, minS, minS, 0, 0, 640, 640);
+      regPhotoBase64 = canvas.toDataURL('image/jpeg', 0.82);
       var prevImg = document.getElementById('regPhotoPreviewImg');
       var prevBox = document.getElementById('regPhotoPreviewBox');
       if (prevImg) prevImg.src = regPhotoBase64;
@@ -1468,7 +1259,7 @@ function handleRegSubmit(ev) {
 
   var enteredPhone10 = getPhoneLast10(rawPhone);
   var isDup = (state.clients || []).some(function(c) {
-    return enteredPhone10 && getPhoneLast10(c.phone) === enteredPhone10;
+    return enteredPhone10 && c.phone && getPhoneLast10(c.phone) === enteredPhone10;
   });
 
   if (isDup) {
@@ -1570,16 +1361,20 @@ function getSlotStatsOrAttendees(classId, ymd) {
   var fCnt = 0;
   (state.visits || []).forEach(function(v) {
     if (String(v.classId) === String(classId) && v.date === ymd && (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed')) {
-      var dedupKey = v.phone ? ('p:' + v.phone) : ('v:' + (v.visitId || (v.clientName + '_' + (v.gender || 'F'))));
-      if (seen[dedupKey]) return;
-      seen[dedupKey] = true;
-      var cl = v.phone ? (state.clients || []).find(function(c) { return String(c.phone) === String(v.phone); }) : null;
+      var key = v.phone ? ('p:' + v.phone) : (v.clientId ? ('id:' + v.clientId) : ('v:' + (v.visitId || v.clientName)));
+      if (seen[key]) return;
+      seen[key] = true;
+      var cl = (state.clients || []).find(function(c) {
+        return (v.phone && String(c.phone) === String(v.phone)) ||
+               (v.clientId && String(c.id) === String(v.clientId));
+      });
       var g = (cl && cl.gender) ? cl.gender : (v.gender || 'F');
       if (g === 'M') mCnt++;
       else fCnt++;
       list.push({
         visitId: v.visitId,
-        phone: v.phone,
+        clientId: (cl && cl.id) ? cl.id : (v.clientId || ''),
+        phone: v.phone || '',
         name: (cl && cl.name) ? cl.name : (v.clientName || 'Участник'),
         gender: g,
         photo: (cl && cl.photo) ? cl.photo : '',
@@ -1648,9 +1443,12 @@ function closeUserModal() {
   }
 }
 
-function openUserModal(phone) {
-  if (!state.user) return;
-  var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(phone); });
+function openUserModal(phoneOrId) {
+  if (!state.user || !phoneOrId) return;
+  var key = String(phoneOrId);
+  var cl = (state.clients || []).find(function(c) {
+    return (c.phone && String(c.phone) === key) || (c.id && String(c.id) === key);
+  });
   if (!cl) return;
 
   var isAdm = state.user.role === 'admin';
@@ -1662,14 +1460,23 @@ function openUserModal(phone) {
 
   var topRow = el('div', 'row');
   topRow.style.justifyContent = 'flex-start';
-  topRow.appendChild(makeAvatarNode(cl.name, cl.photo, true));
+  var avNode = makeAvatarNode(cl.name, cl.photo, true);
+  if (cl.photo && (cl.photo.indexOf('data:image/') === 0 || /^https?:\/\//i.test(cl.photo))) {
+    avNode.style.cursor = 'zoom-in';
+    avNode.title = 'Открыть фото на весь экран';
+    avNode.onclick = function(ev) {
+      ev.stopPropagation();
+      openPhotoLightbox(cl.photo, cl.name);
+    };
+  }
+  topRow.appendChild(avNode);
 
   var infoCol = el('div');
   infoCol.style.flex = '1';
   infoCol.appendChild(el('h3', '', cl.name || 'Участник'));
   infoCol.appendChild(el('span', 'badge', cl.gender === 'M' ? '🕺 Мальчик (М)' : '💃 Девочка (Ж)'));
 
-  if (isAdm) {
+  if (isAdm && cl.phone) {
     var phLine = el('div', '', 'Телефон: +' + cl.phone);
     phLine.style.cssText = 'font-size:13.5px;color:var(--m);margin-top:4px;';
     infoCol.appendChild(phLine);
@@ -1689,9 +1496,11 @@ function openUserModal(phone) {
 
   var dirLocMap = {};
   (state.visits || []).forEach(function(v) {
-    if (String(v.phone) === String(cl.phone) && (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed') && v.title) {
-      var key = v.title + (v.location ? (' (' + v.location + ')') : '');
-      dirLocMap[key] = true;
+    var samePerson = (cl.phone && v.phone && String(v.phone) === String(cl.phone)) ||
+                     (cl.id && v.clientId && String(v.clientId) === String(cl.id));
+    if (samePerson && (v.status === 'booked' || v.status === 'visited' || v.status === 'confirmed') && v.title) {
+      var gKey = v.title + (v.location ? (' (' + v.location + ')') : '');
+      dirLocMap[gKey] = true;
     }
   });
   var dirKeys = Object.keys(dirLocMap);
@@ -1808,7 +1617,7 @@ function openLessonRosterModal(s, allowBooking) {
         chip.type = 'button';
         chip.appendChild(makeAvatarNode(a.name, a.photo, false));
         chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
-        chip.onclick = function() { openUserModal(a.phone); };
+        chip.onclick = function() { openUserModal(a.phone || a.clientId); };
         listWrap.appendChild(chip);
       });
       bodyEl.appendChild(listWrap);
@@ -2283,7 +2092,7 @@ function renderClient() {
             chip.type = 'button';
             chip.appendChild(makeAvatarNode(a.name, a.photo, false));
             chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
-            chip.onclick = function() { openUserModal(a.phone); };
+            chip.onclick = function() { openUserModal(a.phone || a.clientId); };
             attBox.appendChild(chip);
           });
         }
@@ -2492,7 +2301,7 @@ function handlePhotoUpload(inp) {
     };
     img.onload = function() {
       var canvas = document.createElement('canvas');
-      var size = 220;
+      var size = 640;
       canvas.width = size;
       canvas.height = size;
       var ctx = canvas.getContext('2d');
@@ -2500,7 +2309,7 @@ function handlePhotoUpload(inp) {
       var sx = (img.width - minSide) / 2;
       var sy = (img.height - minSide) / 2;
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-      var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
 
       setStatusBanner(true, 'Загрузка фото...', false);
       fetch(getApiUrl(), {
@@ -2585,7 +2394,16 @@ function renderClientProfileAndNotifs() {
 
   var top = el('div', 'row');
   top.style.justifyContent = 'flex-start';
-  top.appendChild(makeAvatarNode(u.name, u.photo, true));
+  var myAv = makeAvatarNode(u.name, u.photo, true);
+  if (u.photo && (u.photo.indexOf('data:image/') === 0 || /^https?:\/\//i.test(u.photo))) {
+    myAv.style.cursor = 'zoom-in';
+    myAv.title = 'Открыть фото на весь экран';
+    myAv.onclick = function(ev) {
+      ev.stopPropagation();
+      openPhotoLightbox(u.photo, u.name);
+    };
+  }
+  top.appendChild(myAv);
 
   var col = el('div');
   col.style.flex = '1';
@@ -2797,7 +2615,7 @@ function renderTeacher() {
           chip.type = 'button';
           chip.appendChild(makeAvatarNode(a.name, a.photo, false));
           chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
-          chip.onclick = function() { openUserModal(a.phone); };
+          chip.onclick = function() { openUserModal(a.phone || a.clientId); };
           c.appendChild(chip);
         });
       }
@@ -3310,7 +3128,7 @@ function renderAdminScheduleList() {
       chip.type = 'button';
       chip.appendChild(makeAvatarNode(a.name, a.photo, false));
       chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
-      chip.onclick = function() { openUserModal(a.phone); };
+      chip.onclick = function() { openUserModal(a.phone || a.clientId); };
       attBox.appendChild(chip);
     });
 
@@ -3582,7 +3400,6 @@ function renderSchoolClientSelect() {
     sel.value = cur;
   }
 }
-
 function renderSelectedClientCard() {
   var sel = document.getElementById('schClientSelect');
   var box = document.getElementById('schSelectedClientDetail');
@@ -3654,6 +3471,7 @@ function renderSelectedClientCard() {
   rowExt.appendChild(btnExt);
   card.appendChild(lblExt);
   card.appendChild(rowExt);
+
   var divider = document.createElement('hr');
   divider.style.cssText = 'border:none;border-top:1px dashed var(--b);margin:14px 0;';
   card.appendChild(divider);
@@ -3776,7 +3594,6 @@ function renderSelectedClientCard() {
   card.appendChild(editWrap);
   box.appendChild(card);
 }
-
 function submitAddTeacher() {
   var inp = document.getElementById('newTeacherName');
   var name = String(inp.value || '').trim();
@@ -3812,6 +3629,7 @@ function submitSendNews() {
     refreshAppData(false);
   });
 }
+
 function renderAdminRefs() {
   var tBox = document.getElementById('admTeachersList');
   if (tBox) {
@@ -3859,7 +3677,6 @@ function renderAdminRefs() {
 
   renderUnifiedNotifsList('adminNotifsList', null);
 }
-
 function renderAdminReports() {
   var sel = document.getElementById('repMonthSelect');
   var box = document.getElementById('admReportsContent');
@@ -3985,6 +3802,7 @@ function renderAdminReports() {
   }
   box.appendChild(c2);
 }
+
 function renderAdmin() {
   if (!state.user || state.user.role !== 'admin') return;
   renderAdminAlerts();
@@ -4003,6 +3821,95 @@ function renderAdmin() {
   if (state.schoolSub === 'reports') {
     renderAdminReports();
   }
+}
+function openPhotoLightbox(src, altText) {
+  if (!src) return;
+  var prev = document.getElementById('photoLightbox');
+  if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+  var overlay = document.createElement('div');
+  overlay.id = 'photoLightbox';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;';
+
+  var img = document.createElement('img');
+  img.src = src;
+  img.alt = altText || 'Фото';
+  img.style.cssText = 'max-width:100vw;max-height:100dvh;object-fit:contain;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none;';
+
+  var closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = '✕';
+  closeBtn.setAttribute('aria-label', 'Закрыть фото');
+  closeBtn.style.cssText = 'position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:121;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;font-size:20px;border:1px solid rgba(255,255,255,0.3);';
+
+  var scale = 1, tx = 0, ty = 0;
+  var startDist = 0, startScale = 1;
+  var dragX = 0, dragY = 0, dragging = false, lastTap = 0;
+
+  function apply() {
+    img.style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + scale + ')';
+  }
+  function touchDist(t) {
+    return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  }
+  function close() {
+    document.removeEventListener('keydown', onEsc);
+    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+  }
+  function onEsc(e) {
+    if (e.key === 'Escape') close();
+  }
+
+  overlay.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 2) {
+      dragging = false;
+      startDist = touchDist(e.touches);
+      startScale = scale;
+    } else if (e.touches.length === 1) {
+      var now = Date.now();
+      if (now - lastTap < 280) {
+        scale = scale > 1.1 ? 1 : 2.5;
+        if (scale === 1) { tx = 0; ty = 0; }
+        apply();
+        lastTap = 0;
+        return;
+      }
+      lastTap = now;
+      if (scale > 1) {
+        dragging = true;
+        dragX = e.touches[0].clientX - tx;
+        dragY = e.touches[0].clientY - ty;
+      }
+    }
+  }, { passive: false });
+
+  overlay.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (e.touches.length === 2 && startDist > 0) {
+      scale = Math.min(5, Math.max(1, startScale * (touchDist(e.touches) / startDist)));
+      if (scale <= 1.02) { tx = 0; ty = 0; }
+      apply();
+    } else if (e.touches.length === 1 && dragging && scale > 1) {
+      tx = e.touches[0].clientX - dragX;
+      ty = e.touches[0].clientY - dragY;
+      apply();
+    }
+  }, { passive: false });
+
+  overlay.addEventListener('touchend', function(e) {
+    if (e.touches.length < 2) startDist = 0;
+    if (e.touches.length === 0) dragging = false;
+  });
+
+  closeBtn.onclick = close;
+  overlay.onclick = function(e) {
+    if (e.target === overlay && scale <= 1.02) close();
+  };
+  document.addEventListener('keydown', onEsc);
+
+  overlay.appendChild(img);
+  overlay.appendChild(closeBtn);
+  document.body.appendChild(overlay);
 }
 
 (function applyMobileUXAndSchoolSearchUpgrade() {
