@@ -41,6 +41,16 @@ html, body {
 body {
   padding-bottom: calc(84px + env(safe-area-inset-bottom));
 }
+.app-ver {
+  position: fixed;
+  left: 8px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  font-size: 11px;
+  color: var(--m);
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 41;
+}
 body.busy button {
   opacity: 0.65;
   pointer-events: none;
@@ -352,7 +362,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycby868vUe7SZULbm5F_CYeh_YJ6-s1JfasqZAmQV4a5hcf71T9dpozSqfknbz0CAO1mUew/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxAEvaGqU3Aq3p0mXiMFT6NZ8MCLSzUWxcZRcRU1hLelULngw7TyOLuLJdgla96s2Z7/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -864,9 +874,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
+<div class="app-ver" id="appVerBadge">UI v4.6.3</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby868vUe7SZULbm5F_CYeh_YJ6-s1JfasqZAmQV4a5hcf71T9dpozSqfknbz0CAO1mUew/exec';
+var APP_VERSION = 'v4.6.3';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxAEvaGqU3Aq3p0mXiMFT6NZ8MCLSzUWxcZRcRU1hLelULngw7TyOLuLJdgla96s2Z7/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -887,6 +899,7 @@ var state = {
   user: null,
   token: '',
   isOfflineSnapshot: false,
+  apiVersion: '',
   clients: [],
   schedule: [],
   visits: [],
@@ -1099,6 +1112,7 @@ function saveSnapshot() {
     var copy = {
       savedAt: Date.now(),
       ownerPhone: state.user.phone,
+      apiVersion: state.apiVersion,
       user: safeUser,
       schedule: state.schedule,
       tariffs: state.tariffs,
@@ -1267,8 +1281,11 @@ function api(params, onSuccess, onError, opts) {
   script.src = getApiUrl() + '?' + queryParts.join('&');
   document.body.appendChild(script);
 }
-function applyServerState(data, skipSave) {
-  if (!data || typeof data !== 'object') return;
+  if (data.apiVersion) state.apiVersion = String(data.apiVersion);
+  var verEl = document.getElementById('appVerBadge');
+  if (verEl) {
+    verEl.textContent = 'UI ' + APP_VERSION + (state.apiVersion ? (' • API ' + state.apiVersion) : '');
+  }
   if (data.token) {
     state.token = data.token;
   }
