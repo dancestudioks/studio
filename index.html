@@ -359,7 +359,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <h3>Вход в кабинет</h3>
       <form id="loginForm" onsubmit="handleLoginSubmit(event)">
         <label for="lPhone">Номер телефона</label>
-        <input type="tel" id="lPhone" inputmode="numeric" placeholder="79991234567" required>
+        <input type="tel" id="lPhone" inputmode="numeric" autocomplete="tel" placeholder="79991234567" required>
         <div class="hint">Только цифры, начиная с 7, без «+», пробелов и скобок</div>
         <label for="lPin">Ваш 4-значный PIN-код</label>
         <div class="row">
@@ -380,7 +380,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <input type="text" id="regFirstName" placeholder="Анна" required>
 
         <label for="regPhone">Номер телефона</label>
-        <input type="tel" id="regPhone" inputmode="numeric" placeholder="79991234567" required>
+        <input type="tel" id="regPhone" inputmode="numeric" autocomplete="tel" placeholder="79991234567" required>
         <div class="hint">11 цифр, начиная с 7</div>
 
         <label for="regPin">Придумайте 4-значный PIN-код</label>
@@ -871,6 +871,8 @@ var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 var sessionEpoch = 1;
+var inFlightMutations = 0;
+var latestReadSeq = 0;
 var regPhotoBase64 = '';
 var lastFocusedEl = null;
 var manualSelectedPhones = [];
@@ -1182,11 +1184,15 @@ function restoreUserPrefs() {
 
 function api(params, onSuccess, onError, opts) {
   opts = opts || {};
-  var reqEpoch = sessionEpoch;
+    var reqEpoch = sessionEpoch;
   var isMutating = !opts.readOnly;
+  var readSeq = isMutating ? 0 : (++latestReadSeq);
 
   if (!opts.silent) setStatusBanner(true, 'Обновление данных...', false);
-  if (isMutating) document.body.classList.add('busy');
+  if (isMutating) {
+    inFlightMutations++;
+    document.body.classList.add('busy');
+  }
 
   var q = Object.assign({}, params || {});
   if (state.token && !q.token) {
@@ -1213,9 +1219,12 @@ function api(params, onSuccess, onError, opts) {
     if (typeof onError === 'function') onError(new Error('Timeout'), false);
   }, 18000);
 
-  function cleanup() {
+    function cleanup() {
     clearTimeout(timer);
-    if (isMutating) document.body.classList.remove('busy');
+    if (isMutating) {
+      inFlightMutations = Math.max(0, inFlightMutations - 1);
+      if (inFlightMutations === 0) document.body.classList.remove('busy');
+    }
     try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
     if (script.parentNode) script.parentNode.removeChild(script);
   }
@@ -1225,6 +1234,7 @@ function api(params, onSuccess, onError, opts) {
     done = true;
     cleanup();
     if (reqEpoch !== sessionEpoch) return;
+    if (!isMutating && readSeq < latestReadSeq) return;
     if (!opts.silent) setStatusBanner(false);
 
     if (!data || data.ok === false) {
@@ -1479,9 +1489,12 @@ window.addEventListener('scroll', function() {
   else btn.classList.add('hidden');
 });
 document.addEventListener('keydown', function(ev) {
-  if (ev.key === 'Escape') {
-    closeUserModal();
-  }
+  if (ev.key !== 'Escape') return;
+  closeUserModal();
+  ['admManualComboMenu', 'moveStyleFilterMenu', 'schClientComboMenu'].forEach(function(id) {
+    var node = document.getElementById(id);
+    if (node) node.classList.add('hidden');
+  });
 });
 
 document.addEventListener('click', function(ev) {
