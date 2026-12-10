@@ -1233,7 +1233,7 @@ function api(params, onSuccess, onError, opts) {
     if (typeof onError === 'function') onError(new Error('Timeout'), false);
   }, 18000);
 
-    function cleanup() {
+     function cleanup() {
     clearTimeout(timer);
     if (isMutating) {
       inFlightMutations = Math.max(0, inFlightMutations - 1);
