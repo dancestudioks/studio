@@ -1342,8 +1342,8 @@ function populateFilterSelects() {
   var tchsMap = {};
 
   (state.directions || []).forEach(function(d) { if (d.name) dirsMap[d.name] = true; });
-  (state.schedule || []).forEach(function(s) {
-    if (s.title) dirsMap[s.title] = true;
+    (state.schedule || []).forEach(function(s) {
+    if (s.title) schedDirsMap[getScheduleFilterDir(s.title)] = true;
     if (s.teacher) tchsMap[s.teacher] = true;
     if (s.location && locs.indexOf(s.location) === -1) locs.push(s.location);
   });
@@ -1750,6 +1750,14 @@ function getSlotStatsOrAttendees(classId, ymd) {
     femaleCount: fCnt,
     list: list
   };
+}
+function getScheduleFilterDir(title) {
+  var raw = String(title || '').trim();
+  var low = normStr(raw);
+  if (low.indexOf('бачата') !== -1 && low.indexOf('lady') === -1 && low.indexOf('леди') === -1) {
+    return 'Бачата';
+  }
+  return raw;
 }
 
 function isSoloStyle(title) {
@@ -2600,13 +2608,13 @@ function onGuestFilterChange() {
 }
 
 function renderGuestViews() {
-  var locVal = document.getElementById('gLoc') ? document.getElementById('gLoc').value : '';
+    var locVal = document.getElementById('gLoc') ? document.getElementById('gLoc').value : '';
   var dirVal = document.getElementById('gDir') ? document.getElementById('gDir').value : '';
   var tchVal = document.getElementById('gTch') ? document.getElementById('gTch').value : '';
 
   var lessons = getNext7DaysSchedule().filter(function(s) {
     if (locVal && s.location !== locVal) return false;
-    if (dirVal && s.title !== dirVal) return false;
+    if (dirVal && getScheduleFilterDir(s.title) !== dirVal) return false;
     if (tchVal && s.teacher !== tchVal) return false;
     return true;
   });
@@ -2805,13 +2813,13 @@ function renderClient() {
   if (!state.user) return;
   renderSmart2300Banner();
 
-  var locVal = document.getElementById('fLoc') ? document.getElementById('fLoc').value : '';
+    var locVal = document.getElementById('fLoc') ? document.getElementById('fLoc').value : '';
   var dirVal = document.getElementById('fDir') ? document.getElementById('fDir').value : '';
   var tchVal = document.getElementById('fTch') ? document.getElementById('fTch').value : '';
 
   var lessons = getNext7DaysSchedule().filter(function(s) {
     if (locVal && s.location !== locVal) return false;
-    if (dirVal && s.title !== dirVal) return false;
+    if (dirVal && getScheduleFilterDir(s.title) !== dirVal) return false;
     if (tchVal && s.teacher !== tchVal) return false;
     return true;
   });
@@ -4310,13 +4318,13 @@ function resetScheduleForm() {
   document.getElementById('admSchedFormTitle').textContent = 'Добавить занятие в расписание';
 }
 function renderAdminScheduleList() {
-  var locVal = document.getElementById('afLoc') ? document.getElementById('afLoc').value : '';
+    var locVal = document.getElementById('afLoc') ? document.getElementById('afLoc').value : '';
   var dirVal = document.getElementById('afDir') ? document.getElementById('afDir').value : '';
   var tchVal = document.getElementById('afTch') ? document.getElementById('afTch').value : '';
 
   var lessons = getNext7DaysSchedule().filter(function(s) {
     if (locVal && s.location !== locVal) return false;
-    if (dirVal && s.title !== dirVal) return false;
+    if (dirVal && getScheduleFilterDir(s.title) !== dirVal) return false;
     if (tchVal && s.teacher !== tchVal) return false;
     return true;
   });
