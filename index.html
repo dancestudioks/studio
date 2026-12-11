@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" id="appleTouchIcon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Студия Танцев — CRM</title>
+<title>Студия Танцев RUSH! — CRM</title>
 <style>
 :root {
   --p: #6d28d9;
@@ -349,7 +349,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <body>
 <header class="app-header">
   <div>
-    <div class="hdr-title">Студия Танцев</div>
+    <div class="hdr-title">Студия Танцев RUSH!</div>
     <div class="hdr-sub" id="hdrSub">Красное Село • Кировский завод</div>
   </div>
   <div class="hdr-actions">
@@ -362,7 +362,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbwEauteADBK87vS3e7UNIR4qbMzZD8x5nLb55sZdWnVK-LV1YGZpxeI5VXKUHjsVYX2/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxzP8J9CUArUtnp7wfXSQSMw3JLQXxLxeNDFgHo8fo78_NYXY-JetXO2EAl8QiIPnfG3w/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -618,7 +618,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       </button>
     </nav>
   </div>
-
   <!-- КАБИНЕТ АДМИНИСТРАТОРА -->
   <div class="hidden" id="adminApp">
     <div id="admAlertsBox"></div>
@@ -626,8 +625,41 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     <div id="aTabVisits">
       <div class="card">
         <h4>Отметить посещение учеников вручную</h4>
-        <label for="admManualClass">Занятие</label>
-        <select id="admManualClass" onchange="renderManualClientsCombo()"></select>
+        <div class="row" style="margin-bottom:10px;">
+          <button type="button" class="btn-p btn-sm" id="manModeSchedBtn" onclick="setManualVisitMode('sched')">📅 Из расписания</button>
+          <button type="button" class="btn-g btn-sm" id="manModeCustomBtn" onclick="setManualVisitMode('custom')">🕰 Любая дата / урок</button>
+        </div>
+
+        <div id="manSchedBox">
+          <label for="admManualClass">Занятие</label>
+          <select id="admManualClass" onchange="renderManualClientsCombo()"></select>
+        </div>
+
+        <div id="manCustomBox" class="hidden">
+          <div class="row">
+            <div>
+              <label for="manCustomDate">Дата урока</label>
+              <input type="date" id="manCustomDate">
+            </div>
+            <div>
+              <label for="manCustomTime">Время</label>
+              <input type="time" id="manCustomTime" value="19:00">
+            </div>
+          </div>
+          <label for="manCustomTitle">Направление / группа</label>
+          <input type="text" id="manCustomTitle" list="manCustomDirList" placeholder="Например: Бачата 1">
+          <datalist id="manCustomDirList"></datalist>
+          <div class="row">
+            <div>
+              <label for="manCustomTeacher">Педагог</label>
+              <select id="manCustomTeacher"></select>
+            </div>
+            <div>
+              <label for="manCustomLoc">Локация</label>
+              <select id="manCustomLoc"></select>
+            </div>
+          </div>
+        </div>
 
         <label for="admManualSearch">Ученик (поиск по буквам и выпадающий список)</label>
         <input type="text" id="admManualSearch" autocomplete="off" placeholder="🔍 Начните вводить фамилию или имя..." oninput="renderManualClientsCombo()" onfocus="openManualCombo()">
@@ -874,11 +906,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.8.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.9.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.8.0';
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwEauteADBK87vS3e7UNIR4qbMzZD8x5nLb55sZdWnVK-LV1YGZpxeI5VXKUHjsVYX2/exec';
+var APP_VERSION = 'v4.9.0';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxzP8J9CUArUtnp7wfXSQSMw3JLQXxLxeNDFgHo8fo78_NYXY-JetXO2EAl8QiIPnfG3w/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
@@ -888,6 +920,7 @@ var latestReadSeq = 0;
 var regPhotoBase64 = '';
 var lastFocusedEl = null;
 var manualSelectedPhones = [];
+var manualVisitMode = 'sched';
 
 function getApiUrl() {
   var f = document.getElementById('apiUrlField');
@@ -1049,6 +1082,7 @@ function sanitizeExternalUrl(rawUrl) {
   } catch (e) {}
   return '';
 }
+
 function togglePinEye(inputId) {
   var inp = document.getElementById(inputId);
   if (!inp) return;
@@ -1418,6 +1452,20 @@ function populateFilterSelects() {
   fillSel('scLoc', locs, null);
   fillSel('indLoc', locs, null);
 
+  fillSel('manCustomTeacher', tchNames, 'Не указан');
+  fillSel('manCustomLoc', locs, null);
+  var dl = document.getElementById('manCustomDirList');
+  if (dl) {
+    dl.innerHTML = '';
+    var allDirs = {};
+    refDirNames.concat(schedDirNames).forEach(function(d) { allDirs[d] = true; });
+    Object.keys(allDirs).sort().forEach(function(dName) {
+      var o = document.createElement('option');
+      o.value = dName;
+      dl.appendChild(o);
+    });
+  }
+
   restoreUserPrefs();
 }
 
@@ -1690,6 +1738,7 @@ function handleRegSubmit(ev) {
     showToast('Личный кабинет успешно создан!');
   });
 }
+
 function getCanceledSlotInfo(classId, ymd) {
   var d = normalizeYMD(ymd);
   return (state.canceledSlots || []).find(function(cs) {
@@ -2079,6 +2128,7 @@ function openLessonRosterModal(s, allowBooking) {
       });
       bodyEl.appendChild(listWrap);
     }
+
     if (state.user && state.user.role === 'admin') {
       var admSlotBox = el('div');
       admSlotBox.style.marginTop = '12px';
@@ -2211,7 +2261,6 @@ function buildSafeAlertCard(titleText, linesArr) {
   });
   return card;
 }
-
 function renderSmart2300Banner() {
   if (!state || !state.user) return;
   var role = String(state.user.role || '').trim().toLowerCase();
@@ -2261,6 +2310,7 @@ function renderSmart2300Banner() {
   allLessons.sort(function(a, b) {
     return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
   });
+
   if (role === 'admin') {
     var admBox = document.getElementById('admAlertsBox');
     if (!admBox) return;
@@ -2399,7 +2449,6 @@ function isWishWindowOpenClient(ymd, timeHHMM) {
   var startUtc = Date.UTC(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(tp[0]) - 3, Number(tp[1] || 0));
   return Date.now() < (startUtc + 60 * 60 * 1000);
 }
-
 function renderMoveWishesBlock(parent, s) {
   if (!state.user || !isWishWindowOpenClient(s.date, s.time)) return;
   var wishes = (state.moveWishes || []).filter(function(w) {
@@ -2455,6 +2504,7 @@ function renderMoveWishesBlock(parent, s) {
       box.appendChild(row);
     });
   }
+
   if (isClient) {
     var formWrap = el('div', 'hidden');
     formWrap.style.marginTop = '8px';
@@ -2580,8 +2630,7 @@ function renderLessonMovesBlock(parent, classId, ymd) {
       box.appendChild(row);
     });
   }
-
-   if (canEdit && (state.moves || []).length) {
+  if (canEdit && (state.moves || []).length) {
     var pickerWrap = el('div');
     pickerWrap.style.marginTop = '8px';
 
@@ -2712,6 +2761,7 @@ function renderLessonMovesBlock(parent, classId, ymd) {
 
   parent.appendChild(box);
 }
+
 function setSchedMode(mode) {
   state.schedMode = mode;
   saveUserPrefs();
@@ -2745,7 +2795,6 @@ function onGuestFilterChange() {
   saveUserPrefs();
   renderGuestViews();
 }
-
 function renderGuestViews() {
   var locVal = document.getElementById('gLoc') ? document.getElementById('gLoc').value : '';
   var dirVal = document.getElementById('gDir') ? document.getElementById('gDir').value : '';
@@ -2895,6 +2944,7 @@ function renderWeekGrid(container, lessons, allowBooking) {
 
   container.appendChild(grid);
 }
+
 function switchClientTab(tab) {
   state.clientTab = tab;
   document.getElementById('cTabSched').classList.toggle('hidden', tab !== 'sched');
@@ -2914,7 +2964,6 @@ function onClientFilterChange() {
   saveUserPrefs();
   renderClient();
 }
-
 function bookGroupVisit(s, withPartner) {
   if (!state.user) return;
   if (getCanceledSlotInfo(s.classId, s.date)) {
@@ -3084,7 +3133,6 @@ function renderClient() {
   renderClientIndAndSubs();
   renderClientProfileAndNotifs();
 }
-
 function submitIndBooking() {
   if (!state.user) return;
   var style = document.getElementById('indStyle').value;
@@ -3111,6 +3159,7 @@ function submitIndBooking() {
     refreshAppData(false);
   });
 }
+
 function renderClientIndAndSubs() {
   var u = state.user;
   if (!u) return;
@@ -3269,7 +3318,6 @@ function renderClientIndAndSubs() {
     });
   }
 }
-
 function handlePhotoUpload(inp) {
   var file = inp.files && inp.files[0];
   if (!file || !state.user) return;
@@ -3326,6 +3374,7 @@ function handlePhotoUpload(inp) {
   reader.readAsDataURL(file);
   inp.value = '';
 }
+
 function renderUnifiedNotifsList(containerId, dotId) {
   var box = document.getElementById(containerId);
   if (!box) return;
@@ -3440,7 +3489,6 @@ function toggleMoveStyleFilterMenu() {
   renderMoveStyleFilterMenu();
   menu.classList.toggle('hidden');
 }
-
 function renderClientMovesDict() {
   renderMoveStyleFilterMenu();
   var box = document.getElementById('clientMovesDictList');
@@ -3536,6 +3584,7 @@ function renderClientMovesDict() {
     box.appendChild(det);
   });
 }
+
 function renderClientProfileAndNotifs() {
   var u = state.user;
   if (!u) return;
@@ -3621,6 +3670,19 @@ function renderClientProfileAndNotifs() {
   inpVk.value = u.vk || '';
   editWrap.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
   editWrap.appendChild(inpVk);
+
+  var photoBtn = el('button', 'btn-g', '📷 Загрузить новое фото с устройства');
+  photoBtn.type = 'button';
+  photoBtn.style.width = '100%';
+  photoBtn.style.marginTop = '10px';
+  var fileInp = document.createElement('input');
+  fileInp.type = 'file';
+  fileInp.accept = 'image/*';
+  fileInp.className = 'hidden';
+  fileInp.onchange = function() { handlePhotoUpload(fileInp); };
+  photoBtn.onclick = function() { fileInp.click(); };
+  editWrap.appendChild(photoBtn);
+  editWrap.appendChild(fileInp);
   if (u.photo) {
     var delPhotoBtn = el('button', 'btn-d btn-sm', '🗑 Удалить текущее фото');
     delPhotoBtn.type = 'button';
@@ -3653,19 +3715,6 @@ function renderClientProfileAndNotifs() {
     };
     editWrap.appendChild(delPhotoBtn);
   }
-
-  var photoBtn = el('button', 'btn-g', '📷 Загрузить новое фото с устройства');
-  photoBtn.type = 'button';
-  photoBtn.style.width = '100%';
-  photoBtn.style.marginTop = '10px';
-  var fileInp = document.createElement('input');
-  fileInp.type = 'file';
-  fileInp.accept = 'image/*';
-  fileInp.className = 'hidden';
-  fileInp.onchange = function() { handlePhotoUpload(fileInp); };
-  photoBtn.onclick = function() { fileInp.click(); };
-  editWrap.appendChild(photoBtn);
-  editWrap.appendChild(fileInp);
 
   var btnSaveProf = el('button', 'btn-p', 'Сохранить изменения');
   btnSaveProf.type = 'button';
@@ -3971,39 +4020,56 @@ function switchTeacherTab(tab) {
   document.getElementById('tNavProf').classList.toggle('active', tab === 'prof');
   if (tab === 'prof') markMyNotifsRead();
 }
-
 function renderTeacher() {
   if (!state.user) return;
   renderSmart2300Banner();
+
   var myName = normStr(state.user.name);
-  var myLessons = getNext7DaysSchedule().filter(function(s) {
+  var lessons = getNext7DaysSchedule().filter(function(s) {
     var tName = normStr(s.teacher);
     return tName && (myName.indexOf(tName) !== -1 || tName.indexOf(myName) !== -1);
   });
+
   var listEl = document.getElementById('teacherSchedList');
   listEl.innerHTML = '';
   if (state.schedMode === 'grid') {
-    renderWeekGrid(listEl, myLessons, false);
-  } else if (!myLessons.length) {
-    listEl.appendChild(el('div', 'card', 'На ближайшие 7 дней ваших уроков в расписании нет.'));
+    renderWeekGrid(listEl, lessons, false);
+  } else if (!lessons.length) {
+    listEl.appendChild(el('div', 'card', 'На ближайшие 7 дней занятий не назначено.'));
   } else {
-    myLessons.forEach(function(s) {
+    lessons.forEach(function(s) {
       var canceledInfo = getCanceledSlotInfo(s.classId, s.date);
       var c = el('div', 'card' + (canceledInfo ? ' slot-canceled' : ''));
-      c.appendChild(el('span', 'badge' + (s.isToday ? ' badge-today' : ''), (s.isToday ? '🔥 СЕГОДНЯ ' : '') + s.day + ' ' + fmtDate(s.date) + ' ' + s.time));
-      c.appendChild(el('span', 'badge badge-loc', s.location));
-      if (canceledInfo) c.appendChild(el('span', 'badge badge-err', '❌ Урок отменён'));
+      var top = el('div');
+      top.appendChild(el('span', 'badge' + (s.isToday ? ' badge-today' : ''), (s.isToday ? '🔥 СЕГОДНЯ ' : '') + s.day + ' ' + fmtDate(s.date) + ' ' + s.time));
+      top.appendChild(el('span', 'badge badge-loc', s.location));
+      if (canceledInfo) top.appendChild(el('span', 'badge badge-err', '❌ Урок отменён'));
+      c.appendChild(top);
+
       var h = el('h3', '', s.title);
       h.style.marginTop = '6px';
       c.appendChild(h);
+
+      if (canceledInfo && canceledInfo.reason) {
+        c.appendChild(buildSafeAlertCard('Урок отменён', [canceledInfo.reason]));
+      }
+
       renderLessonMovesBlock(c, s.classId, s.date);
-      if (!canceledInfo) renderMoveWishesBlock(c, s);
+      if (!canceledInfo) {
+        renderMoveWishesBlock(c, s);
+      }
+
       var stats = getSlotStatsOrAttendees(s.classId, s.date);
+      var attHdr = el('div', '', 'Записались (' + stats.count + '):');
+      attHdr.style.cssText = 'font-size:13.5px;margin-bottom:4px;';
+      c.appendChild(attHdr);
+
       renderGenderBalanceBox(c, stats, s.title);
+
       if (!stats.list.length) {
-        var noA = el('div', '', 'Пока никто не записался');
-        noA.style.cssText = 'font-size:13px;color:var(--m);margin-top:6px;';
-        c.appendChild(noA);
+        var noAtt = el('div', '', 'Пока никто не записался');
+        noAtt.style.cssText = 'font-size:13px;color:var(--m);margin-top:6px;';
+        c.appendChild(noAtt);
       } else {
         stats.list.forEach(function(a) {
           var chip = el('button', 'attendee-chip');
@@ -4017,34 +4083,45 @@ function renderTeacher() {
       listEl.appendChild(c);
     });
   }
-  var tIndEl = document.getElementById('teacherIndList');
-  tIndEl.innerHTML = '';
+
+  var indEl = document.getElementById('teacherIndList');
+  indEl.innerHTML = '';
   var myInds = (state.individual || []).filter(function(ind) {
     var tName = normStr(ind.teacher);
     return ind.status === 'confirmed' && tName && (myName.indexOf(tName) !== -1 || tName.indexOf(myName) !== -1);
-  }).sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+  }).sort(function(a, b) {
+    return String(a.date || '').localeCompare(String(b.date || ''));
+  });
+
   if (!myInds.length) {
-    tIndEl.appendChild(el('div', 'card', 'Подтверждённых индивидуальных занятий пока нет.'));
+    indEl.appendChild(el('div', 'card', 'Подтверждённых индивидуальных занятий пока нет.'));
   } else {
     myInds.forEach(function(ind) {
       var c = el('div', 'card');
-      c.appendChild(el('span', 'badge badge-ok', getRuDayShort(ind.date) + ' ' + fmtDate(ind.date) + ' в ' + ind.time));
+      c.appendChild(el('span', 'badge badge-ok', '✅ Подтверждено'));
       c.appendChild(el('span', 'badge badge-loc', ind.location));
-      var h = el('h4', '', ind.style + ' — Ученик: ' + ind.clientName);
+      var h = el('h4', '', ind.style + ' • ' + getRuDayShort(ind.date) + ' ' + fmtDate(ind.date) + ' в ' + ind.time);
       h.style.marginTop = '6px';
       c.appendChild(h);
-      tIndEl.appendChild(c);
+      var row = el('div', '', 'Ученик: ');
+      row.appendChild(makeClientLink(ind.clientName, ind.phone));
+      c.appendChild(row);
+      indEl.appendChild(c);
     });
   }
+
   renderMovesManager('teacherMovesManager');
-  var tProfEl = document.getElementById('teacherProfileCard');
-  tProfEl.innerHTML = '';
-  tProfEl.appendChild(el('h3', '', state.user.name));
-  var pRole = el('div', '', 'Роль: Преподаватель • Телефон: +' + state.user.phone);
-  pRole.style.cssText = 'font-size:13.5px;color:var(--m);';
-  tProfEl.appendChild(pRole);
+
+  var pCard = document.getElementById('teacherProfileCard');
+  pCard.innerHTML = '';
+  pCard.appendChild(el('h3', '', state.user.name));
+  var pInfo = el('div', '', 'Роль: Преподаватель • Телефон: +' + state.user.phone);
+  pInfo.style.cssText = 'font-size:13.5px;color:var(--m);';
+  pCard.appendChild(pInfo);
+
   renderUnifiedNotifsList('teacherNotifsList', 'teacherNotifDot');
 }
+
 function switchAdminTab(tab) {
   state.adminTab = tab;
   document.getElementById('aTabVisits').classList.toggle('hidden', tab !== 'visits');
@@ -4056,334 +4133,372 @@ function switchAdminTab(tab) {
   document.getElementById('aNavSched').classList.toggle('active', tab === 'sched');
   document.getElementById('aNavSubs').classList.toggle('active', tab === 'subs');
   document.getElementById('aNavSchool').classList.toggle('active', tab === 'school');
-
-  if (tab === 'school') markMyNotifsRead();
 }
 
-function renderAdminAlerts() {
-  var box = document.getElementById('admAlertsBox');
-  if (!box) return;
-  box.innerHTML = '';
+function switchSchoolSub(sub) {
+  state.schoolSub = sub;
+  document.getElementById('schClientsBox').classList.toggle('hidden', sub !== 'clients');
+  document.getElementById('schRefsBox').classList.toggle('hidden', sub !== 'refs');
+  document.getElementById('schReportsBox').classList.toggle('hidden', sub !== 'reports');
 
-  var msk = getMoscowNowInfo();
-  (state.clients || []).forEach(function(c) {
-    if (c.role !== 'client' || !c.expireDate) return;
-    if (c.expireDate === msk.todayYMD || c.expireDate === msk.tomYMD) {
-      var whenWord = (c.expireDate === msk.todayYMD) ? 'СЕГОДНЯ' : 'ЗАВТРА';
-      var card = el('div', 'alert-box');
-      card.appendChild(document.createTextNode('⚠️ Ученик '));
-      card.appendChild(makeClientLink(c.name, c.phone));
-      card.appendChild(document.createTextNode(' (+' + c.phone + '): абонемент «' + (c.tariffName || 'Абонемент') + '» заканчивается ' + whenWord + ' (' + fmtDate(c.expireDate) + ').'));
-      box.appendChild(card);
-    }
+  document.getElementById('schSubBtnClients').className = (sub === 'clients') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  document.getElementById('schSubBtnRefs').className = (sub === 'refs') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  document.getElementById('schSubBtnReports').className = (sub === 'reports') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+}
+
+function setClientSubMode(mode) {
+  state.clientSubMode = mode;
+  document.getElementById('clAllModeBox').classList.toggle('hidden', mode !== 'all');
+  document.getElementById('clDebtModeBox').classList.toggle('hidden', mode !== 'debt');
+  document.getElementById('clFilterAllBtn').className = (mode === 'all') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  document.getElementById('clFilterDebtBtn').className = (mode === 'debt') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+}
+
+function getClientStudentsOnly() {
+  return (state.clients || []).filter(function(c) {
+    return String(c.role || 'client').trim().toLowerCase() === 'client';
   });
-
-  renderSmart2300Banner();
 }
 
-function openManualCombo() {
+function getClientTeacherAccounts() {
+  return (state.clients || []).filter(function(c) {
+    return String(c.role || '').trim().toLowerCase() === 'teacher';
+  });
+}
+
+function setManualVisitMode(mode) {
+  manualVisitMode = mode;
+  document.getElementById('manSchedBox').classList.toggle('hidden', mode !== 'sched');
+  document.getElementById('manCustomBox').classList.toggle('hidden', mode !== 'custom');
+  document.getElementById('manModeSchedBtn').className = (mode === 'sched') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  document.getElementById('manModeCustomBtn').className = (mode === 'custom') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  var dInp = document.getElementById('manCustomDate');
+  if (mode === 'custom' && dInp && !dInp.value) {
+    dInp.value = getMoscowNowInfo().todayYMD;
+  }
   renderManualClientsCombo();
+}
+function openManualCombo() {
   var menu = document.getElementById('admManualComboMenu');
   if (menu) menu.classList.remove('hidden');
+  renderManualClientsCombo();
+}
+
+function renderManualPickedChips() {
+  var box = document.getElementById('admManualPickedChips');
+  if (!box) return;
+  box.innerHTML = '';
+  manualSelectedPhones.forEach(function(ph) {
+    var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(ph); });
+    var chip = el('span', 'badge badge-ok');
+    chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 10px;';
+    chip.appendChild(document.createTextNode((cl ? cl.name : ph) + ' '));
+    var x = el('button', 'btn-g btn-sm', '✕');
+    x.type = 'button';
+    x.style.padding = '1px 6px';
+    x.onclick = function() {
+      manualSelectedPhones = manualSelectedPhones.filter(function(p) { return p !== ph; });
+      renderManualPickedChips();
+      renderManualClientsCombo();
+    };
+    chip.appendChild(x);
+    box.appendChild(chip);
+  });
 }
 
 function renderManualClientsCombo() {
-  var menu = document.getElementById('admManualComboMenu');
-  var chipsWrap = document.getElementById('admManualPickedChips');
   var searchInp = document.getElementById('admManualSearch');
+  var menu = document.getElementById('admManualComboMenu');
   var selClass = document.getElementById('admManualClass');
-  if (!menu || !searchInp || !chipsWrap) return;
+  if (!menu) return;
 
+  var q = searchInp ? normStr(searchInp.value) : '';
   var selectedLesson = null;
-  if (selClass && selClass.value) {
+  if (manualVisitMode === 'sched' && selClass && selClass.value) {
     try { selectedLesson = JSON.parse(selClass.value); } catch (e) {}
   }
 
-  var bookedOnThisMap = {};
-  var visitedStyleMap = {};
-  var lastAnyVisitDateMap = {};
+  var bookedPhones = {};
+  var styleCounts = {};
+  var lastVisitDate = {};
 
   (state.visits || []).forEach(function(v) {
-    var ph = String(v.phone || '');
-    if (!ph) return;
-    if (selectedLesson &&
-        String(v.classId) === String(selectedLesson.classId) &&
-        v.date === selectedLesson.date &&
-        v.status === 'booked') {
-      bookedOnThisMap[ph] = true;
+    var vPh = String(v.phone || '');
+    if (!vPh) return;
+    if (selectedLesson && String(v.classId) === String(selectedLesson.classId) && v.date === selectedLesson.date && v.status === 'booked') {
+      bookedPhones[vPh] = true;
     }
     if (v.status === 'visited' || v.status === 'confirmed') {
-      if (selectedLesson && normStr(v.title) === normStr(selectedLesson.title)) {
-        visitedStyleMap[ph] = true;
+      if (v.date && (!lastVisitDate[vPh] || v.date > lastVisitDate[vPh])) {
+        lastVisitDate[vPh] = v.date;
       }
-      if (v.date && (!lastAnyVisitDateMap[ph] || v.date > lastAnyVisitDateMap[ph])) {
-        lastAnyVisitDateMap[ph] = v.date;
+      if (selectedLesson && selectedLesson.title && normStr(v.title) === normStr(selectedLesson.title)) {
+        styleCounts[vPh] = (styleCounts[vPh] || 0) + 1;
       }
     }
   });
 
-  function getClientSortTier(c) {
-    var ph = String(c.phone || '');
-    if (bookedOnThisMap[ph]) return 1;
-    if (visitedStyleMap[ph]) return 2;
-    if (Number(c.balance || 0) > 0) return 3;
-    if (lastAnyVisitDateMap[ph]) return 4;
-    return 5;
-  }
-
-  var q = normStr(searchInp.value);
-  var list = (state.clients || []).filter(function(c) {
-    if (c.role !== 'client') return false;
+  var matches = getClientStudentsOnly().filter(function(c) {
     if (!q) return true;
-    return normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
+    return normStr(c.name).indexOf(q) !== -1 || String(c.phone || '').indexOf(q) !== -1;
   }).sort(function(a, b) {
-    var tA = getClientSortTier(a);
-    var tB = getClientSortTier(b);
-    if (tA !== tB) return tA - tB;
-    if (tA === 4) {
-      var dA = lastAnyVisitDateMap[String(a.phone)] || '';
-      var dB = lastAnyVisitDateMap[String(b.phone)] || '';
-      if (dA !== dB) return dB.localeCompare(dA);
-    }
+    var pa = String(a.phone || '');
+    var pb = String(b.phone || '');
+    var ba = bookedPhones[pa] ? 1 : 0;
+    var bb = bookedPhones[pb] ? 1 : 0;
+    if (ba !== bb) return bb - ba;
+
+    var sa = styleCounts[pa] || 0;
+    var sb = styleCounts[pb] || 0;
+    if (sa !== sb) return sb - sa;
+
+    var ha = Number(a.balance || 0) > 0 ? 1 : 0;
+    var hb = Number(b.balance || 0) > 0 ? 1 : 0;
+    if (ha !== hb) return hb - ha;
+
+    var la = lastVisitDate[pa] || '';
+    var lb = lastVisitDate[pb] || '';
+    if (la !== lb) return lb.localeCompare(la);
+
     return String(a.name || '').localeCompare(String(b.name || ''));
   });
 
   menu.innerHTML = '';
-  if (document.activeElement === searchInp || q.length > 0) {
-    menu.classList.remove('hidden');
-  }
-
-  if (!list.length) {
+  if (!matches.length) {
     var emptyRow = el('div', '', 'Ученик не найден');
     emptyRow.style.cssText = 'padding:10px 12px;font-size:13.5px;color:var(--m);';
     menu.appendChild(emptyRow);
-  } else {
-    list.forEach(function(c) {
-      var ph = String(c.phone);
-      var isPicked = manualSelectedPhones.indexOf(ph) !== -1;
-      var tier = getClientSortTier(c);
-      var prefix = tier === 1 ? '📌 ' : (tier === 2 ? '⭐ ' : (tier === 3 ? '💳 ' : ''));
-      var balTxt = Number(c.balance || 0) >= 999 ? 'Безлимит' : (Number(c.balance || 0) + ' зан.');
-
-      var item = el('button', 'combo-item' + (isPicked ? ' picked' : ''));
-      item.type = 'button';
-      item.appendChild(el('span', '', prefix + c.name + (isPicked ? ' ✔' : '')));
-      var b = el('span', 'badge', balTxt);
-      b.style.margin = '0';
-      item.appendChild(b);
-
-      item.onclick = function() {
-        if (isPicked) {
-          manualSelectedPhones = manualSelectedPhones.filter(function(x) { return x !== ph; });
-        } else {
-          manualSelectedPhones.push(ph);
-        }
-        searchInp.value = '';
-        menu.classList.add('hidden');
-        renderManualClientsCombo();
-      };
-      menu.appendChild(item);
-    });
+    return;
   }
 
-  chipsWrap.innerHTML = '';
-  manualSelectedPhones.forEach(function(ph) {
-    var cl = (state.clients || []).find(function(x) { return String(x.phone) === String(ph); });
-    var chip = el('button', 'badge', (cl ? cl.name : ph) + ' ✕');
-    chip.type = 'button';
-    chip.style.cursor = 'pointer';
-    chip.onclick = function() {
-      manualSelectedPhones = manualSelectedPhones.filter(function(item) { return item !== ph; });
+  matches.slice(0, 35).forEach(function(c) {
+    var ph = String(c.phone);
+    var picked = manualSelectedPhones.indexOf(ph) !== -1;
+    var isBooked = !!bookedPhones[ph];
+    var item = el('button', 'combo-item' + (picked ? ' picked' : ''));
+    item.type = 'button';
+
+    var leftSpan = el('span', '', c.name + (isBooked ? ' (записан)' : '') + (picked ? ' ✔' : ''));
+    item.appendChild(leftSpan);
+
+    var balTxt = Number(c.balance || 0) >= 999 ? '∞' : (Number(c.balance || 0) + ' зан.');
+    var bBadge = el('span', 'badge ' + (isBooked ? 'badge-ok' : (Number(c.balance || 0) > 0 ? '' : 'badge-err')), balTxt);
+    bBadge.style.margin = '0';
+    item.appendChild(bBadge);
+
+    item.onclick = function() {
+      if (picked) {
+        manualSelectedPhones = manualSelectedPhones.filter(function(x) { return x !== ph; });
+      } else {
+        manualSelectedPhones.push(ph);
+      }
+      renderManualPickedChips();
       renderManualClientsCombo();
+      if (searchInp) searchInp.focus();
     };
-    chipsWrap.appendChild(chip);
+    menu.appendChild(item);
   });
-}
-
-function populateManualClassSelect() {
-  var sel = document.getElementById('admManualClass');
-  if (!sel) return;
-  var cur = sel.value;
-  sel.innerHTML = '';
-
-  var now = new Date();
-  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  var daysMap = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-  var options = [];
-
-  for (var offset = -2; offset < 7; offset++) {
-    var d = new Date(todayStart);
-    d.setDate(todayStart.getDate() + offset);
-    var ymd = toYMD(d);
-    var dayShort = daysMap[d.getDay()];
-
-    (state.schedule || []).forEach(function(s) {
-      var sDayNorm = normalizeDayShort(s.day);
-      var match = (s.date && s.date === ymd) || (!s.date && sDayNorm === dayShort);
-      if (!match) return;
-      options.push({
-        val: JSON.stringify({
-          classId: s.classId, date: ymd, time: s.time || '', day: dayShort,
-          title: s.title || '', teacher: s.teacher || '', location: s.location || ''
-        }),
-        label: fmtDate(ymd) + ' (' + dayShort + ' ' + (s.time || '') + ') ' + s.title + ' — ' + s.location
-      });
-    });
-  }
-
-  options.forEach(function(o) {
-    var opt = el('option', '', o.label);
-    opt.value = o.val;
-    sel.appendChild(opt);
-  });
-  if (cur && options.some(function(o) { return o.val === cur; })) sel.value = cur;
 }
 
 function submitManualVisits() {
-  var selClass = document.getElementById('admManualClass');
-  if (!selClass || !selClass.value) { showToast('Выберите занятие из списка', true); return; }
   if (!manualSelectedPhones.length) { showToast('Выберите хотя бы одного ученика из списка', true); return; }
-  var info = JSON.parse(selClass.value);
+
+  var info = null;
+  if (manualVisitMode === 'custom') {
+    var cDate = document.getElementById('manCustomDate').value;
+    var cTime = document.getElementById('manCustomTime').value;
+    var cTitle = String(document.getElementById('manCustomTitle').value || '').trim();
+    var cTeacher = document.getElementById('manCustomTeacher').value;
+    var cLoc = document.getElementById('manCustomLoc').value;
+    if (!cDate || !cTime || !cTitle) {
+      showToast('Укажите дату, время и направление урока', true);
+      return;
+    }
+    info = {
+      classId: 'CUSTOM',
+      date: cDate,
+      time: cTime,
+      day: getRuDayShort(cDate),
+      title: cTitle,
+      teacher: cTeacher,
+      location: cLoc
+    };
+  } else {
+    var selClass = document.getElementById('admManualClass');
+    if (!selClass || !selClass.value) { showToast('Выберите занятие из списка', true); return; }
+    info = JSON.parse(selClass.value);
+  }
+
   var pickedList = manualSelectedPhones.slice();
   api({
     action: 'admin_manual_visit', phones: pickedList.join(','), classId: info.classId,
     date: info.date, time: info.time, day: info.day, title: info.title,
     teacher: info.teacher, location: info.location
   }, function() {
-    var pickedSet = {};
-    pickedList.forEach(function(ph) { pickedSet[String(ph)] = true; });
-    (state.visits || []).forEach(function(v) {
-      if (pickedSet[String(v.phone)] && String(v.classId) === String(info.classId) && v.date === info.date && v.status === 'booked') {
-        v.status = 'visited';
-      }
-    });
     manualSelectedPhones = [];
-    var searchInp = document.getElementById('admManualSearch');
-    if (searchInp) searchInp.value = '';
-    renderAdminVisitsAndInds();
+    renderManualPickedChips();
+    var sInp = document.getElementById('admManualSearch');
+    if (sInp) sInp.value = '';
+    var menu = document.getElementById('admManualComboMenu');
+    if (menu) menu.classList.add('hidden');
     showToast('Посещение отмечено (' + pickedList.length + ' чел.)!');
     refreshAppData(false);
   });
 }
-function renderAdminVisitsAndInds() {
-  var bList = document.getElementById('admBookedList');
-  if (bList) {
-    bList.innerHTML = '';
-    var booked = (state.visits || []).filter(function(v) {
-      return v.status === 'booked';
-    }).sort(function(a, b) {
-      if (a.date !== b.date) return String(a.date || '').localeCompare(String(b.date || ''));
-      return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
-    });
+function renderAdmin() {
+  if (!state.user) return;
+  switchSchoolSub(state.schoolSub);
+  setClientSubMode(state.clientSubMode);
 
-    if (!booked.length) {
-      bList.appendChild(el('div', 'card', 'Запланированных групповых визитов нет.'));
-    } else {
-      booked.forEach(function(v) {
-        var c = el('div', 'card');
-        var top = el('div');
-        var clObj = (state.clients || []).find(function(cl) { return String(cl.phone) === String(v.phone); });
-        var displayName = (clObj && clObj.name) ? clObj.name : (v.clientName || 'Ученик');
-        top.appendChild(makeClientLink(displayName, v.phone));
-        c.appendChild(top);
+  var alertsEl = document.getElementById('admAlertsBox');
+  alertsEl.innerHTML = '';
 
-        var dayShort = normalizeDayShort(v.day) || getRuDayShort(v.date);
-        var dateLabel = (dayShort ? (dayShort + ' ') : '') + fmtDate(v.date) + (v.time ? (' ' + v.time) : '');
-        var info = el('div', '', v.title + ' • ' + dateLabel + ' (' + v.location + ')');
-        info.style.cssText = 'font-size:14px;color:var(--m);margin:5px 0 9px;';
-        c.appendChild(info);
+  renderSmart2300Banner();
 
-        var row = el('div', 'row');
-        var bOk = el('button', 'btn-s btn-sm', 'Пришел (списать)');
-        bOk.type = 'button';
-        bOk.onclick = function() {
-          api({
-            action: 'confirm_visit',
-            visitId: v.visitId,
-            classId: v.classId,
-            phone: v.phone,
-            date: v.date,
-            day: dayShort || ''
-          }, function() {
-            v.status = 'visited';
-            renderAdminVisitsAndInds();
-            showToast('Посещение подтверждено!');
-            refreshAppData(false);
-          });
-        };
-
-        var bNo = el('button', 'btn-d btn-sm', 'Не явился');
-        bNo.type = 'button';
-        bNo.onclick = function() {
-          api({ action: 'admin_cancel_visit', visitId: v.visitId }, function() {
-            v.status = 'no_show';
-            renderAdminVisitsAndInds();
-            showToast('Отмечено как неявка (без списания).');
-            refreshAppData(false);
-          });
-        };
-
-        row.appendChild(bOk);
-        row.appendChild(bNo);
-        c.appendChild(row);
-        bList.appendChild(c);
-      });
+  var nameGroups = {};
+  getClientStudentsOnly().forEach(function(c) {
+    var k = getNormFioSorted(c.name);
+    if (!k) return;
+    if (!nameGroups[k]) nameGroups[k] = [];
+    nameGroups[k].push(c);
+  });
+  var dupLines = [];
+  Object.keys(nameGroups).forEach(function(k) {
+    if (nameGroups[k].length > 1) {
+      var details = nameGroups[k].map(function(c) { return c.name + ' (+' + c.phone + ')'; }).join(' и ');
+      dupLines.push('• ' + details);
     }
+  });
+  if (dupLines.length) {
+    alertsEl.appendChild(buildSafeAlertCard('⚠️ Обнаружены вероятные дубликаты учеников:', dupLines));
   }
 
-  var iList = document.getElementById('admIndList');
-  if (iList) {
-    iList.innerHTML = '';
-    var pendingInds = (state.individual || []).filter(function(ind) {
-      return ind.status === 'pending';
-    }).sort(function(a, b) {
-      return String(a.date || '').localeCompare(String(b.date || ''));
-    });
+  var todayStr = toYMD(new Date());
+  var in3Days = new Date();
+  in3Days.setDate(in3Days.getDate() + 3);
+  var in3Str = toYMD(in3Days);
 
-    if (!pendingInds.length) {
-      iList.appendChild(el('div', 'card', 'Новых заявок на индивидуальные занятия нет.'));
-    } else {
-      pendingInds.forEach(function(ind) {
-        var c = el('div', 'card');
-        var top = el('div');
-        top.appendChild(makeClientLink(ind.clientName || 'Ученик', ind.phone));
-        c.appendChild(top);
-
-        var dayS = getRuDayShort(ind.date);
-        var info = el('div', '', ind.style + ' • ' + (dayS ? (dayS + ' ') : '') + fmtDate(ind.date) + ' в ' + ind.time + ' (' + ind.location + ', педагог: ' + ind.teacher + ')');
-        info.style.cssText = 'font-size:14px;color:var(--m);margin:5px 0 9px;';
-        c.appendChild(info);
-
-        var row = el('div', 'row');
-        var bYes = el('button', 'btn-s btn-sm', 'Подтвердить');
-        bYes.type = 'button';
-        bYes.onclick = function() {
-          api({ action: 'confirm_ind', indId: ind.indId }, function() {
-            showToast('Индивидуальное занятие подтверждено!');
-            refreshAppData(false);
-          });
-        };
-
-        var bRej = el('button', 'btn-d btn-sm', 'Отклонить');
-        bRej.type = 'button';
-        bRej.onclick = function() {
-          api({ action: 'reject_ind', indId: ind.indId }, function() {
-            showToast('Заявка отклонена.');
-            refreshAppData(false);
-          });
-        };
-
-        row.appendChild(bYes);
-        row.appendChild(bRej);
-        c.appendChild(row);
-        iList.appendChild(c);
-      });
+  var debtLines = [];
+  getClientStudentsOnly().forEach(function(c) {
+    var bal = Number(c.balance || 0);
+    if (bal < 0) {
+      debtLines.push('• ' + c.name + ': долг ' + Math.abs(bal) + ' зан. (с ' + fmtDate(c.creditDate) + ')');
+    } else if (bal > 0 && bal < 999 && c.expireDate && c.expireDate >= todayStr && c.expireDate <= in3Str) {
+      debtLines.push('• ' + c.name + ': остаток ' + bal + ' зан. сгорает ' + fmtDate(c.expireDate));
     }
+  });
+  if (debtLines.length) {
+    alertsEl.appendChild(buildSafeAlertCard('📋 Долги и истекающие абонементы:', debtLines));
   }
+
+  var selClass = document.getElementById('admManualClass');
+  var prevClassVal = selClass.value;
+  selClass.innerHTML = '';
+  getNext7DaysSchedule().forEach(function(s) {
+    var opt = el('option', '', (s.isToday ? '🔥 ' : '') + s.day + ' ' + fmtDate(s.date) + ' ' + s.time + ' — ' + s.title + ' (' + s.location + ')');
+    opt.value = JSON.stringify(s);
+    selClass.appendChild(opt);
+  });
+  if (prevClassVal) selClass.value = prevClassVal;
+  renderManualPickedChips();
+  renderManualClientsCombo();
+
+  var bookedEl = document.getElementById('admBookedList');
+  bookedEl.innerHTML = '';
+  var bookedVisits = (state.visits || []).filter(function(v) { return v.status === 'booked'; })
+    .sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+
+  if (!bookedVisits.length) {
+    bookedEl.appendChild(el('div', 'card', 'Нет ожидающих подтверждения записей.'));
+  } else {
+    bookedVisits.forEach(function(v) {
+      var c = el('div', 'card');
+      c.appendChild(el('span', 'badge', (v.day || getRuDayShort(v.date)) + ' ' + fmtDate(v.date) + ' ' + (v.time || '')));
+      c.appendChild(el('span', 'badge badge-loc', v.location));
+      var h = el('h4', '', v.title);
+      h.style.marginTop = '6px';
+      c.appendChild(h);
+
+      var uLine = el('div', '', 'Ученик: ');
+      uLine.appendChild(makeClientLink(v.clientName, v.phone));
+      c.appendChild(uLine);
+
+      var bRow = el('div', 'row');
+      bRow.style.marginTop = '10px';
+      var bOk = el('button', 'btn-s', '✅ Пришел');
+      bOk.type = 'button';
+      bOk.onclick = function() {
+        api({
+          action: 'confirm_visit', visitId: v.visitId, classId: v.classId,
+          phone: v.phone, date: v.date, day: v.day || getRuDayShort(v.date)
+        }, function() {
+          showToast('Посещение подтверждено!');
+          refreshAppData(false);
+        });
+      };
+      var bNo = el('button', 'btn-d', '❌ Не пришел');
+      bNo.type = 'button';
+      bNo.onclick = function() {
+        api({ action: 'admin_cancel_visit', visitId: v.visitId }, function() {
+          showToast('Отмечено как неявка.');
+          refreshAppData(false);
+        });
+      };
+      bRow.appendChild(bOk);
+      bRow.appendChild(bNo);
+      c.appendChild(bRow);
+      bookedEl.appendChild(c);
+    });
+  }
+
+  var indEl = document.getElementById('admIndList');
+  indEl.innerHTML = '';
+  var pendInds = (state.individual || []).filter(function(i) { return i.status === 'pending'; });
+  if (!pendInds.length) {
+    indEl.appendChild(el('div', 'card', 'Новых заявок на индивидуальные занятия нет.'));
+  } else {
+    pendInds.forEach(function(ind) {
+      var c = el('div', 'card');
+      c.appendChild(el('span', 'badge badge-today', getRuDayShort(ind.date) + ' ' + fmtDate(ind.date) + ' в ' + ind.time));
+      c.appendChild(el('span', 'badge badge-loc', ind.location));
+      var h = el('h4', '', ind.style + ' • Педагог: ' + ind.teacher);
+      h.style.marginTop = '6px';
+      c.appendChild(h);
+
+      var uLine = el('div', '', 'Ученик: ');
+      uLine.appendChild(makeClientLink(ind.clientName, ind.phone));
+      c.appendChild(uLine);
+
+      var bRow = el('div', 'row');
+      bRow.style.marginTop = '10px';
+      var bOk = el('button', 'btn-s', 'Подтвердить');
+      bOk.type = 'button';
+      bOk.onclick = function() {
+        api({ action: 'confirm_ind', indId: ind.indId }, function() {
+          showToast('Индивидуальное занятие подтверждено!');
+          refreshAppData(false);
+        });
+      };
+      var bNo = el('button', 'btn-d', 'Отклонить');
+      bNo.type = 'button';
+      bNo.onclick = function() {
+        api({ action: 'reject_ind', indId: ind.indId }, function() {
+          showToast('Заявка отклонена.');
+          refreshAppData(false);
+        });
+      };
+      bRow.appendChild(bOk);
+      bRow.appendChild(bNo);
+      c.appendChild(bRow);
+      indEl.appendChild(c);
+    });
+  }
+
+  renderAdminScheduleAndTariffs();
+  renderAdminSchoolAndReports();
 }
-
 function submitSaveSchedule() {
-  var classId = document.getElementById('editClassId').value;
+  var cid = document.getElementById('editClassId').value;
   var day = document.getElementById('scDay').value;
   var date = document.getElementById('scDate').value;
   var time = document.getElementById('scTime').value;
@@ -4392,22 +4507,16 @@ function submitSaveSchedule() {
   var teacher = document.getElementById('scTeacher').value;
 
   if (!title || !time) {
-    showToast('Укажите название группы/направления и время', true);
+    showToast('Укажите направление и время начала', true);
     return;
   }
 
   api({
-    action: 'save_schedule',
-    classId: classId,
-    day: date ? getRuDayShort(date) : day,
-    date: date,
-    time: time,
-    location: loc,
-    title: title,
-    teacher: teacher
+    action: 'save_schedule', classId: cid, day: day, date: date,
+    time: time, location: loc, title: title, teacher: teacher
   }, function() {
     resetScheduleForm();
-    showToast('Расписание сохранено!');
+    showToast('Занятие сохранено!');
     refreshAppData(false);
   });
 }
@@ -4418,153 +4527,24 @@ function resetScheduleForm() {
   document.getElementById('scTitle').value = '';
   document.getElementById('admSchedFormTitle').textContent = 'Добавить занятие в расписание';
 }
-function renderAdminScheduleList() {
-  var locVal = document.getElementById('afLoc') ? document.getElementById('afLoc').value : '';
-  var dirVal = document.getElementById('afDir') ? document.getElementById('afDir').value : '';
-  var tchVal = document.getElementById('afTch') ? document.getElementById('afTch').value : '';
 
-  var lessons = getNext7DaysSchedule().filter(function(s) {
-    if (locVal && s.location !== locVal) return false;
-    if (dirVal && getScheduleFilterDir(s.title) !== dirVal) return false;
-    if (tchVal && s.teacher !== tchVal) return false;
-    return true;
-  });
-
-  var pillsEl = document.getElementById('adminDayPills');
-  var listEl = document.getElementById('adminSchedList');
-  listEl.innerHTML = '';
-
-  if (state.schedMode === 'grid') {
-    pillsEl.classList.add('hidden');
-    renderWeekGrid(listEl, lessons, false);
-    return;
-  }
-
-  pillsEl.classList.remove('hidden');
-  renderDayPills('adminDayPills', renderAdminScheduleList);
-  var filtered = lessons.filter(function(s) {
-    return state.selectedDayFilter === 'all' || s.day === state.selectedDayFilter;
-  });
-
-  if (!filtered.length) {
-    listEl.appendChild(el('div', 'card', 'По выбранным фильтрам занятий нет.'));
-    return;
-  }
-
-  filtered.forEach(function(s) {
-    var canceledInfo = getCanceledSlotInfo(s.classId, s.date);
-    var c = el('div', 'card' + (canceledInfo ? ' slot-canceled' : ''));
-    var topRow = el('div', 'row');
-    topRow.style.justifyContent = 'space-between';
-
-    var left = el('div');
-    left.style.flex = '1';
-    left.appendChild(el('h3', '', s.day + ' ' + fmtDate(s.date) + ' ' + s.time + ' • ' + s.title));
-    var sub = el('div', '', s.location + ' | ' + s.teacher);
-    sub.style.cssText = 'font-size:13.5px;color:var(--m);';
-    left.appendChild(sub);
-    topRow.appendChild(left);
-
-    var btns = el('div', 'row');
-    btns.style.flex = '0 0 auto';
-
-    var bCancelSlot = el('button', (canceledInfo ? 'btn-s' : 'btn-w') + ' btn-sm', canceledInfo ? 'Вернуть' : 'Отменить');
-    bCancelSlot.type = 'button';
-    bCancelSlot.onclick = function() {
-      if (canceledInfo) {
-        api({ action: 'restore_lesson_slot', classId: s.classId, date: s.date }, function() {
-          showToast('Урок возвращён в расписание.');
-          refreshAppData(false);
-        });
-      } else {
-        var reason = window.prompt('Причина отмены урока ' + fmtDate(s.date) + ' (необязательно):', '');
-        if (reason === null) return;
-        api({ action: 'cancel_lesson_slot', classId: s.classId, date: s.date, reason: reason.trim() }, function() {
-          showToast('Урок отменён, записавшимся отправлены уведомления.');
-          refreshAppData(false);
-        });
-      }
-    };
-
-    var bEdit = el('button', 'btn-g btn-sm', '✏️');
-    bEdit.type = 'button';
-    bEdit.onclick = function() {
-      document.getElementById('editClassId').value = s.classId;
-      document.getElementById('scDay').value = s.day;
-      var orig = (state.schedule || []).find(function(x) { return String(x.classId) === String(s.classId); });
-      document.getElementById('scDate').value = (orig && orig.date) ? orig.date : '';
-      document.getElementById('scTime').value = s.time;
-      document.getElementById('scLoc').value = s.location;
-      document.getElementById('scTitle').value = s.title;
-      document.getElementById('scTeacher').value = s.teacher;
-      document.getElementById('admSchedFormTitle').textContent = '✏️ Редактирование занятия';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    var bDel = el('button', 'btn-d btn-sm', '🗑');
-    bDel.type = 'button';
-    bDel.onclick = function() {
-      if (!confirm('Удалить занятие «' + s.title + '» из расписания?')) return;
-      api({ action: 'delete_schedule', classId: s.classId }, function() {
-        showToast('Занятие удалено.');
-        refreshAppData(false);
-      });
-    };
-
-    btns.appendChild(bCancelSlot);
-    btns.appendChild(bEdit);
-    btns.appendChild(bDel);
-    topRow.appendChild(btns);
-    c.appendChild(topRow);
-
-    renderLessonMovesBlock(c, s.classId, s.date);
-    if (!canceledInfo) {
-      renderMoveWishesBlock(c, s);
-    }
-
-    var attBox = el('div');
-    attBox.style.cssText = 'border:1px solid var(--b);border-radius:12px;padding:10px;margin-top:8px;';
-    var stats = getSlotStatsOrAttendees(s.classId, s.date);
-    var attHdr = el('div', '', 'Записались на ' + fmtDate(s.date) + ' (' + stats.count + '):');
-    attHdr.style.cssText = 'font-size:13.5px;margin-bottom:4px;';
-    attBox.appendChild(attHdr);
-
-    renderGenderBalanceBox(attBox, stats, s.title);
-
-    stats.list.forEach(function(a) {
-      var chip = el('button', 'attendee-chip');
-      chip.type = 'button';
-      chip.appendChild(makeAvatarNode(a.name, a.photo, false));
-      chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
-      chip.onclick = function() { openUserModal(a.phone || a.clientId); };
-      attBox.appendChild(chip);
-    });
-
-    c.appendChild(attBox);
-    listEl.appendChild(c);
-  });
-}
 function submitSaveTariff() {
-  var id = document.getElementById('editTariffId').value;
+  var tid = document.getElementById('editTariffId').value;
   var name = String(document.getElementById('tfName').value || '').trim();
-  var price = Number(document.getElementById('tfPrice').value || 0);
-  var count = Number(document.getElementById('tfCount').value || 0);
+  var price = document.getElementById('tfPrice').value;
+  var count = document.getElementById('tfCount').value;
 
-  if (!name || price < 0 || count <= 0) {
+  if (!name || !price || !count) {
     showToast('Заполните название, цену и количество занятий', true);
     return;
   }
 
   api({
-    action: 'save_tariff',
-    tariffId: id,
-    name: name,
-    price: price,
-    count: count,
-    isUnlimited: count >= 999 ? 'yes' : 'no'
+    action: 'save_tariff', tariffId: tid, name: name, price: price,
+    count: count, isUnlimited: Number(count) >= 999 ? 'yes' : 'no', isActive: 'yes'
   }, function() {
     resetTariffForm();
-    showToast('Абонемент сохранён!');
+    showToast('Абонемент сохранен!');
     refreshAppData(false);
   });
 }
@@ -4577,490 +4557,220 @@ function resetTariffForm() {
   document.getElementById('admTariffFormTitle').textContent = 'Добавить новый абонемент';
 }
 
-function renderAdminSubsAndTariffs() {
-  var pList = document.getElementById('admPendingPayments');
-  if (pList) {
-    pList.innerHTML = '';
-    var pending = (state.payments || []).filter(function(p) { return p.status === 'pending'; });
-    if (!pending.length) {
-      pList.appendChild(el('div', 'card', 'Новых уведомлений об оплате нет.'));
+function renderAdminScheduleAndTariffs() {
+  var locVal = document.getElementById('afLoc') ? document.getElementById('afLoc').value : '';
+  var dirVal = document.getElementById('afDir') ? document.getElementById('afDir').value : '';
+  var tchVal = document.getElementById('afTch') ? document.getElementById('afTch').value : '';
+
+  var pillsEl = document.getElementById('adminDayPills');
+  var scEl = document.getElementById('adminSchedList');
+  scEl.innerHTML = '';
+
+  if (state.schedMode === 'grid') {
+    pillsEl.classList.add('hidden');
+    var lessons7 = getNext7DaysSchedule().filter(function(s) {
+      if (locVal && s.location !== locVal) return false;
+      if (dirVal && getScheduleFilterDir(s.title) !== dirVal) return false;
+      if (tchVal && s.teacher !== tchVal) return false;
+      return true;
+    });
+    renderWeekGrid(scEl, lessons7, false);
+  } else {
+    pillsEl.classList.remove('hidden');
+    renderDayPills('adminDayPills', renderAdminScheduleAndTariffs);
+
+    var dayOrder = { 'Пн': 1, 'Вт': 2, 'Ср': 3, 'Чт': 4, 'Пт': 5, 'Сб': 6, 'Вс': 7 };
+    var filtered = (state.schedule || []).filter(function(s) {
+      if (locVal && s.location !== locVal) return false;
+      if (dirVal && getScheduleFilterDir(s.title) !== dirVal) return false;
+      if (tchVal && s.teacher !== tchVal) return false;
+      if (state.selectedDayFilter !== 'all' && normalizeDayShort(s.day) !== state.selectedDayFilter) return false;
+      return true;
+    }).sort(function(a, b) {
+      var da = dayOrder[normalizeDayShort(a.day)] || 9;
+      var db = dayOrder[normalizeDayShort(b.day)] || 9;
+      if (da !== db) return da - db;
+      return String(a.time || '').localeCompare(String(b.time || ''));
+    });
+
+    if (!filtered.length) {
+      scEl.appendChild(el('div', 'card', 'По выбранным фильтрам занятий нет.'));
     } else {
-      pending.forEach(function(p) {
-        var c = el('div', 'card');
-        c.appendChild(makeClientLink(p.clientName || p.phone, p.phone));
-        var info = el('div', '', p.tariffName + ' — ' + p.price + ' ₽ (' + fmtDate(p.date) + ')');
-        info.style.cssText = 'margin:5px 0 9px;';
-        c.appendChild(info);
+      filtered.forEach(function(s) {
+        var nextOcc = getNext7DaysSchedule().find(function(x) { return String(x.classId) === String(s.classId); });
+        var targetDate = s.date || (nextOcc ? nextOcc.date : '');
+        var canceledInfo = targetDate ? getCanceledSlotInfo(s.classId, targetDate) : null;
 
-        var row = el('div', 'row');
-        var bYes = el('button', 'btn-s btn-sm', 'Подтвердить оплату');
-        bYes.type = 'button';
-        bYes.onclick = function() {
-          api({ action: 'confirm_payment', payId: p.payId }, function() {
-            showToast('Оплата подтверждена, абонемент начислен!');
+        var c = el('div', 'card' + (canceledInfo ? ' slot-canceled' : ''));
+        c.appendChild(el('span', 'badge', (s.date ? ('Разово ' + fmtDate(s.date)) : s.day) + ' ' + s.time));
+        c.appendChild(el('span', 'badge badge-loc', s.location));
+        if (canceledInfo) c.appendChild(el('span', 'badge badge-err', '❌ Урок отменён'));
+
+        var h = el('h4', '', s.title + ' (' + s.teacher + ')');
+        h.style.marginTop = '6px';
+        c.appendChild(h);
+
+        if (targetDate) {
+          renderLessonMovesBlock(c, s.classId, targetDate);
+          if (!canceledInfo) renderMoveWishesBlock(c, { classId: s.classId, date: targetDate, time: s.time });
+        }
+
+        var bRow = el('div', 'row');
+        bRow.style.marginTop = '8px';
+        var bEd = el('button', 'btn-g btn-sm', 'Изменить');
+        bEd.type = 'button';
+        bEd.onclick = function() {
+          document.getElementById('editClassId').value = s.classId;
+          document.getElementById('scDay').value = normalizeDayShort(s.day) || 'Пн';
+          document.getElementById('scDate').value = s.date || '';
+          document.getElementById('scTime').value = s.time || '19:00';
+          document.getElementById('scLoc').value = s.location || 'Красное Село';
+          document.getElementById('scTitle').value = s.title || '';
+          document.getElementById('scTeacher').value = s.teacher || '';
+          document.getElementById('admSchedFormTitle').textContent = 'Редактирование занятия';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        var bSlot = null;
+        if (targetDate) {
+          bSlot = el('button', canceledInfo ? 'btn-s btn-sm' : 'btn-w btn-sm', canceledInfo ? ('Вернуть ' + fmtDate(targetDate)) : ('Отменить ' + fmtDate(targetDate)));
+          bSlot.type = 'button';
+          bSlot.onclick = function() {
+            if (canceledInfo) {
+              api({ action: 'restore_lesson_slot', classId: s.classId, date: targetDate }, function() {
+                showToast('Урок возвращён в расписание.');
+                refreshAppData(false);
+              });
+            } else {
+              var reason = window.prompt('Причина отмены урока ' + fmtDate(targetDate) + ' (необязательно):', '');
+              if (reason === null) return;
+              api({ action: 'cancel_lesson_slot', classId: s.classId, date: targetDate, reason: reason.trim() }, function() {
+                showToast('Урок отменён, записавшимся отправлены уведомления.');
+                refreshAppData(false);
+              });
+            }
+          };
+        }
+
+        var bDel = el('button', 'btn-d btn-sm', 'Удалить');
+        bDel.type = 'button';
+        bDel.onclick = function() {
+          if (!confirm('Удалить занятие «' + s.title + '»?')) return;
+          api({ action: 'delete_schedule', classId: s.classId }, function() {
+            showToast('Занятие удалено.');
             refreshAppData(false);
           });
         };
-
-        var bNo = el('button', 'btn-d btn-sm', 'Отклонить');
-        bNo.type = 'button';
-        bNo.onclick = function() {
-          api({ action: 'reject_payment', payId: p.payId }, function() {
-            showToast('Оплата отклонена.');
-            refreshAppData(false);
-          });
-        };
-
-        row.appendChild(bYes);
-        row.appendChild(bNo);
-        c.appendChild(row);
-        pList.appendChild(c);
+        bRow.appendChild(bEd);
+        if (bSlot) bRow.appendChild(bSlot);
+        bRow.appendChild(bDel);
+        c.appendChild(bRow);
+        scEl.appendChild(c);
       });
     }
   }
-
-  var tList = document.getElementById('admTariffsList');
-  if (tList) {
-    tList.innerHTML = '';
-    (state.tariffs || []).forEach(function(t) {
+  var pEl = document.getElementById('admPendingPayments');
+  pEl.innerHTML = '';
+  var pendPays = (state.payments || []).filter(function(p) { return p.status === 'pending'; });
+  if (!pendPays.length) {
+    pEl.appendChild(el('div', 'card', 'Нет ожидающих подтверждения оплат.'));
+  } else {
+    pendPays.forEach(function(p) {
       var c = el('div', 'card');
-      var row = el('div', 'row');
-      var left = el('div');
-      left.style.flex = '1';
-      left.appendChild(el('h4', '', t.name + ' — ' + t.price + ' ₽'));
-      var sub = el('div', '', t.count >= 999 ? 'Безлимит на 1 мес.' : (t.count + ' зан. на 1 мес.'));
-      sub.style.cssText = 'font-size:13px;color:var(--m);';
-      left.appendChild(sub);
-      row.appendChild(left);
+      c.appendChild(el('span', 'badge badge-today', fmtDate(p.date) + ' • ' + p.price + ' ₽'));
+      var h = el('h4', '', p.tariffName);
+      h.style.marginTop = '6px';
+      c.appendChild(h);
 
-      var bEdit = el('button', 'btn-g btn-sm', '✏️');
-      bEdit.type = 'button';
-      bEdit.onclick = function() {
-        document.getElementById('editTariffId').value = t.tariffId;
-        document.getElementById('tfName').value = t.name;
-        document.getElementById('tfPrice').value = t.price;
-        document.getElementById('tfCount').value = t.count;
-        document.getElementById('admTariffFormTitle').textContent = '✏️ Редактирование абонемента';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
+      var uLine = el('div', '', 'Плательщик: ');
+      uLine.appendChild(makeClientLink(p.clientName, p.phone));
+      c.appendChild(uLine);
 
-      var bDel = el('button', 'btn-d btn-sm', '🗑');
-      bDel.type = 'button';
-      bDel.onclick = function() {
-        if (!confirm('Удалить абонемент «' + t.name + '»?')) return;
-        api({ action: 'delete_tariff', tariffId: t.tariffId }, function() {
-          showToast('Абонемент удалён.');
+      if (p.partnerPhone) {
+        var partnerObj = (state.clients || []).find(function(cl) { return String(cl.phone) === String(p.partnerPhone); });
+        var pLine = el('div', '', 'Партнёр (парный): ');
+        pLine.style.marginTop = '4px';
+        pLine.appendChild(makeClientLink(partnerObj ? partnerObj.name : p.partnerPhone, p.partnerPhone));
+        c.appendChild(pLine);
+      }
+
+      var bRow = el('div', 'row');
+      bRow.style.marginTop = '10px';
+      var bOk = el('button', 'btn-s', 'Подтвердить оплату');
+      bOk.type = 'button';
+      bOk.onclick = function() {
+        api({ action: 'confirm_payment', payId: p.payId }, function() {
+          showToast('Оплата подтверждена, абонемент активирован!');
           refreshAppData(false);
         });
       };
-
-      row.appendChild(bEdit);
-      row.appendChild(bDel);
-      c.appendChild(row);
-      tList.appendChild(c);
-    });
-  }
-}
-
-function switchSchoolSub(sub) {
-  state.schoolSub = sub;
-  document.getElementById('schRefsBox').classList.toggle('hidden', sub !== 'refs');
-  document.getElementById('schClientsBox').classList.toggle('hidden', sub !== 'clients');
-  document.getElementById('schReportsBox').classList.toggle('hidden', sub !== 'reports');
-
-  document.getElementById('schSubBtnRefs').className = (sub === 'refs') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-  document.getElementById('schSubBtnClients').className = (sub === 'clients') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-  document.getElementById('schSubBtnReports').className = (sub === 'reports') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-
-  if (sub === 'reports') renderAdminReports();
-}
-
-function setClientSubMode(mode) {
-  state.clientSubMode = mode;
-  document.getElementById('clAllModeBox').classList.toggle('hidden', mode !== 'all');
-  document.getElementById('clDebtModeBox').classList.toggle('hidden', mode !== 'debt');
-
-  document.getElementById('clFilterAllBtn').className = (mode === 'all') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-  document.getElementById('clFilterDebtBtn').className = (mode === 'debt') ? 'btn-p btn-sm' : 'btn-g btn-sm';
-
-  if (mode === 'all') {
-    renderSchoolClientSelect();
-    renderSelectedClientCard();
-  } else {
-    renderDebtClientsList();
-  }
-}
-
-function copyTextSafe(text, okMsg) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text)
-      .then(function() { showToast(okMsg); })
-      .catch(function() { fallbackCopyPrompt(text); });
-  } else {
-    fallbackCopyPrompt(text);
-  }
-}
-
-function fallbackCopyPrompt(text) {
-  try {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = document.execCommand('copy');
-    document.body.removeChild(ta);
-    if (ok) {
-      showToast('Текст напоминания скопирован!');
-      return;
-    }
-  } catch (e) {}
-  window.prompt('Скопируйте текст напоминания вручную:', text);
-}
-function renderDebtClientsList() {
-  var box = document.getElementById('schDebtList');
-  if (!box) return;
-  box.innerHTML = '';
-
-  var msk = getMoscowNowInfo();
-  var p = msk.todayYMD.split('-');
-  var plus3Date = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + 3);
-  var plus3YMD = toYMD(plus3Date);
-
-  var debtors = (state.clients || []).filter(function(c) {
-    if (c.role !== 'client') return false;
-    var noBal = Number(c.balance || 0) <= 0;
-    var expSoon = c.expireDate && c.expireDate <= plus3YMD;
-    return noBal || expSoon;
-  }).sort(function(a, b) {
-    return String(a.name || '').localeCompare(String(b.name || ''));
-  });
-
-  if (!debtors.length) {
-    box.appendChild(el('div', 'hint', 'Учеников с долгами или истекающими абонементами сейчас нет.'));
-    return;
-  }
-
-  debtors.forEach(function(c) {
-    var card = el('div', 'card');
-    card.style.background = '#fff5f5';
-    card.style.borderColor = '#fecaca';
-    card.appendChild(makeClientLink(c.name, c.phone));
-
-    var statusParts = ['+' + c.phone];
-    if (c.expireDate) statusParts.push('Истекает: ' + fmtDate(c.expireDate));
-    if (Number(c.balance || 0) < 0) statusParts.push('Долг: ' + Math.abs(c.balance) + ' зан.');
-    else if (Number(c.balance || 0) === 0) statusParts.push('Остаток: 0 зан.');
-
-    var info = el('div', '', statusParts.join(' • '));
-    info.style.cssText = 'font-size:13.5px;color:#b91c1c;margin:5px 0 8px;';
-    card.appendChild(info);
-
-    var btnRemind = el('button', 'btn-w btn-sm', '📲 Напомнить');
-    btnRemind.type = 'button';
-    btnRemind.onclick = function() {
-      var firstName = String(c.name || '').trim().split(/\s+/)[1] || String(c.name || '').trim();
-      var reason = (Number(c.balance || 0) < 0)
-        ? ('у вас образовалась задолженность (' + Math.abs(c.balance) + ' зан.)')
-        : (c.expireDate ? ('срок действия вашего абонемента заканчивается ' + fmtDate(c.expireDate)) : 'на вашем абонементе закончились занятия');
-      var msg = 'Здравствуйте, ' + firstName + '! Напоминаем из Студии Танцев, что ' + reason + '. Будем рады видеть вас на занятиях!';
-      copyTextSafe(msg, 'Текст напоминания скопирован! Откройте мессенджер и вставьте.');
-    };
-    card.appendChild(btnRemind);
-    box.appendChild(card);
-  });
-}
-
-function onSchoolClientSearch() {
-  renderSchoolClientSelect();
-  renderSelectedClientCard();
-}
-
-function renderSchoolClientSelect() {
-  var sel = document.getElementById('schClientSelect');
-  var inp = document.getElementById('schClientSearch');
-  if (!sel) return;
-  var q = inp ? normStr(inp.value) : '';
-  var cur = sel.value;
-  sel.innerHTML = '';
-
-  var clients = (state.clients || []).filter(function(c) {
-    if (c.role !== 'client') return false;
-    if (!q) return true;
-    return normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
-  }).sort(function(a, b) {
-    return String(a.name || '').localeCompare(String(b.name || ''));
-  });
-
-  clients.forEach(function(c) {
-    var opt = el('option', '', c.name + ' (+' + c.phone + ')');
-    opt.value = c.phone;
-    sel.appendChild(opt);
-  });
-  if (cur && clients.some(function(c) { return String(c.phone) === String(cur); })) {
-    sel.value = cur;
-  }
-}
-
-function renderSelectedClientCard() {
-  var sel = document.getElementById('schClientSelect');
-  var box = document.getElementById('schSelectedClientDetail');
-  if (!sel || !box) return;
-  box.innerHTML = '';
-
-  var ph = sel.value;
-  var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(ph); });
-  if (!cl) {
-    box.appendChild(el('div', 'hint', 'Выберите ученика из списка выше.'));
-    return;
-  }
-
-  var card = el('div', 'card');
-  card.style.background = '#f8fafc';
-  card.appendChild(makeClientLink(cl.name, cl.phone));
-
-  var balTxt = cl.balance >= 999 ? 'Безлимит' : (cl.balance + ' зан.');
-  var info = el('div', '', 'Телефон: +' + cl.phone + ' • Баланс: ' + balTxt);
-  info.style.cssText = 'font-size:13.5px;margin-top:4px;';
-  card.appendChild(info);
-
-  if (cl.tariffName || cl.expireDate) {
-    var subInfo = el('div', '', 'Тариф: ' + (cl.tariffName || '—') + (cl.expireDate ? (' • Действует до: ' + fmtDate(cl.expireDate)) : ''));
-    subInfo.style.cssText = 'font-size:13px;color:var(--m);margin-top:3px;';
-    card.appendChild(subInfo);
-  }
-
-  if (cl.partnerPhone) {
-    var partnerObj = (state.clients || []).find(function(c) { return String(c.phone) === String(cl.partnerPhone); });
-    var pLabel = partnerObj ? (partnerObj.name + ' (+' + cl.partnerPhone + ')') : ('+' + cl.partnerPhone);
-    var pBadge = el('div', 'badge badge-ok', '💃🕺 Пара: ' + pLabel);
-    pBadge.style.marginTop = '5px';
-    card.appendChild(pBadge);
-  }
-
-  var learnedCl = getLearnedMovesForPhone(cl.phone);
-  if (learnedCl.length) {
-    var lmWrap = el('div');
-    lmWrap.style.marginTop = '8px';
-    lmWrap.appendChild(el('div', 'hint', 'Пройденные связки (' + learnedCl.length + '):'));
-    learnedCl.forEach(function(item) {
-      var bMv = el('button', 'badge badge-ok', item.move.title + ' • ' + fmtDate(item.lastDate));
-      bMv.type = 'button';
-      bMv.style.cursor = 'pointer';
-      bMv.onclick = function() { openMoveModal(item.move.moveId); };
-      lmWrap.appendChild(bMv);
-    });
-    card.appendChild(lmWrap);
-  }
-
-  var lblT = el('label', '', 'Начислить абонемент вручную (без учёта в кассовой выручке)');
-  var selT = el('select');
-  (state.tariffs || []).forEach(function(t) {
-    var opt = el('option', '', t.name + ' (' + t.price + ' ₽)');
-    opt.value = t.tariffId;
-    selT.appendChild(opt);
-  });
-  card.appendChild(lblT);
-  card.appendChild(selT);
-
-  var selAssignPartner = el('select');
-  selAssignPartner.style.marginTop = '6px';
-  var pDef = el('option', '', 'Партнёр (только для парного тарифа)');
-  pDef.value = '';
-  selAssignPartner.appendChild(pDef);
-  (state.clients || [])
-    .filter(function(c) { return c.role === 'client' && String(c.phone) !== String(cl.phone); })
-    .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
-    .forEach(function(c) {
-      var o = el('option', '', c.name + ' (+' + c.phone + ')');
-      o.value = c.phone;
-      selAssignPartner.appendChild(o);
-    });
-  card.appendChild(selAssignPartner);
-
-  var btnAssign = el('button', 'btn-p btn-sm', 'Начислить абонемент');
-  btnAssign.type = 'button';
-  btnAssign.style.marginTop = '8px';
-  btnAssign.onclick = function() {
-    if (!selT.value) return;
-    var payload = { action: 'admin_assign_tariff', phone: cl.phone, tariffId: selT.value };
-    if (selAssignPartner.value) payload.partnerPhone = selAssignPartner.value;
-    api(payload, function() {
-      showToast('Абонемент начислен!');
-      refreshAppData(false);
-    });
-  };
-  card.appendChild(btnAssign);
-  var lblExt = el('label', '', 'Продлить действующий абонемент (дней)');
-  var rowExt = el('div', 'row');
-  var inpDays = el('input');
-  inpDays.type = 'number';
-  inpDays.value = '7';
-  inpDays.min = '1';
-  inpDays.max = '365';
-  var btnExt = el('button', 'btn-g btn-sm', 'Продлить');
-  btnExt.type = 'button';
-  btnExt.onclick = function() {
-    var dCnt = Number(inpDays.value || 0);
-    if (dCnt <= 0) return;
-    api({ action: 'extend_sub', phone: cl.phone, days: dCnt }, function() {
-      showToast('Срок продлён на ' + dCnt + ' дн.');
-      refreshAppData(false);
-    });
-  };
-  rowExt.appendChild(inpDays);
-  rowExt.appendChild(btnExt);
-  card.appendChild(lblExt);
-  card.appendChild(rowExt);
-
-  var divider = document.createElement('hr');
-  divider.style.cssText = 'border:none;border-top:1px dashed var(--b);margin:14px 0;';
-  card.appendChild(divider);
-
-  var editWrap = el('div', 'hidden');
-  editWrap.style.marginTop = '10px';
-
-  var btnToggleEdit = el('button', 'btn-g btn-sm', '✏️ Редактировать данные карточки ученика');
-  btnToggleEdit.type = 'button';
-  btnToggleEdit.style.width = '100%';
-  btnToggleEdit.setAttribute('aria-expanded', 'false');
-  btnToggleEdit.onclick = function() {
-    var willOpen = editWrap.classList.contains('hidden');
-    editWrap.classList.toggle('hidden', !willOpen);
-    btnToggleEdit.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    btnToggleEdit.textContent = willOpen
-      ? '▲ Скрыть редактирование данных'
-      : '✏️ Редактировать данные карточки ученика';
-    if (willOpen) editWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-  card.appendChild(btnToggleEdit);
-
-  editWrap.appendChild(el('label', '', 'Фамилия и Имя'));
-  var inpEditName = el('input');
-  inpEditName.type = 'text';
-  inpEditName.value = cl.name || '';
-  editWrap.appendChild(inpEditName);
-
-  editWrap.appendChild(el('label', '', 'Телефон (11 цифр, начиная с 7)'));
-  var inpEditPhone = el('input');
-  inpEditPhone.type = 'tel';
-  inpEditPhone.inputMode = 'numeric';
-  inpEditPhone.value = cl.phone || '';
-  editWrap.appendChild(inpEditPhone);
-
-  editWrap.appendChild(el('label', '', 'Новый 4-значный PIN-код (оставьте пустым, чтобы не менять)'));
-  var inpEditPin = el('input');
-  inpEditPin.type = 'text';
-  inpEditPin.maxLength = 4;
-  inpEditPin.inputMode = 'numeric';
-  inpEditPin.placeholder = 'Например: 1234';
-  editWrap.appendChild(inpEditPin);
-
-  editWrap.appendChild(el('label', '', 'Пол'));
-  var selEditGender = el('select');
-  var optF = el('option', '', '💃 Девочка (Ж)');
-  optF.value = 'F';
-  var optM = el('option', '', '🕺 Мальчик (М)');
-  optM.value = 'M';
-  selEditGender.appendChild(optF);
-  selEditGender.appendChild(optM);
-  selEditGender.value = (cl.gender === 'M') ? 'M' : 'F';
-  editWrap.appendChild(selEditGender);
-
-  editWrap.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
-  var inpEditVk = el('input');
-  inpEditVk.type = 'url';
-  inpEditVk.value = cl.vk || '';
-  inpEditVk.placeholder = 'https://vk.com...';
-  editWrap.appendChild(inpEditVk);
-
-  editWrap.appendChild(el('label', '', 'Роль в системе'));
-  var selEditRole = el('select');
-  [
-    { v: 'client', t: 'Ученик (client)' },
-    { v: 'teacher', t: 'Преподаватель (teacher)' },
-    { v: 'admin', t: 'Администратор (admin)' }
-  ].forEach(function(rItem) {
-    var o = el('option', '', rItem.t);
-    o.value = rItem.v;
-    selEditRole.appendChild(o);
-  });
-  selEditRole.value = cl.role || 'client';
-  editWrap.appendChild(selEditRole);
-
-  editWrap.appendChild(el('label', '', 'Корректировка баланса занятий (число)'));
-  var inpEditBal = el('input');
-  inpEditBal.type = 'number';
-  inpEditBal.value = String(cl.balance || 0);
-  editWrap.appendChild(inpEditBal);
-
-  var btnSaveProfile = el('button', 'btn-p btn-sm', '💾 Сохранить изменения профиля');
-  btnSaveProfile.type = 'button';
-  btnSaveProfile.style.marginTop = '10px';
-  btnSaveProfile.onclick = function() {
-    var nextName = String(inpEditName.value || '').trim();
-    var nextPhone = normalizePhoneClient(inpEditPhone.value);
-    var nextPin = String(inpEditPin.value || '').trim();
-    if (!nextName) { showToast('Введите Фамилию и Имя ученика', true); return; }
-    if (!/^7\d{10}$/.test(nextPhone)) { showToast('Телефон должен состоять из 11 цифр, начиная с 7', true); return; }
-    if (nextPin && !/^\d{4}$/.test(nextPin)) { showToast('Новый PIN-код должен состоять ровно из 4 цифр', true); return; }
-    api({
-      action: 'update_profile', oldPhone: cl.phone, phone: nextPhone, name: nextName,
-      pin: nextPin, vk: String(inpEditVk.value || '').trim(), gender: selEditGender.value,
-      role: selEditRole.value, balance: inpEditBal.value
-    }, function() {
-      showToast('Данные ученика обновлены!');
-      refreshAppData(false);
-    });
-  };
-  editWrap.appendChild(btnSaveProfile);
-
-  card.appendChild(editWrap);
-  box.appendChild(card);
-}
-
-function saveStudioGearSettings() {
-  var wEl = document.getElementById('admRemindWater');
-  var sEl = document.getElementById('admRemindShoes');
-  var remindWater = wEl ? !!wEl.checked : true;
-  var remindShoes = sEl ? !!sEl.checked : true;
-
-  api({
-    action: 'save_studio_settings',
-    remindWater: remindWater ? '1' : '0',
-    remindShoes: remindShoes ? '1' : '0'
-  }, function(res) {
-    if (res && res.studioSettings) {
-      state.studioSettings = {
-        remindWater: res.studioSettings.remindWater !== false,
-        remindShoes: res.studioSettings.remindShoes !== false
+      var bNo = el('button', 'btn-d', 'Отклонить');
+      bNo.type = 'button';
+      bNo.onclick = function() {
+        api({ action: 'reject_payment', payId: p.payId }, function() {
+          showToast('Оплата отклонена.');
+          refreshAppData(false);
+        });
       };
-    } else {
-      state.studioSettings = { remindWater: remindWater, remindShoes: remindShoes };
-    }
-    saveSnapshot();
-    showToast('Памятка «Вода / Сменка» обновлена для всех!');
+      bRow.appendChild(bOk);
+      bRow.appendChild(bNo);
+      c.appendChild(bRow);
+      pEl.appendChild(c);
+    });
+  }
+
+  var tfEl = document.getElementById('admTariffsList');
+  tfEl.innerHTML = '';
+  (state.tariffs || []).forEach(function(t) {
+    var c = el('div', 'card');
+    c.appendChild(el('h4', '', t.name + ' — ' + t.price + ' ₽'));
+    var sub = el('div', '', t.count >= 999 ? 'Безлимит на 1 месяц' : (t.count + ' зан. на 1 месяц'));
+    sub.style.cssText = 'font-size:13px;color:var(--m);';
+    c.appendChild(sub);
+
+    var bRow = el('div', 'row');
+    bRow.style.marginTop = '8px';
+    var bEd = el('button', 'btn-g btn-sm', 'Изменить');
+    bEd.type = 'button';
+    bEd.onclick = function() {
+      document.getElementById('editTariffId').value = t.tariffId;
+      document.getElementById('tfName').value = t.name;
+      document.getElementById('tfPrice').value = t.price;
+      document.getElementById('tfCount').value = t.count;
+      document.getElementById('admTariffFormTitle').textContent = 'Редактирование абонемента';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    var bDel = el('button', 'btn-d btn-sm', 'Удалить');
+    bDel.type = 'button';
+    bDel.onclick = function() {
+      if (!confirm('Удалить абонемент «' + t.name + '»?')) return;
+      api({ action: 'delete_tariff', tariffId: t.tariffId }, function() {
+        showToast('Абонемент удален.');
+        refreshAppData(false);
+      });
+    };
+    bRow.appendChild(bEd);
+    bRow.appendChild(bDel);
+    c.appendChild(bRow);
+    tfEl.appendChild(c);
   });
 }
 
 function submitAddTeacher() {
-  var inp = document.getElementById('newTeacherName');
-  var name = String(inp.value || '').trim();
+  var name = String(document.getElementById('newTeacherName').value || '').trim();
   if (!name) return;
   api({ action: 'add_teacher', name: name }, function() {
-    inp.value = '';
+    document.getElementById('newTeacherName').value = '';
     showToast('Преподаватель добавлен!');
     refreshAppData(false);
   });
 }
 
 function submitAddDirection() {
-  var inp = document.getElementById('newDirName');
-  var name = String(inp.value || '').trim();
+  var name = String(document.getElementById('newDirName').value || '').trim();
   if (!name) return;
   api({ action: 'add_direction', name: name }, function() {
-    inp.value = '';
+    document.getElementById('newDirName').value = '';
     showToast('Направление добавлено!');
     refreshAppData(false);
   });
@@ -5068,613 +4778,544 @@ function submitAddDirection() {
 
 function submitSendNews() {
   var target = document.getElementById('newsTarget').value;
-  var txt = String(document.getElementById('newsText').value || '').trim();
-  if (!txt) { showToast('Введите текст объявления', true); return; }
-  api({ action: 'send_news', target: target, text: txt }, function() {
+  var text = String(document.getElementById('newsText').value || '').trim();
+  if (!text) {
+    showToast('Введите текст объявления', true);
+    return;
+  }
+  api({ action: 'send_news', target: target, text: text }, function() {
     document.getElementById('newsText').value = '';
-    showToast('Уведомления отправлены!');
+    showToast('Уведомления успешно отправлены!');
     refreshAppData(false);
   });
 }
-function renderAdminRefs() {
-  var cfg = state.studioSettings || { remindWater: true, remindShoes: true };
-  var wEl = document.getElementById('admRemindWater');
-  var sEl = document.getElementById('admRemindShoes');
-  if (wEl) wEl.checked = cfg.remindWater !== false;
-  if (sEl) sEl.checked = cfg.remindShoes !== false;
+
+function saveStudioGearSettings() {
+  var w = document.getElementById('admRemindWater').checked ? '1' : '0';
+  var s = document.getElementById('admRemindShoes').checked ? '1' : '0';
+  api({ action: 'save_studio_settings', remindWater: w, remindShoes: s }, function(res) {
+    if (res && res.studioSettings) state.studioSettings = res.studioSettings;
+    showToast('Настройки памятки обновлены!');
+  });
+}
+
+function renderAdminSchoolAndReports() {
+  var wChk = document.getElementById('admRemindWater');
+  var sChk = document.getElementById('admRemindShoes');
+  if (wChk) wChk.checked = state.studioSettings.remindWater !== false;
+  if (sChk) sChk.checked = state.studioSettings.remindShoes !== false;
 
   renderMovesManager('adminMovesManager');
 
-  var taBox = document.getElementById('admTeacherAccountsList');
-  if (taBox) {
-    taBox.innerHTML = '';
-    var teacherAccounts = (state.clients || []).filter(function(c) {
-      return c.role === 'teacher';
-    }).sort(function(a, b) {
+  var tAccEl = document.getElementById('admTeacherAccountsList');
+  if (tAccEl) {
+    tAccEl.innerHTML = '';
+    var tAccs = getClientTeacherAccounts().sort(function(a, b) {
       return String(a.name || '').localeCompare(String(b.name || ''));
     });
-
-    if (!teacherAccounts.length) {
-      taBox.appendChild(el('div', 'hint', 'Учётных записей с ролью преподавателя пока нет.'));
+    if (!tAccs.length) {
+      tAccEl.appendChild(el('div', 'hint', 'Учётных записей с ролью «Преподаватель» пока нет.'));
     } else {
-      teacherAccounts.forEach(function(tc) {
+      tAccs.forEach(function(tc) {
         var row = el('div', 'row');
-        row.style.cssText = 'padding:7px 0;border-bottom:1px solid var(--b);justify-content:space-between;';
-        var left = el('div');
-        left.style.flex = '1';
+        row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--b);justify-content:space-between;';
+        var left = el('span');
         left.appendChild(makeClientLink(tc.name, tc.phone));
-        left.appendChild(el('div', 'hint', '+' + tc.phone));
+        left.appendChild(document.createTextNode(' (+' + tc.phone + ')'));
         row.appendChild(left);
 
-        var bToClient = el('button', 'btn-g btn-sm', 'Сделать учеником');
+        var bToClient = el('button', 'btn-g btn-sm', 'Перевести в ученики');
         bToClient.type = 'button';
         bToClient.onclick = function() {
-          if (!confirm('Перевести «' + tc.name + '» в роль ученика?')) return;
-          api({
-            action: 'update_profile',
-            oldPhone: tc.phone,
-            phone: tc.phone,
-            name: tc.name,
-            role: 'client'
-          }, function() {
-            showToast('Роль изменена на ученика.');
+          if (!confirm('Перевести «' + tc.name + '» обратно в ученики?')) return;
+          api({ action: 'update_profile', oldPhone: tc.phone, phone: tc.phone, name: tc.name, role: 'client' }, function() {
+            showToast('Роль изменена на «Ученик»');
             refreshAppData(false);
           });
         };
         row.appendChild(bToClient);
-        taBox.appendChild(row);
+        tAccEl.appendChild(row);
       });
     }
   }
+  var tchEl = document.getElementById('admTeachersList');
+  tchEl.innerHTML = '';
+  (state.teachers || []).forEach(function(t) {
+    var row = el('div', 'row');
+    row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--b);';
+    row.appendChild(el('span', '', t.name));
+    var bDel = el('button', 'btn-d btn-sm', 'Удалить');
+    bDel.type = 'button';
+    bDel.onclick = function() {
+      api({ action: 'delete_teacher', id: t.id }, function() { refreshAppData(false); });
+    };
+    row.appendChild(bDel);
+    tchEl.appendChild(row);
+  });
 
-  var tBox = document.getElementById('admTeachersList');
-  if (tBox) {
-    tBox.innerHTML = '';
-    (state.teachers || []).forEach(function(t) {
-      var row = el('div', 'row');
-      row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--b);';
-      var sp = el('span', '', t.name);
-      sp.style.flex = '1';
-      var bDel = el('button', 'btn-d btn-sm', '✕');
-      bDel.type = 'button';
-      bDel.onclick = function() {
-        api({ action: 'delete_teacher', id: t.id }, function() {
-          showToast('Педагог удалён.');
-          refreshAppData(false);
-        });
-      };
-      row.appendChild(sp);
-      row.appendChild(bDel);
-      tBox.appendChild(row);
-    });
-  }
-
-  var dBox = document.getElementById('admDirsList');
-  if (dBox) {
-    dBox.innerHTML = '';
-    (state.directions || []).forEach(function(d) {
-      var row = el('div', 'row');
-      row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--b);';
-      var sp = el('span', '', d.name);
-      sp.style.flex = '1';
-      var bDel = el('button', 'btn-d btn-sm', '✕');
-      bDel.type = 'button';
-      bDel.onclick = function() {
-        api({ action: 'delete_direction', id: d.id }, function() {
-          showToast('Направление удалено.');
-          refreshAppData(false);
-        });
-      };
-      row.appendChild(sp);
-      row.appendChild(bDel);
-      dBox.appendChild(row);
-    });
-  }
+  var dirEl = document.getElementById('admDirsList');
+  dirEl.innerHTML = '';
+  (state.directions || []).forEach(function(d) {
+    var row = el('div', 'row');
+    row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--b);';
+    row.appendChild(el('span', '', d.name));
+    var bDel = el('button', 'btn-d btn-sm', 'Удалить');
+    bDel.type = 'button';
+    bDel.onclick = function() {
+      api({ action: 'delete_direction', id: d.id }, function() { refreshAppData(false); });
+    };
+    row.appendChild(bDel);
+    dirEl.appendChild(row);
+  });
 
   renderUnifiedNotifsList('adminNotifsList', null);
+  onSchoolClientSearch();
+  renderAdminDebtClientsList();
+
+  var mSel = document.getElementById('repMonthSelect');
+  var prevM = mSel.value;
+  var monthsMap = {};
+  var curYm = toYMD(new Date()).slice(0, 7);
+  monthsMap[curYm] = true;
+  (state.visits || []).forEach(function(v) { if (v.date && v.date.length >= 7) monthsMap[v.date.slice(0, 7)] = true; });
+  (state.payments || []).forEach(function(p) { if (p.date && p.date.length >= 7) monthsMap[p.date.slice(0, 7)] = true; });
+
+  mSel.innerHTML = '';
+  Object.keys(monthsMap).sort().reverse().forEach(function(ym) {
+    var opt = el('option', '', ym);
+    opt.value = ym;
+    mSel.appendChild(opt);
+  });
+  if (prevM && monthsMap[prevM]) mSel.value = prevM;
+
+  renderAdminReports();
+}
+
+function renderAdminDebtClientsList() {
+  var box = document.getElementById('schDebtList');
+  if (!box) return;
+  box.innerHTML = '';
+
+  var todayStr = toYMD(new Date());
+  var in3Days = new Date();
+  in3Days.setDate(in3Days.getDate() + 3);
+  var in3Str = toYMD(in3Days);
+
+  var problemClients = getClientStudentsOnly().filter(function(c) {
+    var bal = Number(c.balance || 0);
+    if (bal < 0) return true;
+    if (bal > 0 && bal < 999 && c.expireDate && c.expireDate <= in3Str) return true;
+    return false;
+  });
+
+  if (!problemClients.length) {
+    box.appendChild(el('div', 'hint', 'Учеников с долгами или сгорающими абонементами нет.'));
+    return;
+  }
+
+  problemClients.forEach(function(cl) {
+    var row = el('div', 'row');
+    row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--b);justify-content:space-between;';
+    var left = el('div');
+    left.style.flex = '1';
+    left.appendChild(makeClientLink(cl.name, cl.phone));
+    var bal = Number(cl.balance || 0);
+    var desc = bal < 0
+      ? (' • Долг: ' + Math.abs(bal) + ' зан. (с ' + fmtDate(cl.creditDate) + ')')
+      : (' • Остаток ' + bal + ' зан. до ' + fmtDate(cl.expireDate));
+    var sub = el('div', '', desc);
+    sub.style.cssText = 'font-size:12.5px;color:' + (bal < 0 ? '#b91c1c' : '#b45309') + ';';
+    left.appendChild(sub);
+    row.appendChild(left);
+
+    var bOpen = el('button', 'btn-g btn-sm', 'Открыть');
+    bOpen.type = 'button';
+    bOpen.onclick = function() {
+      setClientSubMode('all');
+      var sel = document.getElementById('schClientSelect');
+      if (sel) sel.value = cl.phone;
+      renderSelectedClientCard();
+    };
+    row.appendChild(bOpen);
+    box.appendChild(row);
+  });
+}
+
+function onSchoolClientSearch() {
+  var q = normStr(document.getElementById('schClientSearch').value);
+  var sel = document.getElementById('schClientSelect');
+  var prevVal = sel.value;
+  sel.innerHTML = '';
+
+  var list = getClientStudentsOnly().filter(function(c) {
+    if (!q) return true;
+    return normStr(c.name).indexOf(q) !== -1 || String(c.phone || '').indexOf(q) !== -1;
+  }).sort(function(a, b) {
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+
+  list.forEach(function(c) {
+    var bal = Number(c.balance || 0);
+    var balLbl = bal >= 999 ? '∞' : (bal + ' зан.');
+    var opt = el('option', '', c.name + ' (+' + c.phone + ') — ' + balLbl);
+    opt.value = c.phone;
+    sel.appendChild(opt);
+  });
+
+  if (prevVal && list.some(function(c) { return c.phone === prevVal; })) {
+    sel.value = prevVal;
+  }
+  renderSelectedClientCard();
+}
+
+function renderSelectedClientCard() {
+  var box = document.getElementById('schSelectedClientDetail');
+  var sel = document.getElementById('schClientSelect');
+  box.innerHTML = '';
+  if (!sel || !sel.value) return;
+
+  var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(sel.value); });
+  if (!cl) return;
+
+  var topRow = el('div', 'row');
+  topRow.style.justifyContent = 'flex-start';
+  var clAv = makeAvatarNode(cl.name, cl.photo, false);
+  if (cl.photo && (cl.photo.indexOf('data:image/') === 0 || /^https?:\/\//i.test(cl.photo))) {
+    clAv.style.cursor = 'zoom-in';
+    clAv.title = 'Открыть фото на весь экран';
+    clAv.onclick = function(ev) {
+      ev.stopPropagation();
+      openPhotoLightbox(cl.photo, cl.name);
+    };
+  }
+  topRow.appendChild(clAv);
+  topRow.appendChild(makeClientLink(cl.name, cl.phone));
+  box.appendChild(topRow);
+
+  var info = el('div', '', 'Тариф: ' + (cl.tariffName || '—') + ' • Срок: ' + (cl.expireDate ? (fmtDate(cl.startDate) + ' — ' + fmtDate(cl.expireDate)) : 'не активирован'));
+  info.style.cssText = 'font-size:13px;color:var(--m);margin:8px 0;';
+  box.appendChild(info);
+
+  if (cl.partnerPhone) {
+    var partnerObj = (state.clients || []).find(function(c) { return String(c.phone) === String(cl.partnerPhone); });
+    var pBadge = el('div', 'badge badge-ok', '💃🕺 Парный абонемент с: ' + (partnerObj ? partnerObj.name : ('+' + cl.partnerPhone)));
+    pBadge.style.marginBottom = '8px';
+    box.appendChild(pBadge);
+  }
+  var inpName = el('input');
+  inpName.value = cl.name || '';
+  box.appendChild(el('label', '', 'ФИО'));
+  box.appendChild(inpName);
+
+  var inpPhone = el('input');
+  inpPhone.value = cl.phone || '';
+  box.appendChild(el('label', '', 'Телефон'));
+  box.appendChild(inpPhone);
+
+  var inpPin = el('input');
+  inpPin.placeholder = 'Новый PIN (если нужно сменить)';
+  inpPin.maxLength = 4;
+  box.appendChild(el('label', '', 'PIN-код'));
+  box.appendChild(inpPin);
+
+  var selRole = el('select');
+  [['client', 'Ученик'], ['teacher', 'Преподаватель'], ['admin', 'Администратор']].forEach(function(pair) {
+    var o = el('option', '', pair[1]);
+    o.value = pair[0];
+    selRole.appendChild(o);
+  });
+  selRole.value = cl.role || 'client';
+  box.appendChild(el('label', '', 'Роль в системе'));
+  box.appendChild(selRole);
+
+  var inpBal = el('input');
+  inpBal.type = 'number';
+  inpBal.value = cl.balance || 0;
+  box.appendChild(el('label', '', 'Остаток занятий (999 = безлимит)'));
+  box.appendChild(inpBal);
+
+  var bSave = el('button', 'btn-p', 'Сохранить карточку ученика');
+  bSave.type = 'button';
+  bSave.style.marginTop = '10px';
+  bSave.onclick = function() {
+    api({
+      action: 'update_profile', oldPhone: cl.phone, phone: inpPhone.value.trim(),
+      name: inpName.value.trim(), pin: inpPin.value.trim(), role: selRole.value,
+      balance: inpBal.value
+    }, function() {
+      showToast('Карточка ученика обновлена!');
+      refreshAppData(false);
+    });
+  };
+  box.appendChild(bSave);
+
+  var hAssign = el('h4', '', 'Выдать / обновить абонемент');
+  hAssign.style.marginTop = '14px';
+  box.appendChild(hAssign);
+
+  var selTf = el('select');
+  (state.tariffs || []).forEach(function(t) {
+    var o = el('option', '', t.name + ' (' + t.price + ' ₽)');
+    o.value = t.tariffId;
+    selTf.appendChild(o);
+  });
+  box.appendChild(selTf);
+
+  var selPartnerAdm = el('select');
+  selPartnerAdm.style.marginTop = '6px';
+  selPartnerAdm.classList.add('hidden');
+  var defP = el('option', '', '— Выберите партнёра для парного —');
+  defP.value = '';
+  selPartnerAdm.appendChild(defP);
+  getClientStudentsOnly()
+    .filter(function(x) { return String(x.phone) !== String(cl.phone); })
+    .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
+    .forEach(function(x) {
+      var o = el('option', '', x.name + ' (+' + x.phone + ')');
+      o.value = x.phone;
+      selPartnerAdm.appendChild(o);
+    });
+  box.appendChild(selPartnerAdm);
+
+  function toggleAdmPartnerSelect() {
+    var tfObj = (state.tariffs || []).find(function(t) { return String(t.tariffId) === String(selTf.value); });
+    var isPair = tfObj && normStr(tfObj.name).indexOf('парн') !== -1;
+    selPartnerAdm.classList.toggle('hidden', !isPair);
+  }
+  selTf.onchange = toggleAdmPartnerSelect;
+  toggleAdmPartnerSelect();
+
+  var bAssign = el('button', 'btn-s', 'Начислить абонемент');
+  bAssign.type = 'button';
+  bAssign.style.marginTop = '8px';
+  bAssign.onclick = function() {
+    var tfObj = (state.tariffs || []).find(function(t) { return String(t.tariffId) === String(selTf.value); });
+    var isPair = tfObj && normStr(tfObj.name).indexOf('парн') !== -1;
+    if (isPair && !selPartnerAdm.value) {
+      showToast('Выберите партнёра для парного абонемента', true);
+      return;
+    }
+    var payload = { action: 'admin_assign_tariff', phone: cl.phone, tariffId: selTf.value };
+    if (isPair) payload.partnerPhone = selPartnerAdm.value;
+    api(payload, function() {
+      showToast('Абонемент начислен!');
+      refreshAppData(false);
+    });
+  };
+  box.appendChild(bAssign);
+
+  var hExt = el('h4', '', 'Продлить срок абонемента (болезнь / отпуск)');
+  hExt.style.marginTop = '14px';
+  box.appendChild(hExt);
+  var extRow = el('div', 'row');
+  var inpDays = el('input');
+  inpDays.type = 'number';
+  inpDays.value = '7';
+  var bExt = el('button', 'btn-g btn-sm', 'Продлить (дней)');
+  bExt.type = 'button';
+  bExt.onclick = function() {
+    api({ action: 'extend_sub', phone: cl.phone, days: inpDays.value }, function() {
+      showToast('Срок действия продлен!');
+      refreshAppData(false);
+    });
+  };
+  extRow.appendChild(inpDays);
+  extRow.appendChild(bExt);
+  box.appendChild(extRow);
 }
 
 function renderAdminReports() {
-  var sel = document.getElementById('repMonthSelect');
   var box = document.getElementById('admReportsContent');
-  if (!sel || !box) return;
-
-  var monthsMap = {};
-  var curYm = getMoscowNowInfo().todayYMD.slice(0, 7);
-  monthsMap[curYm] = true;
-
-  var pNow = curYm.split('-');
-  for (var back = 1; back < 24; back++) {
-    var dBack = new Date(Number(pNow[0]), Number(pNow[1]) - 1 - back, 1);
-    monthsMap[toYMD(dBack).slice(0, 7)] = true;
-  }
-
-  (state.payments || []).forEach(function(p) {
-    var ym = normalizeYMD(p.date).slice(0, 7);
-    if (/^\d{4}-\d{2}$/.test(ym)) monthsMap[ym] = true;
-  });
-  (state.visits || []).forEach(function(v) {
-    var ym = normalizeYMD(v.date).slice(0, 7);
-    if (/^\d{4}-\d{2}$/.test(ym)) monthsMap[ym] = true;
-  });
-
-  var months = Object.keys(monthsMap).sort().reverse();
-  var prevSel = sel.value;
-  sel.innerHTML = '';
-  months.forEach(function(ym) {
-    var p = ym.split('-');
-    var lbl = (ym === curYm ? '📅 Текущий месяц: ' : '📁 Архив: ') + p[1] + '.' + p[0];
-    var opt = el('option', '', lbl);
-    opt.value = ym;
-    sel.appendChild(opt);
-  });
-  if (prevSel && months.indexOf(prevSel) !== -1) sel.value = prevSel;
-
-  var targetYm = sel.value || curYm;
-  var tp = targetYm.split('-');
-  var ruMonth = tp[1] + '.' + tp[0];
-
-  var revenue = 0;
-  var manualGrantsCount = 0;
-  (state.payments || []).forEach(function(p) {
-    if (normalizeYMD(p.date).slice(0, 7) !== targetYm) return;
-    if (p.status === 'confirmed') revenue += Number(p.price || 0);
-    else if (p.status === 'manual_grant') manualGrantsCount++;
-  });
-
-  var confirmedVisits = (state.visits || []).filter(function(v) {
-    return (v.status === 'visited' || v.status === 'confirmed') && normalizeYMD(v.date).slice(0, 7) === targetYm;
-  });
-
-  var byClientKey = {};
-  var byLoc = {};
-  var byDir = {};
-
-  confirmedVisits.forEach(function(v) {
-    var key = String(v.phone || v.clientName || 'unknown');
-    var clObj = (state.clients || []).find(function(c) { return String(c.phone) === String(v.phone); });
-    var dispName = (clObj && clObj.name) ? clObj.name : (v.clientName || v.phone);
-    if (!byClientKey[key]) byClientKey[key] = { name: dispName, count: 0 };
-    byClientKey[key].count++;
-
-    var loc = v.location || 'Не указана';
-    byLoc[loc] = (byLoc[loc] || 0) + 1;
-    var dir = v.title || 'Без названия';
-    byDir[dir] = (byDir[dir] || 0) + 1;
-  });
-
-  var topUser = '—';
-  var topCnt = 0;
-  Object.keys(byClientKey).forEach(function(k) {
-    if (byClientKey[k].count > topCnt) {
-      topCnt = byClientKey[k].count;
-      topUser = byClientKey[k].name + ' (' + topCnt + ' зан.)';
-    }
-  });
-
+  var ym = document.getElementById('repMonthSelect').value;
   box.innerHTML = '';
-  var c1 = el('div', 'card');
-  c1.appendChild(el('h3', '', 'Финансы и посещаемость (' + ruMonth + ')'));
-  var revRow = el('div', '', 'Подтверждённая кассовая выручка: ');
-  revRow.style.cssText = 'font-size:15px;margin-bottom:6px;';
-  var revVal = el('strong', '', revenue + ' ₽');
-  revVal.style.cssText = 'color:var(--s);font-size:18px;';
-  revRow.appendChild(revVal);
-  c1.appendChild(revRow);
-  if (manualGrantsCount > 0) {
-    var mgRow = el('div', 'hint', 'Ручных начислений админом (не входят в выручку): ' + manualGrantsCount);
-    mgRow.style.marginBottom = '6px';
-    c1.appendChild(mgRow);
-  }
-  var visRow = el('div', '', 'Подтверждено визитов: ' + confirmedVisits.length);
-  visRow.style.cssText = 'font-size:14.5px;margin-bottom:6px;';
-  c1.appendChild(visRow);
-  var topRow = el('div', '', 'Самый активный ученик: ' + topUser);
-  topRow.style.cssText = 'font-size:14px;margin-bottom:10px;';
-  c1.appendChild(topRow);
-  Object.keys(byLoc).forEach(function(loc) {
-    var lLine = el('div', '', loc + ': ' + byLoc[loc] + ' виз.');
-    lLine.style.cssText = 'font-size:13.5px;color:var(--m);';
-    c1.appendChild(lLine);
-  });
-  box.appendChild(c1);
+  if (!ym) return;
 
-  var c2 = el('div', 'card');
-  c2.appendChild(el('h3', '', 'Популярность направлений'));
-  var dirKeys = Object.keys(byDir).sort(function(a, b) { return byDir[b] - byDir[a]; });
-  if (!dirKeys.length) {
-    c2.appendChild(el('div', 'hint', 'За выбранный месяц подтверждённых визитов нет.'));
-  } else {
-    var totalV = confirmedVisits.length || 1;
-    dirKeys.forEach(function(dName) {
-      var cnt = byDir[dName];
-      var pct = Math.round((cnt / totalV) * 100);
-      var line = el('div', '', dName + ': ' + cnt + ' виз. (' + pct + '%)');
-      line.style.cssText = 'padding:5px 0;border-bottom:1px solid var(--b);font-size:14px;';
-      c2.appendChild(line);
-    });
-  }
-  box.appendChild(c2);
+  var monthVisits = (state.visits || []).filter(function(v) {
+    return (v.status === 'visited' || v.status === 'confirmed') && v.date && v.date.slice(0, 7) === ym;
+  });
+  var monthPays = (state.payments || []).filter(function(p) {
+    return p.status === 'confirmed' && p.date && p.date.slice(0, 7) === ym;
+  });
+
+  var revenue = monthPays.reduce(function(acc, p) { return acc + Number(p.price || 0); }, 0);
+
+  var summaryCard = el('div', 'card');
+  summaryCard.appendChild(el('h3', '', 'Итоги за ' + ym));
+  summaryCard.appendChild(el('span', 'badge badge-ok', 'Выручка: ' + revenue + ' ₽'));
+  summaryCard.appendChild(el('span', 'badge', 'Подтвержденных визитов: ' + monthVisits.length));
+  box.appendChild(summaryCard);
+
+  var byTeacher = {};
+  var byLoc = {};
+  monthVisits.forEach(function(v) {
+    var t = v.teacher || 'Не указан';
+    var l = v.location || 'Не указана';
+    byTeacher[t] = (byTeacher[t] || 0) + 1;
+    byLoc[l] = (byLoc[l] || 0) + 1;
+  });
+
+  var tCard = el('div', 'card');
+  tCard.appendChild(el('h4', '', 'Посещения по преподавателям'));
+  var tKeys = Object.keys(byTeacher);
+  if (!tKeys.length) tCard.appendChild(el('div', 'hint', 'Нет данных за этот месяц.'));
+  tKeys.forEach(function(k) {
+    var r = el('div');
+    r.style.cssText = 'padding:5px 0;border-bottom:1px solid var(--b);font-size:14px;';
+    r.textContent = k + ': ' + byTeacher[k] + ' чел.';
+    tCard.appendChild(r);
+  });
+  box.appendChild(tCard);
+
+  var lCard = el('div', 'card');
+  lCard.appendChild(el('h4', '', 'Посещения по локациям'));
+  var lKeys = Object.keys(byLoc);
+  if (!lKeys.length) lCard.appendChild(el('div', 'hint', 'Нет данных за этот месяц.'));
+  lKeys.forEach(function(k) {
+    var r = el('div');
+    r.style.cssText = 'padding:5px 0;border-bottom:1px solid var(--b);font-size:14px;';
+    r.textContent = k + ': ' + byLoc[k] + ' чел.';
+    lCard.appendChild(r);
+  });
+  box.appendChild(lCard);
 }
 function loadVisitArchiveForSelectedMonth() {
-  var sel = document.getElementById('repMonthSelect');
+  var ym = document.getElementById('repMonthSelect').value;
   var box = document.getElementById('admArchiveContent');
-  if (!sel || !box) return;
-  var ym = sel.value || getMoscowNowInfo().todayYMD.slice(0, 7);
+  if (!ym || !box) return;
+  box.innerHTML = '';
+  box.appendChild(el('div', 'hint', 'Загрузка архива за ' + ym + '...'));
 
   api({ action: 'admin_visit_archive', month: ym }, function(res) {
     box.innerHTML = '';
-    var groups = (res && Array.isArray(res.archive)) ? res.archive : [];
-    if (!groups.length) {
-      box.appendChild(el('div', 'hint', 'За выбранный месяц подтверждённых групп нет.'));
+    var list = (res && Array.isArray(res.archive)) ? res.archive : [];
+    if (!list.length) {
+      box.appendChild(el('div', 'hint', 'За выбранный месяц визитов не найдено.'));
       return;
     }
-    groups.forEach(function(g) {
-      var c = el('div', 'move-row');
-      c.appendChild(el('strong', '', fmtDate(g.date) + ' ' + (g.time || '') + ' • ' + g.title));
-      c.appendChild(el('div', 'hint', (g.location || '') + (g.teacher ? (' • ' + g.teacher) : '')));
+    list.forEach(function(item) {
+      var row = el('div', 'move-row');
+      var hdr = el('strong', '', fmtDate(item.date) + ' ' + (item.time || '') + ' — ' + item.title + ' (' + item.location + ', ' + item.teacher + ')');
+      row.appendChild(hdr);
 
-      if (g.moves && g.moves.length) {
-        var mvLine = el('div', '', 'Связки: ' + g.moves.join(', '));
-        mvLine.style.cssText = 'font-size:13px;color:var(--p);margin-top:4px;';
-        c.appendChild(mvLine);
+      if (item.moves && item.moves.length) {
+        var mvLine = el('div', '', '📖 Связки: ' + item.moves.join(', '));
+        mvLine.style.cssText = 'font-size:13px;color:var(--p);margin-top:3px;';
+        row.appendChild(mvLine);
       }
 
-      (g.attendees || []).forEach(function(a) {
-        var row = el('div', 'row');
-        row.style.cssText = 'margin-top:6px;justify-content:space-between;';
-        var left = el('div');
-        left.style.flex = '1';
-        left.appendChild(makeClientLink(a.name || a.phone, a.phone));
-        row.appendChild(left);
+      var attWrap = el('div');
+      attWrap.style.marginTop = '5px';
+      (item.attendees || []).forEach(function(a) {
+        var pill = el('span', 'badge');
+        pill.style.cssText = 'display:inline-flex;align-items:center;gap:5px;margin:2px 4px 2px 0;';
+        pill.appendChild(makeClientLink(a.name, a.phone));
 
-        var bRev = el('button', 'btn-d btn-sm', 'Откатить');
+        var bRev = el('button', 'btn-d btn-sm', '✕');
         bRev.type = 'button';
+        bRev.title = 'Откатить ошибочный визит';
+        bRev.style.padding = '1px 5px';
         bRev.onclick = function() {
-          if (!confirm('Откатить визит «' + (a.name || a.phone) + '» (' + fmtDate(g.date) + ')? Статус станет canceled.')) return;
+          if (!confirm('Откатить визит ' + a.name + ' (' + fmtDate(item.date) + ')?')) return;
           api({ action: 'revert_visit', visitId: a.visitId }, function() {
-            showToast('Визит откачен (canceled).');
+            showToast('Визит откачен.');
             loadVisitArchiveForSelectedMonth();
             refreshAppData(false);
           });
         };
-        row.appendChild(bRev);
-        c.appendChild(row);
+        pill.appendChild(bRev);
+        attWrap.appendChild(pill);
       });
-
-      box.appendChild(c);
+      row.appendChild(attWrap);
+      box.appendChild(row);
     });
   }, null, { readOnly: true });
 }
 
-function renderAdmin() {
-  if (!state.user || state.user.role !== 'admin') return;
-  renderAdminAlerts();
-  populateManualClassSelect();
-  renderManualClientsCombo();
-  renderAdminVisitsAndInds();
-  renderAdminScheduleList();
-  renderAdminSubsAndTariffs();
-  renderAdminRefs();
-  if (state.clientSubMode === 'all') {
-    renderSchoolClientSelect();
-    renderSelectedClientCard();
-  } else {
-    renderDebtClientsList();
-  }
-  if (state.schoolSub === 'reports') {
-    renderAdminReports();
-  }
-}
+function openPhotoLightbox(photoUrl, personName) {
+  if (!photoUrl) return;
+  var modal = document.getElementById('userModal');
+  var titleEl = document.getElementById('uModalTitle');
+  var bodyEl = document.getElementById('uModalBody');
+  if (!modal || !titleEl || !bodyEl) return;
 
-function openPhotoLightbox(src, altText) {
-  if (!src) return;
-  var prev = document.getElementById('photoLightbox');
-  if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
-
-  var overlay = document.createElement('div');
-  overlay.id = 'photoLightbox';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;';
+  titleEl.textContent = personName || 'Фото профиля';
+  bodyEl.innerHTML = '';
 
   var img = document.createElement('img');
-  img.src = src;
-  img.alt = altText || 'Фото';
-  img.style.cssText = 'max-width:100vw;max-height:100dvh;object-fit:contain;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none;';
+  img.src = photoUrl;
+  img.alt = personName || '';
+  img.style.cssText = 'width:100%;max-height:70vh;object-fit:contain;border-radius:14px;display:block;margin:0 auto;background:#0f172a;';
+  bodyEl.appendChild(img);
 
-  var closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.textContent = '✕';
-  closeBtn.setAttribute('aria-label', 'Закрыть фото');
-  closeBtn.style.cssText = 'position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:121;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;font-size:20px;border:1px solid rgba(255,255,255,0.3);';
-
-  var scale = 1, tx = 0, ty = 0;
-  var startDist = 0, startScale = 1;
-  var dragX = 0, dragY = 0, dragging = false, lastTap = 0;
-
-  function apply() {
-    img.style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + scale + ')';
-  }
-  function touchDist(t) {
-    return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  }
-  function close() {
-    document.removeEventListener('keydown', onEsc);
-    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-  }
-  function onEsc(e) {
-    if (e.key === 'Escape') close();
-  }
-
-  overlay.addEventListener('touchstart', function(e) {
-    if (e.touches.length === 2) {
-      dragging = false;
-      startDist = touchDist(e.touches);
-      startScale = scale;
-    } else if (e.touches.length === 1) {
-      var now = Date.now();
-      if (now - lastTap < 280) {
-        scale = scale > 1.1 ? 1 : 2.5;
-        if (scale === 1) { tx = 0; ty = 0; }
-        apply();
-        lastTap = 0;
-        return;
-      }
-      lastTap = now;
-      if (scale > 1) {
-        dragging = true;
-        dragX = e.touches[0].clientX - tx;
-        dragY = e.touches[0].clientY - ty;
-      }
-    }
-  }, { passive: false });
-
-  overlay.addEventListener('touchmove', function(e) {
-    e.preventDefault();
-    if (e.touches.length === 2 && startDist > 0) {
-      scale = Math.min(5, Math.max(1, startScale * (touchDist(e.touches) / startDist)));
-      if (scale <= 1.02) { tx = 0; ty = 0; }
-      apply();
-    } else if (e.touches.length === 1 && dragging && scale > 1) {
-      tx = e.touches[0].clientX - dragX;
-      ty = e.touches[0].clientY - dragY;
-      apply();
-    }
-  }, { passive: false });
-
-  overlay.addEventListener('touchend', function(e) {
-    if (e.touches.length < 2) startDist = 0;
-    if (e.touches.length === 0) dragging = false;
-  });
-
-  closeBtn.onclick = close;
-  overlay.onclick = function(e) {
-    if (e.target === overlay && scale <= 1.02) close();
-  };
-  document.addEventListener('keydown', onEsc);
-
-  overlay.appendChild(img);
-  overlay.appendChild(closeBtn);
-  document.body.appendChild(overlay);
+  showModalWithFocus(modal);
 }
-(function applyMobileUXAndSchoolSearchUpgrade() {
-  var st = document.createElement('style');
-  st.textContent = [
-    '@media (max-width: 600px) {',
-    '  body { font-size: 16px; }',
-    '  h2 { font-size: 21px; }',
-    '  h3 { font-size: 18px; }',
-    '  h4 { font-size: 16.5px; }',
-    '  label { font-size: 14.5px; }',
-    '  .hint { font-size: 13px; }',
-    '  .card { padding: 14px; font-size: 15.5px; }',
-    '  .badge { font-size: 13.5px; padding: 5px 10px; }',
-    '  .link-user { font-size: 16.5px; }',
-    '  .attendee-chip { font-size: 15px; }',
-    '  .combo-item { font-size: 15.5px; padding: 11px 12px; }',
-    '  .alert-box { font-size: 14.5px; }',
-    '  button { font-size: 15.5px; }',
-    '  .btn-sm { font-size: 14px; padding: 9px 11px; }',
-    '  .grid-3 select { font-size: 13.5px; padding: 10px 6px; }',
-    '  .nav-btn { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 1px; }',
-    '}'
-  ].join('\n');
-  document.head.appendChild(st);
 
-  var modalHistoryActive = false;
+(function applySeasonalRushHeader() {
+  var hdr = document.querySelector('.app-header');
+  if (!hdr) return;
+  var now = new Date();
+  var m = now.getMonth();
+  var d = now.getDate();
+  var theme = null;
 
-  showModalWithFocus = function(modal) {
-    lastFocusedEl = document.activeElement;
-    modal.classList.remove('hidden');
-    if (!modalHistoryActive && window.history && window.history.pushState) {
-      try {
-        window.history.pushState({ studioModalOpen: true }, '');
-        modalHistoryActive = true;
-      } catch (e) {}
-    }
-    var closeBtn = document.getElementById('uModalCloseBtn');
-    if (closeBtn) closeBtn.focus();
-  };
-
-  closeUserModal = function(fromPopState) {
-    var modal = document.getElementById('userModal');
-    if (modal && !modal.classList.contains('hidden')) {
-      modal.classList.add('hidden');
-    }
-    if (modalHistoryActive) {
-      modalHistoryActive = false;
-      if (!fromPopState && window.history && window.history.back) {
-        try { window.history.back(); } catch (e) {}
-      }
-    }
-    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
-      lastFocusedEl.focus();
-    }
-  };
-
-  window.addEventListener('popstate', function() {
-    var modal = document.getElementById('userModal');
-    if (modal && !modal.classList.contains('hidden')) {
-      closeUserModal(true);
-    }
-  });
-
-  var schSearchInp = document.getElementById('schClientSearch');
-  var schSelectEl = document.getElementById('schClientSelect');
-  var schComboMenu = null;
-
-  if (schSearchInp && schSelectEl && schSearchInp.parentNode) {
-    schSelectEl.classList.add('hidden');
-    schSearchInp.autocomplete = 'off';
-    schSearchInp.placeholder = '🔍 Начните вводить фамилию или имя ученика...';
-
-    schComboMenu = document.createElement('div');
-    schComboMenu.id = 'schClientComboMenu';
-    schComboMenu.className = 'combo-menu hidden';
-    schSearchInp.parentNode.insertBefore(schComboMenu, schSelectEl);
-
-    function renderSchoolSearchDropdown(forceOpen) {
-      var q = normStr(schSearchInp.value);
-      var matches = (state.clients || []).filter(function(c) {
-        if (c.role !== 'client') return false;
-        if (!q) return true;
-        return normStr(c.name).indexOf(q) !== -1 || String(c.phone).indexOf(q) !== -1;
-      }).sort(function(a, b) {
-        return String(a.name || '').localeCompare(String(b.name || ''));
-      });
-
-      schComboMenu.innerHTML = '';
-      if (forceOpen || document.activeElement === schSearchInp || q.length > 0) {
-        schComboMenu.classList.remove('hidden');
-      }
-
-      if (!matches.length) {
-        var emptyRow = el('div', '', 'Ученик не найден');
-        emptyRow.style.cssText = 'padding:10px 12px;font-size:14px;color:var(--m);';
-        schComboMenu.appendChild(emptyRow);
-        return;
-      }
-
-      matches.forEach(function(c) {
-        var ph = String(c.phone);
-        var isCurrent = (String(schSelectEl.value) === ph);
-        var balTxt = Number(c.balance || 0) >= 999 ? 'Безлимит' : (Number(c.balance || 0) + ' зан.');
-
-        var item = el('button', 'combo-item' + (isCurrent ? ' picked' : ''));
-        item.type = 'button';
-        item.appendChild(el('span', '', c.name));
-        var b = el('span', 'badge', balTxt);
-        b.style.margin = '0';
-        item.appendChild(b);
-
-        item.onclick = function() {
-          schSelectEl.value = ph;
-          schSearchInp.value = c.name;
-          schComboMenu.classList.add('hidden');
-          renderSelectedClientCard();
-        };
-        schComboMenu.appendChild(item);
-      });
-    }
-
-    onSchoolClientSearch = function() {
-      renderSchoolClientSelect();
-      renderSchoolSearchDropdown(true);
-      renderSelectedClientCard();
+  if (m === 11 || (m === 0 && d <= 14)) {
+    theme = {
+      bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)',
+      shadow: '0 3px 12px rgba(29, 78, 216, 0.35)',
+      emoji: '❄️🎄 '
     };
+  } else if (m === 1 && d >= 10 && d <= 16) {
+    theme = {
+      bg: 'linear-gradient(135deg, #be123c, #ec4899)',
+      shadow: '0 3px 12px rgba(225, 29, 72, 0.35)',
+      emoji: '💖 '
+    };
+  } else if (m === 2 && d >= 5 && d <= 10) {
+    theme = {
+      bg: 'linear-gradient(135deg, #c026d3, #f43f5e)',
+      shadow: '0 3px 12px rgba(192, 38, 211, 0.35)',
+      emoji: '🌷 '
+    };
+  } else if (m === 9 && d >= 25) {
+    theme = {
+      bg: 'linear-gradient(135deg, #1e1b4b, #ea580c)',
+      shadow: '0 3px 12px rgba(234, 88, 12, 0.35)',
+      emoji: '🎃 '
+    };
+  }
 
-    schSearchInp.addEventListener('focus', function() {
-      renderSchoolSearchDropdown(true);
-    });
-
-    document.addEventListener('click', function(ev) {
-      if (!schSearchInp.contains(ev.target) && !schComboMenu.contains(ev.target)) {
-        schComboMenu.classList.add('hidden');
-      }
-    });
+  if (theme) {
+    hdr.style.background = theme.bg;
+    hdr.style.boxShadow = theme.shadow;
+    var tEl = hdr.querySelector('.hdr-title');
+    if (tEl && tEl.textContent.indexOf(theme.emoji.trim()) === -1) {
+      tEl.textContent = theme.emoji + tEl.textContent;
+    }
   }
 })();
 
-var origRenderAdminAlerts = renderAdminAlerts;
-renderAdminAlerts = function() {
-  origRenderAdminAlerts();
-  var box = document.getElementById('admAlertsBox');
-  if (!box) return;
-  var pendingInds = (state.individual || []).filter(function(ind) {
-    return ind.status === 'pending';
-  });
-  pendingInds.forEach(function(ind) {
-    var card = el('div', 'alert-box');
-    card.appendChild(document.createTextNode('💃 Новая заявка на индив от '));
-    card.appendChild(makeClientLink(ind.clientName || 'Ученик', ind.phone));
-    var dayS = getRuDayShort(ind.date);
-    card.appendChild(document.createTextNode(': ' + ind.style + ' • ' + (dayS ? (dayS + ' ') : '') + fmtDate(ind.date) + ' в ' + ind.time + ' (' + ind.location + ', педагог: ' + ind.teacher + ').'));
-    box.insertBefore(card, box.firstChild);
-  });
-};
-(function initAppIconAndSeasonTheme() {
+(function initRushHomeIcon() {
   try {
     var c = document.createElement('canvas');
-    c.width = 192;
-    c.height = 192;
+    c.width = 512;
+    c.height = 512;
     var ctx = c.getContext('2d');
-    if (ctx) {
-      var g = ctx.createLinearGradient(0, 0, 192, 192);
-      g.addColorStop(0, '#6d28d9');
-      g.addColorStop(1, '#9333ea');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 192, 192);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'italic 800 50px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('RUSH!', 96, 92);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(42, 122, 108, 6);
-      var appleLink = document.getElementById('appleTouchIcon');
-      if (appleLink) appleLink.href = c.toDataURL('image/png');
-    }
+    var g = ctx.createLinearGradient(0, 0, 512, 512);
+    g.addColorStop(0, '#5b21b6');
+    g.addColorStop(1, '#db2777');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 138px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('RUSH!', 256, 268);
+
+    var pngUrl = c.toDataURL('image/png');
+    var appleLink = document.getElementById('appleTouchIcon');
+    if (appleLink) appleLink.href = pngUrl;
   } catch (e) {}
-
-  var hdr = document.querySelector('.app-header');
-  var titleEl = document.querySelector('.hdr-title');
-  if (!hdr || !titleEl) return;
-
-  var m = (new Date()).getMonth(); // 0=Янв .. 11=Дек
-  var seasonBadge = '';
-  var bgCss = '';
-
-  if (m === 11 || m === 0 || m === 1) {
-    seasonBadge = ' ❄️';
-    bgCss = 'linear-gradient(135deg, #4c1d95, #2563eb)';
-  } else if (m >= 2 && m <= 4) {
-    seasonBadge = ' 🌸';
-    bgCss = 'linear-gradient(135deg, #6d28d9, #db2777)';
-  } else if (m >= 5 && m <= 7) {
-    seasonBadge = ' ☀️';
-    bgCss = 'linear-gradient(135deg, #7c3aed, #ea580c)';
-  } else {
-    seasonBadge = ' 🍂';
-    bgCss = 'linear-gradient(135deg, #5b21b6, #b45309)';
-  }
-
-  hdr.style.background = bgCss;
-  titleEl.textContent = 'Студия Танцев RUSH!' + seasonBadge;
-
-  if (m === 11 || m === 0 || m === 1) {
-    hdr.style.overflow = 'hidden';
-    var styleSnow = document.createElement('style');
-    styleSnow.textContent = '@keyframes rushSnow{0%{transform:translateY(-10px);opacity:0}20%{opacity:.85}100%{transform:translateY(65px);opacity:0}}.rush-flake{position:absolute;top:0;color:#fff;font-size:12px;pointer-events:none;user-select:none;animation:rushSnow linear infinite}';
-    document.head.appendChild(styleSnow);
-    for (var i = 0; i < 10; i++) {
-      var fl = document.createElement('span');
-      fl.className = 'rush-flake';
-      fl.textContent = '❄';
-      fl.style.left = (6 + i * 9.5) + '%';
-      fl.style.animationDuration = (4.5 + (i % 4) * 1.4) + 's';
-      fl.style.animationDelay = (i * 0.55) + 's';
-      hdr.appendChild(fl);
-    }
-  }
 })();
 </script>
 </body>
