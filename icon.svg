@@ -1,14 +1,16 @@
-<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+<svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#6d28d9"/>
-      <stop offset="100%" stop-color="#db2777"/>
+      <stop offset="100%" stop-color="#9333ea"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f472b6"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <circle cx="212" cy="128" r="28" fill="#fff"/>
-  <circle cx="306" cy="118" r="26" fill="#fde047"/>
-  <path d="M174 316l28-100 48 26-20 74zm98 0l18-108 50 20-22 88z" fill="#fff"/>
-  <path d="M204 208c32-18 64-18 94-8" stroke="#fde047" stroke-width="16" stroke-linecap="round" fill="none"/>
-  <text x="256" y="438" text-anchor="middle" fill="#ffffff" font-family="Arial Black, Impact, system-ui, sans-serif" font-size="112" font-weight="900" font-style="italic" letter-spacing="2">RUSH!</text>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="210" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6"/>
+  <text x="256" y="285" text-anchor="middle" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-weight="800" font-style="italic" font-size="136" letter-spacing="-4">RUSH!</text>
+  <rect x="116" y="318" width="280" height="14" rx="7" fill="url(#accent)"/>
 </svg>

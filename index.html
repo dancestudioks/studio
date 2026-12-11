@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d28d9">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" id="appleTouchIcon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Студия Танцев — CRM</title>
 <style>
@@ -874,10 +874,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.6.6</div>
+<div class="app-ver" id="appVerBadge">UI v4.7.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.6.6';
+var APP_VERSION = 'v4.7.0';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwEauteADBK87vS3e7UNIR4qbMzZD8x5nLb55sZdWnVK-LV1YGZpxeI5VXKUHjsVYX2/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
@@ -3537,6 +3537,38 @@ function renderClientProfileAndNotifs() {
   inpVk.value = u.vk || '';
   editWrap.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
   editWrap.appendChild(inpVk);
+  if (u.photo) {
+    var delPhotoBtn = el('button', 'btn-d btn-sm', '🗑 Удалить текущее фото');
+    delPhotoBtn.type = 'button';
+    delPhotoBtn.style.width = '100%';
+    delPhotoBtn.style.marginTop = '6px';
+    delPhotoBtn.onclick = function() {
+      if (!confirm('Удалить вашу фотографию профиля?')) return;
+      setStatusBanner(true, 'Удаление фото...', false);
+      fetch(getApiUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'save_photo', phone: state.user.phone, photo: '', token: state.token })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          setStatusBanner(false);
+          if (res && res.ok) {
+            state.user.photo = '';
+            saveSnapshot();
+            renderClientProfileAndNotifs();
+            showToast('Фото профиля удалено');
+          } else {
+            showToast((res && res.error) ? res.error : 'Не удалось удалить фото', true);
+          }
+        })
+        .catch(function() {
+          setStatusBanner(false);
+          showToast('Ошибка сети при удалении фото', true);
+        });
+    };
+    editWrap.appendChild(delPhotoBtn);
+  }
 
   var photoBtn = el('button', 'btn-g', '📷 Загрузить новое фото с устройства');
   photoBtn.type = 'button';
@@ -5495,6 +5527,71 @@ renderAdminAlerts = function() {
     box.insertBefore(card, box.firstChild);
   });
 };
+(function initAppIconAndSeasonTheme() {
+  try {
+    var c = document.createElement('canvas');
+    c.width = 192;
+    c.height = 192;
+    var ctx = c.getContext('2d');
+    if (ctx) {
+      var g = ctx.createLinearGradient(0, 0, 192, 192);
+      g.addColorStop(0, '#6d28d9');
+      g.addColorStop(1, '#9333ea');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 192, 192);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'italic 800 50px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('RUSH!', 96, 92);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(42, 122, 108, 6);
+      var appleLink = document.getElementById('appleTouchIcon');
+      if (appleLink) appleLink.href = c.toDataURL('image/png');
+    }
+  } catch (e) {}
+
+  var hdr = document.querySelector('.app-header');
+  var titleEl = document.querySelector('.hdr-title');
+  if (!hdr || !titleEl) return;
+
+  var m = (new Date()).getMonth(); // 0=Янв .. 11=Дек
+  var seasonBadge = '';
+  var bgCss = '';
+
+  if (m === 11 || m === 0 || m === 1) {
+    seasonBadge = ' ❄️';
+    bgCss = 'linear-gradient(135deg, #4c1d95, #2563eb)';
+  } else if (m >= 2 && m <= 4) {
+    seasonBadge = ' 🌸';
+    bgCss = 'linear-gradient(135deg, #6d28d9, #db2777)';
+  } else if (m >= 5 && m <= 7) {
+    seasonBadge = ' ☀️';
+    bgCss = 'linear-gradient(135deg, #7c3aed, #ea580c)';
+  } else {
+    seasonBadge = ' 🍂';
+    bgCss = 'linear-gradient(135deg, #5b21b6, #b45309)';
+  }
+
+  hdr.style.background = bgCss;
+  titleEl.textContent = 'Студия Танцев RUSH!' + seasonBadge;
+
+  if (m === 11 || m === 0 || m === 1) {
+    hdr.style.overflow = 'hidden';
+    var styleSnow = document.createElement('style');
+    styleSnow.textContent = '@keyframes rushSnow{0%{transform:translateY(-10px);opacity:0}20%{opacity:.85}100%{transform:translateY(65px);opacity:0}}.rush-flake{position:absolute;top:0;color:#fff;font-size:12px;pointer-events:none;user-select:none;animation:rushSnow linear infinite}';
+    document.head.appendChild(styleSnow);
+    for (var i = 0; i < 10; i++) {
+      var fl = document.createElement('span');
+      fl.className = 'rush-flake';
+      fl.textContent = '❄';
+      fl.style.left = (6 + i * 9.5) + '%';
+      fl.style.animationDuration = (4.5 + (i % 4) * 1.4) + 's';
+      fl.style.animationDelay = (i * 0.55) + 's';
+      hdr.appendChild(fl);
+    }
+  }
+})();
 </script>
 </body>
 </html>

@@ -1,11 +1,16 @@
 ﻿{
-  "name": "Студия Танцев — CRM",
+  "name": "Студия Танцев RUSH!",
   "short_name": "RUSH!",
-  "start_url": "./",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f1f5f9",
   "theme_color": "#6d28d9",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
