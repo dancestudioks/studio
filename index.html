@@ -80,10 +80,12 @@ body.busy button {
 }
 .hdr-particle {
   position: absolute;
-  top: -16px;
-  font-size: 13px;
-  opacity: 0.45;
+  top: 0;
+  font-size: 16px;
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
   user-select: none;
+  will-change: transform, opacity;
 }
 .hdr-particle.blizzard {
   animation: hdrBlizzard linear infinite;
@@ -5588,7 +5590,7 @@ function openPhotoLightbox(photoUrl, personName) {
       shadow: '0 3px 12px rgba(29, 78, 216, 0.35)',
       badge: '🎄✨ ',
       mode: 'blizzard',
-      particles: ['❄️', '❅', '✨', '❄️'],
+      particles: ['❄', '❅', '✨', '❄'],
       count: 9
     };
   } else if (m === 1 && d >= 12 && d <= 15) {
@@ -5606,7 +5608,7 @@ function openPhotoLightbox(photoUrl, personName) {
       shadow: '0 3px 12px rgba(3, 105, 161, 0.35)',
       badge: '⭐ ',
       mode: 'blizzard',
-      particles: ['⭐', '❄️', '✨'],
+      particles: ['⭐', '❄', '✨'],
       count: 6
     };
   } else if (m === 2 && d >= 5 && d <= 10) {
@@ -5662,7 +5664,7 @@ function openPhotoLightbox(photoUrl, personName) {
         shadow: '0 3px 12px rgba(37, 99, 235, 0.3)',
         badge: '🎄 ',
         mode: 'blizzard',
-        particles: ['❄️', '❅', '❄️', '•'],
+        particles: ['❄', '❅', '❄', '•'],
         count: 9
       };
     } else if (season === 'spring') {
