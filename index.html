@@ -5557,154 +5557,55 @@ function openPhotoLightbox(photoUrl, personName) {
   var hdr = document.querySelector('.app-header');
   if (!hdr) return;
 
+  var oldLayer = hdr.querySelector('.hdr-deco-layer');
+  if (oldLayer) oldLayer.remove();
+
   var now = new Date();
   var y = now.getFullYear();
-  var m = now.getMonth(); // 0 = Январь ... 11 = Декабрь
+  var m = now.getMonth();
   var d = now.getDate();
 
-  // Вычисляем День матери в РФ (последнее воскресенье ноября)
   var novLast = new Date(y, 10, 30);
   var motherSunday = 30 - novLast.getDay();
   var isMotherWeekend = (m === 10 && (d === motherSunday || d === motherSunday - 1));
 
-  // Фактические сезоны Санкт-Петербурга:
-  // Зима: 15 ноя — 25 мар | Весна: 26 мар — 25 май | Лето: 26 май — 10 сен | Осень: 11 сен — 14 ноя
   var season = 'winter';
-  if ((m === 2 && d >= 26) || m === 3 || (m === 4 && d <= 25)) {
-    season = 'spring';
-  } else if ((m === 4 && d >= 26) || m === 5 || m === 6 || m === 7 || (m === 8 && d <= 10)) {
-    season = 'summer';
-  } else if ((m === 8 && d >= 11) || m === 9 || (m === 10 && d <= 14)) {
-    season = 'autumn';
-  }
+  if ((m === 2 && d >= 26) || m === 3 || (m === 4 && d <= 25)) season = 'spring';
+  else if ((m === 4 && d >= 26) || m === 5 || m === 6 || m === 7 || (m === 8 && d <= 10)) season = 'summer';
+  else if ((m === 8 && d >= 11) || m === 9 || (m === 10 && d <= 14)) season = 'autumn';
 
   document.body.classList.remove('season-winter', 'season-spring', 'season-summer', 'season-autumn');
   document.body.classList.add('season-' + season);
 
   var summerFlowers = ['🌻', '🌺', '🌼'];
   var todayFlower = summerFlowers[(y + m + d) % summerFlowers.length];
-
   var theme = null;
 
-  // 1. Главные праздники РФ (поверх сезона)
   if ((m === 11 && d >= 15) || (m === 0 && d <= 14)) {
-    theme = {
-      bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)',
-      shadow: '0 3px 12px rgba(29, 78, 216, 0.35)',
-      badge: '🎄✨ ',
-      mode: 'blizzard',
-      particles: ['❄', '❅', '✨', '❄'],
-      count: 9
-    };
+    theme = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', shadow: '0 3px 12px rgba(29, 78, 216, 0.35)', badge: '🎄✨ ', mode: 'blizzard', particles: ['❄', '❅', '✨', '❄'], count: 12 };
   } else if (m === 1 && d >= 12 && d <= 15) {
-    theme = {
-      bg: 'linear-gradient(135deg, #be123c, #ec4899)',
-      shadow: '0 3px 12px rgba(225, 29, 72, 0.35)',
-      badge: '💖 ',
-      mode: 'fall',
-      particles: ['💖', '💕', '✨'],
-      count: 6
-    };
+    theme = { bg: 'linear-gradient(135deg, #be123c, #ec4899)', shadow: '0 3px 12px rgba(225, 29, 72, 0.35)', badge: '💖 ', mode: 'fall', particles: ['💖', '💕', '✨'], count: 7 };
   } else if (m === 1 && d >= 21 && d <= 24) {
-    theme = {
-      bg: 'linear-gradient(135deg, #1e293b, #0369a1)',
-      shadow: '0 3px 12px rgba(3, 105, 161, 0.35)',
-      badge: '⭐ ',
-      mode: 'blizzard',
-      particles: ['⭐', '❄', '✨'],
-      count: 6
-    };
+    theme = { bg: 'linear-gradient(135deg, #1e293b, #0369a1)', shadow: '0 3px 12px rgba(3, 105, 161, 0.35)', badge: '⭐ ', mode: 'blizzard', particles: ['⭐', '❄', '✨'], count: 7 };
   } else if (m === 2 && d >= 5 && d <= 10) {
-    theme = {
-      bg: 'linear-gradient(135deg, #c026d3, #f43f5e)',
-      shadow: '0 3px 12px rgba(192, 38, 211, 0.35)',
-      badge: '🌷 ',
-      mode: 'fall',
-      particles: ['🌷', '🌸', '✨'],
-      count: 7
-    };
+    theme = { bg: 'linear-gradient(135deg, #c026d3, #f43f5e)', shadow: '0 3px 12px rgba(192, 38, 211, 0.35)', badge: '🌷 ', mode: 'fall', particles: ['🌷', '🌸', '✨'], count: 7 };
   } else if (m === 4 && d >= 7 && d <= 10) {
-    theme = {
-      bg: 'linear-gradient(135deg, #7c2d12, #d97706)',
-      shadow: '0 3px 12px rgba(217, 119, 6, 0.35)',
-      badge: '🎖️ ',
-      mode: 'fall',
-      particles: ['⭐', '✨'],
-      count: 6
-    };
-    } else if (m === 5 && d === 12) {
-    theme = {
-      bg: 'linear-gradient(135deg, #1d4ed8, #dc2626)',
-      shadow: '0 3px 12px rgba(29, 78, 216, 0.35)',
-      badge: '🇷🇺 ',
-      mode: 'butterfly',
-      particles: ['✨', '🦋'],
-      count: 4
-    };
+    theme = { bg: 'linear-gradient(135deg, #7c2d12, #d97706)', shadow: '0 3px 12px rgba(217, 119, 6, 0.35)', badge: '🎖️ ', mode: 'fall', particles: ['⭐', '✨'], count: 6 };
+  } else if (m === 5 && d === 12) {
+    theme = { bg: 'linear-gradient(135deg, #1d4ed8, #dc2626)', shadow: '0 3px 12px rgba(29, 78, 216, 0.35)', badge: '🇷🇺 ', mode: 'butterfly', particles: ['✨', '🦋'], count: 4 };
   } else if (m === 8 && (d === 1 || d === 2)) {
-    theme = {
-      bg: 'linear-gradient(135deg, #6d28d9, #ea580c)',
-      shadow: '0 3px 12px rgba(234, 88, 12, 0.35)',
-      badge: '🍁🔔 ',
-      mode: 'fall',
-      particles: ['🍁', '🍂', '✨'],
-      count: 6
-    };
+    theme = { bg: 'linear-gradient(135deg, #6d28d9, #ea580c)', shadow: '0 3px 12px rgba(234, 88, 12, 0.35)', badge: '🍁🔔 ', mode: 'fall', particles: ['🍁', '🍂', '✨'], count: 7 };
   } else if (isMotherWeekend) {
-    theme = {
-      bg: 'linear-gradient(135deg, #9d174d, #f43f5e)',
-      shadow: '0 3px 12px rgba(225, 29, 72, 0.35)',
-      badge: '💐❤️ ',
-      mode: 'fall',
-      particles: ['💐', '🌸', '❤️'],
-      count: 6
-    };
+    theme = { bg: 'linear-gradient(135deg, #9d174d, #f43f5e)', shadow: '0 3px 12px rgba(225, 29, 72, 0.35)', badge: '💐❤️ ', mode: 'fall', particles: ['💐', '🌸', '❤️'], count: 7 };
+  } else if (season === 'winter') {
+    theme = { bg: 'linear-gradient(135deg, #1e293b, #2563eb)', shadow: '0 3px 12px rgba(37, 99, 235, 0.3)', badge: '🎄 ', mode: 'blizzard', particles: ['❄', '❅', '❄', '•'], count: 12 };
+  } else if (season === 'spring') {
+    theme = { bg: 'linear-gradient(135deg, #5b21b6, #0284c7)', shadow: '0 3px 12px rgba(2, 132, 199, 0.28)', badge: '🌱 ', mode: 'fall', particles: ['🌱', '🌸', '✨'], sun: true, brook: true, count: 6 };
+  } else if (season === 'summer') {
+    theme = { bg: 'linear-gradient(135deg, #6d28d9, #059669)', shadow: '0 3px 12px rgba(5, 150, 105, 0.28)', badge: '☀️' + todayFlower + ' ', mode: 'butterfly', particles: ['🦋', '✨', '🦋'], sun: true, count: 3 };
   } else {
-    // 2. Фактические сезоны Санкт-Петербурга
-    if (season === 'winter') {
-      theme = {
-        bg: 'linear-gradient(135deg, #1e293b, #2563eb)',
-        shadow: '0 3px 12px rgba(37, 99, 235, 0.3)',
-        badge: '🎄 ',
-        mode: 'blizzard',
-        particles: ['❄', '❅', '❄', '•'],
-        count: 9
-      };
-    } else if (season === 'spring') {
-      theme = {
-        bg: 'linear-gradient(135deg, #5b21b6, #0284c7)',
-        shadow: '0 3px 12px rgba(2, 132, 199, 0.28)',
-        badge: '🌱 ',
-        mode: 'fall',
-        particles: ['🌱', '🌸', '✨'],
-        sun: true,
-        brook: true,
-        count: 5
-      };
-    } else if (season === 'summer') {
-      theme = {
-        bg: 'linear-gradient(135deg, #6d28d9, #059669)',
-        shadow: '0 3px 12px rgba(5, 150, 105, 0.28)',
-        badge: '☀️' + todayFlower + ' ',
-        mode: 'butterfly',
-        particles: ['🦋', '✨', '🦋'],
-        sun: true,
-        count: 3
-      };
-    } else {
-      theme = {
-        bg: 'linear-gradient(135deg, #334155, #b45309)',
-        shadow: '0 3px 12px rgba(180, 83, 9, 0.3)',
-        badge: '🍂 ',
-        mode: 'fall',
-        particles: ['🍂', '🍁', '🍂'],
-        bareTree: true,
-        count: 6
-      };
-    }
+    theme = { bg: 'linear-gradient(135deg, #334155, #b45309)', shadow: '0 3px 12px rgba(180, 83, 9, 0.3)', badge: '🍂 ', mode: 'fall', particles: ['🍂', '🍁', '🍂'], bareTree: true, count: 7 };
   }
-
-  if (!theme) return;
 
   hdr.style.background = theme.bg;
   hdr.style.boxShadow = theme.shadow;
@@ -5723,13 +5624,11 @@ function openPhotoLightbox(photoUrl, personName) {
     sunEl.className = 'hdr-sun-glow';
     layer.appendChild(sunEl);
   }
-
   if (theme.brook) {
     var brookEl = document.createElement('div');
     brookEl.className = 'hdr-brook';
     layer.appendChild(brookEl);
   }
-
   if (theme.bareTree) {
     var treeWrap = document.createElement('div');
     treeWrap.className = 'hdr-bare-tree';
@@ -5737,22 +5636,26 @@ function openPhotoLightbox(photoUrl, personName) {
     layer.appendChild(treeWrap);
   }
 
-  var cnt = theme.count || 6;
+  var cnt = theme.count || 8;
   for (var i = 0; i < cnt; i++) {
     var sp = document.createElement('span');
     sp.className = 'hdr-particle ' + (theme.mode || 'fall');
     sp.textContent = theme.particles[i % theme.particles.length];
-    sp.style.left = (6 + (i * (84 / cnt))) + '%';
+    sp.style.left = (4 + (i * (90 / cnt))) + '%';
+    sp.style.top = '0px';
+    sp.style.color = '#ffffff';
+    sp.style.fontSize = (13 + (i % 3) * 3) + 'px';
+    sp.style.textShadow = '0 0 6px rgba(255,255,255,0.95)';
     if (theme.mode === 'blizzard') {
-      sp.style.animationDuration = (2.6 + (i % 3) * 0.9) + 's';
-      sp.style.animationDelay = (i * 0.45) + 's';
+      sp.style.animationDuration = (2.4 + (i % 3) * 0.8) + 's';
+      sp.style.animationDelay = (i * 0.35) + 's';
     } else if (theme.mode === 'butterfly') {
       sp.style.top = (10 + (i % 2) * 18) + 'px';
       sp.style.animationDuration = (4.5 + i * 1.1) + 's';
       sp.style.animationDelay = (i * 0.8) + 's';
     } else {
-      sp.style.animationDuration = (4.8 + (i % 3) * 1.4) + 's';
-      sp.style.animationDelay = (i * 0.75) + 's';
+      sp.style.animationDuration = (4.5 + (i % 3) * 1.3) + 's';
+      sp.style.animationDelay = (i * 0.65) + 's';
     }
     layer.appendChild(sp);
   }
