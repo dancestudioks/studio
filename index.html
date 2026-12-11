@@ -67,8 +67,31 @@ body.busy button {
   position: sticky;
   top: 0;
   z-index: 40;
+  overflow: hidden;
   box-shadow: 0 3px 10px rgba(109, 40, 217, 0.25);
 }
+.hdr-deco-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.hdr-particle {
+  position: absolute;
+  top: -14px;
+  font-size: 13px;
+  opacity: 0.42;
+  user-select: none;
+  animation: hdrFall linear infinite;
+}
+@keyframes hdrFall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.45; }
+  85% { opacity: 0.45; }
+  100% { transform: translateY(72px) rotate(180deg); opacity: 0; }
+}
+
 .hdr-title { font-size: 20px; font-weight: 600; line-height: 1.15; }
 .hdr-sub { font-size: 13px; opacity: 0.92; margin-top: 2px; }
 .hdr-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -774,23 +797,12 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         </div>
       </div>
 
-      <div id="schClientsBox">
+            <div id="schClientsBox">
         <div class="card">
           <h4>Карточка ученика и управление абонементом</h4>
-          <div class="row" style="margin-bottom:10px;">
-            <button type="button" class="btn-g btn-sm" id="clFilterAllBtn" onclick="setClientSubMode('all')">👥 Все ученики</button>
-            <button type="button" class="btn-p btn-sm" id="clFilterDebtBtn" onclick="setClientSubMode('debt')">⚠ Долги и истекающие</button>
-          </div>
-
-          <div id="clAllModeBox" class="hidden">
-            <input type="text" id="schClientSearch" placeholder="🔍 Поиск по фамилии или имени ученика..." oninput="onSchoolClientSearch()">
-            <select id="schClientSelect" style="margin-top:8px;" onchange="renderSelectedClientCard()"></select>
-            <div id="schSelectedClientDetail" style="margin-top:12px;"></div>
-          </div>
-
-          <div id="clDebtModeBox">
-            <div id="schDebtList"></div>
-          </div>
+          <input type="text" id="schClientSearch" autocomplete="off" placeholder="🔍 Начните вводить фамилию или имя ученика..." oninput="onSchoolClientSearch()" onfocus="openSchoolClientCombo()">
+          <div id="schClientComboMenu" class="combo-menu hidden"></div>
+          <div id="schSelectedClientDetail" style="margin-top:12px;"></div>
         </div>
       </div>
 
@@ -906,10 +918,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.9.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.10.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.9.0';
+var APP_VERSION = 'v4.10.0';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxzP8J9CUArUtnp7wfXSQSMw3JLQXxLxeNDFgHo8fo78_NYXY-JetXO2EAl8QiIPnfG3w/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
@@ -956,7 +968,7 @@ var state = {
   teacherTab: 'sched',
   adminTab: 'visits',
   schoolSub: 'clients',
-  clientSubMode: 'debt'
+  selectedSchoolClientPhone: ''
 };
 
 function el(tag, cls, text) {
@@ -1581,6 +1593,11 @@ document.addEventListener('click', function(ev) {
   if (searchInp && menu && !searchInp.contains(ev.target) && !menu.contains(ev.target)) {
     menu.classList.add('hidden');
   }
+  var schInp = document.getElementById('schClientSearch');
+  var schMenu = document.getElementById('schClientComboMenu');
+  if (schInp && schMenu && !schInp.contains(ev.target) && !schMenu.contains(ev.target)) {
+    schMenu.classList.add('hidden');
+  }
   var msBtn = document.getElementById('moveStyleFilterBtn');
   var msMenu = document.getElementById('moveStyleFilterMenu');
   if (msBtn && msMenu && !msBtn.contains(ev.target) && !msMenu.contains(ev.target)) {
@@ -1867,20 +1884,43 @@ function makeAvatarNode(name, photoUrl, isLarge) {
   return el('div', 'avatar' + (isLarge ? ' avatar-lg' : ''), letter);
 }
 
+var modalHistoryPushed = false;
+
 function showModalWithFocus(modal) {
   lastFocusedEl = document.activeElement;
+  var wasHidden = modal.classList.contains('hidden');
   modal.classList.remove('hidden');
+  if (wasHidden && window.history && window.history.pushState) {
+    try {
+      window.history.pushState({ rushModal: true }, '');
+      modalHistoryPushed = true;
+    } catch (e) {}
+  }
   var closeBtn = document.getElementById('uModalCloseBtn');
   if (closeBtn) closeBtn.focus();
 }
 
-function closeUserModal() {
+function closeUserModal(fromPopState) {
   var modal = document.getElementById('userModal');
-  if (modal) modal.classList.add('hidden');
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  if (!fromPopState && modalHistoryPushed && window.history && window.history.back) {
+    modalHistoryPushed = false;
+    try { window.history.back(); } catch (e) {}
+  } else {
+    modalHistoryPushed = false;
+  }
   if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
     lastFocusedEl.focus();
   }
 }
+
+window.addEventListener('popstate', function() {
+  var modal = document.getElementById('userModal');
+  if (modal && !modal.classList.contains('hidden')) {
+    closeUserModal(true);
+  }
+});
 
 function openMoveModal(moveId) {
   var mv = (state.moves || []).find(function(m) { return String(m.moveId) === String(moveId); });
@@ -4348,7 +4388,6 @@ function submitManualVisits() {
 function renderAdmin() {
   if (!state.user) return;
   switchSchoolSub(state.schoolSub);
-  setClientSubMode(state.clientSubMode);
 
   var alertsEl = document.getElementById('admAlertsBox');
   alertsEl.innerHTML = '';
@@ -4371,24 +4410,6 @@ function renderAdmin() {
   });
   if (dupLines.length) {
     alertsEl.appendChild(buildSafeAlertCard('⚠️ Обнаружены вероятные дубликаты учеников:', dupLines));
-  }
-
-  var todayStr = toYMD(new Date());
-  var in3Days = new Date();
-  in3Days.setDate(in3Days.getDate() + 3);
-  var in3Str = toYMD(in3Days);
-
-  var debtLines = [];
-  getClientStudentsOnly().forEach(function(c) {
-    var bal = Number(c.balance || 0);
-    if (bal < 0) {
-      debtLines.push('• ' + c.name + ': долг ' + Math.abs(bal) + ' зан. (с ' + fmtDate(c.creditDate) + ')');
-    } else if (bal > 0 && bal < 999 && c.expireDate && c.expireDate >= todayStr && c.expireDate <= in3Str) {
-      debtLines.push('• ' + c.name + ': остаток ' + bal + ' зан. сгорает ' + fmtDate(c.expireDate));
-    }
-  });
-  if (debtLines.length) {
-    alertsEl.appendChild(buildSafeAlertCard('📋 Долги и истекающие абонементы:', debtLines));
   }
 
   var selClass = document.getElementById('admManualClass');
@@ -4869,8 +4890,7 @@ function renderAdminSchoolAndReports() {
   });
 
   renderUnifiedNotifsList('adminNotifsList', null);
-  onSchoolClientSearch();
-  renderAdminDebtClientsList();
+  onSchoolClientSearch(false);
 
   var mSel = document.getElementById('repMonthSelect');
   var prevM = mSel.value;
@@ -4891,62 +4911,18 @@ function renderAdminSchoolAndReports() {
   renderAdminReports();
 }
 
-function renderAdminDebtClientsList() {
-  var box = document.getElementById('schDebtList');
-  if (!box) return;
-  box.innerHTML = '';
-
-  var todayStr = toYMD(new Date());
-  var in3Days = new Date();
-  in3Days.setDate(in3Days.getDate() + 3);
-  var in3Str = toYMD(in3Days);
-
-  var problemClients = getClientStudentsOnly().filter(function(c) {
-    var bal = Number(c.balance || 0);
-    if (bal < 0) return true;
-    if (bal > 0 && bal < 999 && c.expireDate && c.expireDate <= in3Str) return true;
-    return false;
-  });
-
-  if (!problemClients.length) {
-    box.appendChild(el('div', 'hint', 'Учеников с долгами или сгорающими абонементами нет.'));
-    return;
-  }
-
-  problemClients.forEach(function(cl) {
-    var row = el('div', 'row');
-    row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--b);justify-content:space-between;';
-    var left = el('div');
-    left.style.flex = '1';
-    left.appendChild(makeClientLink(cl.name, cl.phone));
-    var bal = Number(cl.balance || 0);
-    var desc = bal < 0
-      ? (' • Долг: ' + Math.abs(bal) + ' зан. (с ' + fmtDate(cl.creditDate) + ')')
-      : (' • Остаток ' + bal + ' зан. до ' + fmtDate(cl.expireDate));
-    var sub = el('div', '', desc);
-    sub.style.cssText = 'font-size:12.5px;color:' + (bal < 0 ? '#b91c1c' : '#b45309') + ';';
-    left.appendChild(sub);
-    row.appendChild(left);
-
-    var bOpen = el('button', 'btn-g btn-sm', 'Открыть');
-    bOpen.type = 'button';
-    bOpen.onclick = function() {
-      setClientSubMode('all');
-      var sel = document.getElementById('schClientSelect');
-      if (sel) sel.value = cl.phone;
-      renderSelectedClientCard();
-    };
-    row.appendChild(bOpen);
-    box.appendChild(row);
-  });
+function openSchoolClientCombo() {
+  var menu = document.getElementById('schClientComboMenu');
+  if (menu) menu.classList.remove('hidden');
+  onSchoolClientSearch(true);
 }
 
-function onSchoolClientSearch() {
-  var q = normStr(document.getElementById('schClientSearch').value);
-  var sel = document.getElementById('schClientSelect');
-  var prevVal = sel.value;
-  sel.innerHTML = '';
+function onSchoolClientSearch(forceOpen) {
+  var searchInp = document.getElementById('schClientSearch');
+  var menu = document.getElementById('schClientComboMenu');
+  if (!menu) return;
 
+  var q = searchInp ? normStr(searchInp.value) : '';
   var list = getClientStudentsOnly().filter(function(c) {
     if (!q) return true;
     return normStr(c.name).indexOf(q) !== -1 || String(c.phone || '').indexOf(q) !== -1;
@@ -4954,29 +4930,56 @@ function onSchoolClientSearch() {
     return String(a.name || '').localeCompare(String(b.name || ''));
   });
 
+  menu.innerHTML = '';
+  if (forceOpen || (searchInp && document.activeElement === searchInp) || q.length > 0) {
+    menu.classList.remove('hidden');
+  }
+
+  if (!list.length) {
+    var emptyRow = el('div', '', 'Ученик не найден');
+    emptyRow.style.cssText = 'padding:10px 12px;font-size:13.5px;color:var(--m);';
+    menu.appendChild(emptyRow);
+    renderSelectedClientCard();
+    return;
+  }
+
+  if (!state.selectedSchoolClientPhone && list.length) {
+    state.selectedSchoolClientPhone = String(list[0].phone);
+  }
+
   list.forEach(function(c) {
+    var ph = String(c.phone);
+    var isPicked = (ph === String(state.selectedSchoolClientPhone));
+    var item = el('button', 'combo-item' + (isPicked ? ' picked' : ''));
+    item.type = 'button';
+    item.appendChild(el('span', '', c.name + ' (+' + ph + ')' + (isPicked ? ' ✔' : '')));
+
     var bal = Number(c.balance || 0);
     var balLbl = bal >= 999 ? '∞' : (bal + ' зан.');
-    var opt = el('option', '', c.name + ' (+' + c.phone + ') — ' + balLbl);
-    opt.value = c.phone;
-    sel.appendChild(opt);
+    var bBadge = el('span', 'badge ' + (bal > 0 ? 'badge-ok' : (bal < 0 ? 'badge-err' : '')), balLbl);
+    bBadge.style.margin = '0';
+    item.appendChild(bBadge);
+
+    item.onclick = function() {
+      state.selectedSchoolClientPhone = ph;
+      if (searchInp) searchInp.value = c.name;
+      menu.classList.add('hidden');
+      renderSelectedClientCard();
+    };
+    menu.appendChild(item);
   });
 
-  if (prevVal && list.some(function(c) { return c.phone === prevVal; })) {
-    sel.value = prevVal;
-  }
   renderSelectedClientCard();
 }
 
 function renderSelectedClientCard() {
   var box = document.getElementById('schSelectedClientDetail');
-  var sel = document.getElementById('schClientSelect');
   box.innerHTML = '';
-  if (!sel || !sel.value) return;
+  var targetPh = String(state.selectedSchoolClientPhone || '');
+  if (!targetPh) return;
 
-  var cl = (state.clients || []).find(function(c) { return String(c.phone) === String(sel.value); });
+  var cl = (state.clients || []).find(function(c) { return String(c.phone) === targetPh; });
   if (!cl) return;
-
   var topRow = el('div', 'row');
   topRow.style.justifyContent = 'flex-start';
   var clAv = makeAvatarNode(cl.name, cl.photo, false);
@@ -5258,30 +5261,87 @@ function openPhotoLightbox(photoUrl, personName) {
   var d = now.getDate();
   var theme = null;
 
-  if (m === 11 || (m === 0 && d <= 14)) {
+  // Главные праздники
+  if ((m === 11 && d >= 10) || (m === 0 && d <= 14)) {
     theme = {
       bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)',
       shadow: '0 3px 12px rgba(29, 78, 216, 0.35)',
-      emoji: '❄️🎄 '
+      emoji: '❄️🎄 ',
+      particles: ['❄️', '✨', '❄️']
     };
-  } else if (m === 1 && d >= 10 && d <= 16) {
+  } else if (m === 1 && d >= 11 && d <= 15) {
     theme = {
       bg: 'linear-gradient(135deg, #be123c, #ec4899)',
       shadow: '0 3px 12px rgba(225, 29, 72, 0.35)',
-      emoji: '💖 '
+      emoji: '💖 ',
+      particles: ['💖', '✨', '💕']
+    };
+  } else if (m === 1 && d >= 21 && d <= 24) {
+    theme = {
+      bg: 'linear-gradient(135deg, #1e293b, #0369a1)',
+      shadow: '0 3px 12px rgba(3, 105, 161, 0.35)',
+      emoji: '⭐ ',
+      particles: ['⭐', '✨']
     };
   } else if (m === 2 && d >= 5 && d <= 10) {
     theme = {
       bg: 'linear-gradient(135deg, #c026d3, #f43f5e)',
       shadow: '0 3px 12px rgba(192, 38, 211, 0.35)',
-      emoji: '🌷 '
+      emoji: '🌷 ',
+      particles: ['🌷', '🌸', '✨']
+    };
+  } else if (m === 4 && d >= 7 && d <= 10) {
+    theme = {
+      bg: 'linear-gradient(135deg, #7c2d12, #d97706)',
+      shadow: '0 3px 12px rgba(217, 119, 6, 0.35)',
+      emoji: '🎖️ ',
+      particles: ['⭐', '✨']
+    };
+  } else if (m === 5 && d === 12) {
+    theme = {
+      bg: 'linear-gradient(135deg, #1d4ed8, #dc2626)',
+      shadow: '0 3px 12px rgba(29, 78, 216, 0.35)',
+      emoji: '🇷🇺 ',
+      particles: ['✨']
     };
   } else if (m === 9 && d >= 25) {
     theme = {
       bg: 'linear-gradient(135deg, #1e1b4b, #ea580c)',
       shadow: '0 3px 12px rgba(234, 88, 12, 0.35)',
-      emoji: '🎃 '
+      emoji: '🎃 ',
+      particles: ['🍂', '✨']
     };
+  } else {
+    // Времена года (в обычные дни)
+    if (m === 11 || m === 0 || m === 1) {
+      theme = {
+        bg: 'linear-gradient(135deg, #312e81, #2563eb)',
+        shadow: '0 3px 10px rgba(37, 99, 235, 0.25)',
+        emoji: '❄️ ',
+        particles: ['❄️']
+      };
+    } else if (m >= 2 && m <= 4) {
+      theme = {
+        bg: 'linear-gradient(135deg, #6d28d9, #db2777)',
+        shadow: '0 3px 10px rgba(219, 39, 119, 0.25)',
+        emoji: '🌸 ',
+        particles: ['🌸']
+      };
+    } else if (m >= 5 && m <= 7) {
+      theme = {
+        bg: 'linear-gradient(135deg, #6d28d9, #059669)',
+        shadow: '0 3px 10px rgba(5, 150, 105, 0.25)',
+        emoji: '☀️ ',
+        particles: ['✨']
+      };
+    } else {
+      theme = {
+        bg: 'linear-gradient(135deg, #5b21b6, #d97706)',
+        shadow: '0 3px 10px rgba(217, 119, 6, 0.25)',
+        emoji: '🍂 ',
+        particles: ['🍂']
+      };
+    }
   }
 
   if (theme) {
@@ -5290,6 +5350,20 @@ function openPhotoLightbox(photoUrl, personName) {
     var tEl = hdr.querySelector('.hdr-title');
     if (tEl && tEl.textContent.indexOf(theme.emoji.trim()) === -1) {
       tEl.textContent = theme.emoji + tEl.textContent;
+    }
+    if (theme.particles && theme.particles.length) {
+      var layer = document.createElement('div');
+      layer.className = 'hdr-deco-layer';
+      for (var i = 0; i < 6; i++) {
+        var sp = document.createElement('span');
+        sp.className = 'hdr-particle';
+        sp.textContent = theme.particles[i % theme.particles.length];
+        sp.style.left = (8 + i * 16) + '%';
+        sp.style.animationDuration = (5 + (i % 3) * 1.8) + 's';
+        sp.style.animationDelay = (i * 0.9) + 's';
+        layer.appendChild(sp);
+      }
+      hdr.insertBefore(layer, hdr.firstChild);
     }
   }
 })();
