@@ -874,10 +874,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.7.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.8.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.7.0';
+var APP_VERSION = 'v4.8.0';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwEauteADBK87vS3e7UNIR4qbMzZD8x5nLb55sZdWnVK-LV1YGZpxeI5VXKUHjsVYX2/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
@@ -2581,17 +2581,97 @@ function renderLessonMovesBlock(parent, classId, ymd) {
     });
   }
 
-  if (canEdit && (state.moves || []).length) {
-    var sel = el('select');
-    sel.style.marginTop = '8px';
-    (state.moves || []).slice().sort(function(a, b) {
-      return String(a.title || '').localeCompare(String(b.title || ''));
-    }).forEach(function(mv) {
-      var o = el('option', '', mv.title + (mv.style ? (' (' + mv.style + ')') : ''));
-      o.value = mv.moveId;
-      sel.appendChild(o);
+   if (canEdit && (state.moves || []).length) {
+    var pickerWrap = el('div');
+    pickerWrap.style.marginTop = '8px';
+
+    var selStyleFilter = el('select');
+    var allOpt = el('option', '', '🎛 Все стили (фильтр)');
+    allOpt.value = '';
+    selStyleFilter.appendChild(allOpt);
+    getAllMoveStyles().forEach(function(stName) {
+      var o = el('option', '', stName);
+      o.value = stName;
+      selStyleFilter.appendChild(o);
     });
-    box.appendChild(sel);
+    pickerWrap.appendChild(selStyleFilter);
+
+    var inpMoveSearch = el('input');
+    inpMoveSearch.type = 'text';
+    inpMoveSearch.autocomplete = 'off';
+    inpMoveSearch.placeholder = '🔍 Начните вводить название связки или тег...';
+    inpMoveSearch.style.marginTop = '6px';
+    pickerWrap.appendChild(inpMoveSearch);
+
+    var moveComboMenu = el('div', 'combo-menu hidden');
+    pickerWrap.appendChild(moveComboMenu);
+
+    var pickedMoveId = '';
+
+    function renderLessonMoveCombo(forceOpen) {
+      var stFilter = normStr(selStyleFilter.value);
+      var q = normStr(inpMoveSearch.value);
+
+      var matches = (state.moves || []).filter(function(mv) {
+        if (stFilter && normStr(mv.style) !== stFilter) return false;
+        if (!q) return true;
+        return normStr(mv.title).indexOf(q) !== -1 ||
+               normStr(mv.style).indexOf(q) !== -1 ||
+               normStr(mv.tags).indexOf(q) !== -1;
+      }).sort(function(a, b) {
+        return String(a.title || '').localeCompare(String(b.title || ''));
+      });
+
+      moveComboMenu.innerHTML = '';
+      if (forceOpen || document.activeElement === inpMoveSearch || q.length > 0 || stFilter) {
+        moveComboMenu.classList.remove('hidden');
+      }
+
+      if (!matches.length) {
+        var emptyRow = el('div', '', 'Связка не найдена');
+        emptyRow.style.cssText = 'padding:10px 12px;font-size:13.5px;color:var(--m);';
+        moveComboMenu.appendChild(emptyRow);
+        return;
+      }
+
+      matches.forEach(function(mv) {
+        var isPicked = (String(pickedMoveId) === String(mv.moveId));
+        var item = el('button', 'combo-item' + (isPicked ? ' picked' : ''));
+        item.type = 'button';
+        item.appendChild(el('span', '', mv.title + (isPicked ? ' ✔' : '')));
+        if (mv.style) {
+          var bSt = el('span', 'badge', mv.style);
+          bSt.style.margin = '0';
+          item.appendChild(bSt);
+        }
+        item.onclick = function() {
+          pickedMoveId = mv.moveId;
+          inpMoveSearch.value = mv.title + (mv.style ? (' (' + mv.style + ')') : '');
+          moveComboMenu.classList.add('hidden');
+        };
+        moveComboMenu.appendChild(item);
+      });
+    }
+
+    selStyleFilter.onchange = function() {
+      pickedMoveId = '';
+      inpMoveSearch.value = '';
+      renderLessonMoveCombo(true);
+    };
+    inpMoveSearch.oninput = function() {
+      pickedMoveId = '';
+      renderLessonMoveCombo(true);
+    };
+    inpMoveSearch.onfocus = function() {
+      renderLessonMoveCombo(true);
+    };
+    document.addEventListener('click', function(ev) {
+      if (!pickerWrap.contains(ev.target)) {
+        moveComboMenu.classList.add('hidden');
+      }
+    });
+
+    box.appendChild(pickerWrap);
 
     var inpNote = el('input');
     inpNote.type = 'text';
@@ -2611,11 +2691,15 @@ function renderLessonMovesBlock(parent, classId, ymd) {
     var bAdd = el('button', 'btn-p btn-sm', '+ Привязать связку');
     bAdd.type = 'button';
     bAdd.onclick = function() {
+      if (!pickedMoveId) {
+        showToast('Выберите связку из выпадающего списка', true);
+        return;
+      }
       api({
         action: 'link_lesson_move',
         classId: classId,
         date: ymd,
-        moveId: sel.value,
+        moveId: pickedMoveId,
         note: inpNote.value.trim(),
         notify: chkNotify.checked ? '1' : '0'
       }, function() {
