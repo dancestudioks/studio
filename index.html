@@ -874,10 +874,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.6.5</div>
+<div class="app-ver" id="appVerBadge">UI v4.6.6</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.6.5';
+var APP_VERSION = 'v4.6.6';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwEauteADBK87vS3e7UNIR4qbMzZD8x5nLb55sZdWnVK-LV1YGZpxeI5VXKUHjsVYX2/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
@@ -2078,6 +2078,38 @@ function openLessonRosterModal(s, allowBooking) {
         listWrap.appendChild(chip);
       });
       bodyEl.appendChild(listWrap);
+    }
+    if (state.user && state.user.role === 'admin') {
+      var admSlotBox = el('div');
+      admSlotBox.style.marginTop = '12px';
+
+      var bAdminCancelSlot = el(
+        'button',
+        canceledInfo ? 'btn-s' : 'btn-w',
+        canceledInfo ? 'Вернуть урок ' + fmtDate(s.date) : 'Отменить урок ' + fmtDate(s.date)
+      );
+      bAdminCancelSlot.type = 'button';
+      bAdminCancelSlot.style.width = '100%';
+      bAdminCancelSlot.onclick = function() {
+        if (canceledInfo) {
+          api({ action: 'restore_lesson_slot', classId: s.classId, date: s.date }, function() {
+            closeUserModal();
+            showToast('Урок возвращён в расписание.');
+            refreshAppData(false);
+          });
+        } else {
+          var reason = window.prompt('Причина отмены урока ' + fmtDate(s.date) + ' (необязательно):', '');
+          if (reason === null) return;
+          api({ action: 'cancel_lesson_slot', classId: s.classId, date: s.date, reason: reason.trim() }, function() {
+            closeUserModal();
+            showToast('Урок отменён, записавшимся отправлены уведомления.');
+            refreshAppData(false);
+          });
+        }
+      };
+
+      admSlotBox.appendChild(bAdminCancelSlot);
+      bodyEl.appendChild(admSlotBox);
     }
 
     if (allowBooking && state.user && state.user.role === 'client') {
