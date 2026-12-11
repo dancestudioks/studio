@@ -5724,15 +5724,8 @@ function openPhotoLightbox(photoUrl, personName) {
     hdr.insertBefore(layer, hdr.firstChild);
   }
 
-  var pIdx = Math.floor(Math.random() * cfg.presets.length);
+    var pIdx = Math.floor(Math.random() * cfg.presets.length);
   spawnWeather(cfg.presets[pIdx]);
-
-  if (cfg.presets.length > 1) {
-    setInterval(function() {
-      pIdx = (pIdx + 1) % cfg.presets.length;
-      spawnWeather(cfg.presets[pIdx]);
-    }, 18000);
-  }
 })();
 
 (function initRushHomeIcon() {
