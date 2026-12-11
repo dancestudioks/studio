@@ -43,13 +43,16 @@ body {
 }
 .app-ver {
   position: fixed;
-  left: 8px;
-  bottom: calc(68px + env(safe-area-inset-bottom));
+  left: 10px;
+  bottom: calc(82px + env(safe-area-inset-bottom));
   font-size: 11px;
   color: var(--m);
-  opacity: 0.7;
+  background: rgba(241, 245, 249, 0.85);
+  padding: 2px 6px;
+  border-radius: 6px;
+  opacity: 0.85;
   pointer-events: none;
-  z-index: 41;
+  z-index: 46;
 }
 body.busy button {
   opacity: 0.65;
