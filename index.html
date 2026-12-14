@@ -437,7 +437,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
   <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbwrRXZ12X8OPS4hzhYpJ6RALv6AK-M8wUUG3CcAaRg5dXLU39ooBCcJZuWiqxDgDcnrYA/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxTSMiuDcEB9YsyGHxmPdPXzYRA9dtScCFTahnL6x3ndrgzxDDpSbEQ2PTinUz4egKBcw/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -973,12 +973,12 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.12.1</div>
+<div class="app-ver" id="appVerBadge">UI v4.12.2</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.12.1';
+var APP_VERSION = 'v4.12.2';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwrRXZ12X8OPS4hzhYpJ6RALv6AK-M8wUUG3CcAaRg5dXLU39ooBCcJZuWiqxDgDcnrYA/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxTSMiuDcEB9YsyGHxmPdPXzYRA9dtScCFTahnL6x3ndrgzxDDpSbEQ2PTinUz4egKBcw/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -4896,20 +4896,46 @@ function submitManualVisits() {
   }
 
   var pickedList = manualSelectedPhones.slice();
+  var alreadyMarkedNames = [];
+  pickedList.forEach(function(ph) {
+    var dup = (state.visits || []).find(function(v) {
+      if (String(v.phone) !== String(ph)) return false;
+      if (v.date !== info.date) return false;
+      if (v.status !== 'visited' && v.status !== 'confirmed') return false;
+      var sameClass = (info.classId && info.classId !== 'CUSTOM' && String(v.classId) === String(info.classId));
+      var sameTime = (info.time && v.time && normalizeTimeClient(v.time) === normalizeTimeClient(info.time));
+      return sameClass || sameTime;
+    });
+    if (dup) {
+      var clObj = (state.clients || []).find(function(c) { return String(c.phone) === String(ph); });
+      alreadyMarkedNames.push(clObj ? clObj.name : ph);
+    }
+  });
+
+  if (alreadyMarkedNames.length === pickedList.length) {
+    showToast('⚠️ Ученик уже отмечен на этот урок (' + alreadyMarkedNames.join(', ') + '). Повторная отметка не ставится!', true);
+    return;
+  }
+
   api({
     action: 'admin_manual_visit', phones: pickedList.join(','), classId: info.classId,
     date: info.date, time: info.time, day: info.day, title: info.title,
     teacher: info.teacher, location: info.location
-  }, function() {
+  }, function(res) {
     manualSelectedPhones = [];
     renderManualPickedChips();
     var sInp = document.getElementById('admManualSearch');
     if (sInp) sInp.value = '';
     var menu = document.getElementById('admManualComboMenu');
     if (menu) menu.classList.add('hidden');
-    showToast('Посещение отмечено (' + pickedList.length + ' чел.)!');
+    if (res && res.warning) {
+      showToast(res.warning, true);
+    } else {
+      showToast('Посещение отмечено (' + ((res && res.confirmedCount) || pickedList.length) + ' чел.)!');
+    }
     refreshAppData(false);
   });
+
 }
 
 function renderAdmin() {
@@ -5015,6 +5041,19 @@ function renderAdmin() {
       var bOk = el('button', 'btn-s', '✅ Пришел');
       bOk.type = 'button';
       bOk.onclick = function() {
+        var dupVis = (state.visits || []).find(function(x) {
+          if (String(x.visitId) === String(v.visitId)) return false;
+          if (String(x.phone) !== String(v.phone)) return false;
+          if (x.date !== v.date) return false;
+          if (x.status !== 'visited' && x.status !== 'confirmed') return false;
+          var sameClass = (v.classId && v.classId !== 'CUSTOM' && String(x.classId) === String(v.classId));
+          var sameTime = (v.time && x.time && normalizeTimeClient(x.time) === normalizeTimeClient(v.time));
+          return sameClass || sameTime;
+        });
+        if (dupVis) {
+          showToast('⚠️ У ученика ' + (v.clientName || v.phone) + ' уже стоит отметка о посещении этого урока (' + fmtDate(v.date) + ' ' + (v.time || '') + ')!', true);
+          return;
+        }
         api({
           action: 'confirm_visit', visitId: v.visitId, classId: v.classId,
           phone: v.phone, date: v.date, day: v.day || getRuDayShort(v.date)
@@ -5023,6 +5062,7 @@ function renderAdmin() {
           refreshAppData(false);
         });
       };
+
       var bNo = el('button', 'btn-d', '❌ Не пришел');
       bNo.type = 'button';
       bNo.onclick = function() {
