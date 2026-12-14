@@ -437,7 +437,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
   <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbzl7VLxa_YHmVoCdImCX1VqGc8EPLn2H4M4O3rwTF9WZW_M7ykTDDw1Dm3FDCvLax8ESw/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyJ55C9k4rxTSKyqscKdUMr2Pbg8_NADswe2VhYloJoH5dcR91yDne1RXDcxeFCCOoyfw/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -973,12 +973,12 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.12.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.12.1</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.12.0';
+var APP_VERSION = 'v4.12.1';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzl7VLxa_YHmVoCdImCX1VqGc8EPLn2H4M4O3rwTF9WZW_M7ykTDDw1Dm3FDCvLax8ESw/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyJ55C9k4rxTSKyqscKdUMr2Pbg8_NADswe2VhYloJoH5dcR91yDne1RXDcxeFCCOoyfw/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -3163,9 +3163,73 @@ function renderGuestViews() {
       inpFromPhone.placeholder = 'Ваш телефон (79991234567)';
       inpFromPhone.style.marginTop = '6px';
 
-      var inpToName = el('input');
-      inpToName.placeholder = 'Кому подарок (ФИО получателя)';
+            var inpToName = el('input');
+      inpToName.autocomplete = 'off';
+      inpToName.placeholder = '🔍 Кому подарок: выберите из списка или впишите ФИО';
       inpToName.style.marginTop = '6px';
+
+      var gGiftComboMenu = el('div', 'combo-menu hidden');
+      var gGiftPickedBadge = el('div', 'badge badge-ok hidden', '');
+      gGiftPickedBadge.style.marginTop = '6px';
+
+      function renderGuestGiftCombo(forceOpen) {
+        var q = normStr(inpToName.value);
+        var candidates = (state.clients || [])
+          .filter(function(cl) { return cl && cl.name; })
+          .filter(function(cl) {
+            if (!q) return true;
+            return normStr(cl.name).indexOf(q) !== -1;
+          })
+          .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+
+        gGiftComboMenu.innerHTML = '';
+        if (!forceOpen && !q) {
+          gGiftComboMenu.classList.add('hidden');
+          return;
+        }
+        gGiftComboMenu.classList.remove('hidden');
+
+        if (!candidates.length) {
+          var manualHint = el('div', '', '✍️ Ученика нет в базе — просто оставьте вписанное ФИО ниже');
+          manualHint.style.cssText = 'padding:10px 12px;font-size:13px;color:var(--p);background:#faf5ff;';
+          gGiftComboMenu.appendChild(manualHint);
+          return;
+        }
+
+        candidates.forEach(function(cl) {
+          var item = el('button', 'combo-item');
+          item.type = 'button';
+          item.appendChild(el('span', '', cl.name));
+          var bReg = el('span', 'badge badge-ok', 'Ученик');
+          bReg.style.margin = '0';
+          item.appendChild(bReg);
+          item.onclick = function(ev) {
+            ev.stopPropagation();
+            inpToName.value = cl.name || '';
+            gGiftPickedBadge.textContent = '✔ Выбран ученик из базы: ' + cl.name;
+            gGiftPickedBadge.classList.remove('hidden');
+            gGiftComboMenu.classList.add('hidden');
+          };
+          gGiftComboMenu.appendChild(item);
+        });
+      }
+
+      inpToName.oninput = function() {
+        gGiftPickedBadge.classList.add('hidden');
+        renderGuestGiftCombo(true);
+      };
+      inpToName.onfocus = function() {
+        renderGuestGiftCombo(true);
+      };
+      inpToName.onclick = function(ev) {
+        ev.stopPropagation();
+        renderGuestGiftCombo(true);
+      };
+      document.addEventListener('click', function(ev) {
+        if (!giftBox.contains(ev.target)) {
+          gGiftComboMenu.classList.add('hidden');
+        }
+      });
 
       var inpToPhone = el('input');
       inpToPhone.type = 'tel';
@@ -3197,6 +3261,7 @@ function renderGuestViews() {
           giftBox.classList.add('hidden');
           inpToName.value = '';
           inpToPhone.value = '';
+          gGiftPickedBadge.classList.add('hidden');
           showToast('Заявка на подарочный абонемент отправлена администратору!');
         });
       };
@@ -3204,6 +3269,8 @@ function renderGuestViews() {
       giftBox.appendChild(inpFromName);
       giftBox.appendChild(inpFromPhone);
       giftBox.appendChild(inpToName);
+      giftBox.appendChild(gGiftComboMenu);
+      giftBox.appendChild(gGiftPickedBadge);
       giftBox.appendChild(inpToPhone);
       giftBox.appendChild(bSendGift);
       c.appendChild(giftBox);
