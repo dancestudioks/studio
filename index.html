@@ -437,7 +437,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
   <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyJ55C9k4rxTSKyqscKdUMr2Pbg8_NADswe2VhYloJoH5dcR91yDne1RXDcxeFCCOoyfw/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbwt0rmfKCFzbUCREL0F5aAVmi40amLfVTsEawXjCvOxmI3GxY0p65-6RIBBkmRvNdMVRA/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -978,7 +978,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <script>
 var APP_VERSION = 'v4.12.1';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyJ55C9k4rxTSKyqscKdUMr2Pbg8_NADswe2VhYloJoH5dcR91yDne1RXDcxeFCCOoyfw/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwt0rmfKCFzbUCREL0F5aAVmi40amLfVTsEawXjCvOxmI3GxY0p65-6RIBBkmRvNdMVRA/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -3172,10 +3172,16 @@ function renderGuestViews() {
       var gGiftPickedBadge = el('div', 'badge badge-ok hidden', '');
       gGiftPickedBadge.style.marginTop = '6px';
 
-      function renderGuestGiftCombo(forceOpen) {
+            function renderGuestGiftCombo(forceOpen) {
         var q = normStr(inpToName.value);
         var candidates = (state.clients || [])
-          .filter(function(cl) { return cl && cl.name; })
+          .filter(function(cl) {
+            if (!cl || !cl.name) return false;
+            var nm = String(cl.name).trim();
+            if (!/[а-яА-Яa-zA-Z]/.test(nm)) return false;
+            if (cl.role && String(cl.role).toLowerCase() !== 'client') return false;
+            return true;
+          })
           .filter(function(cl) {
             if (!q) return true;
             return normStr(cl.name).indexOf(q) !== -1;
@@ -3190,23 +3196,21 @@ function renderGuestViews() {
         gGiftComboMenu.classList.remove('hidden');
 
         if (!candidates.length) {
-          var manualHint = el('div', '', '✍️ Ученика нет в базе — просто оставьте вписанное ФИО ниже');
+          var manualHint = el('div', '', '✍️ Ученика нет в базе — просто оставьте вписанное ФИО');
           manualHint.style.cssText = 'padding:10px 12px;font-size:13px;color:var(--p);background:#faf5ff;';
           gGiftComboMenu.appendChild(manualHint);
           return;
         }
 
         candidates.forEach(function(cl) {
+          var cleanName = String(cl.name).trim();
           var item = el('button', 'combo-item');
           item.type = 'button';
-          item.appendChild(el('span', '', cl.name));
-          var bReg = el('span', 'badge badge-ok', 'Ученик');
-          bReg.style.margin = '0';
-          item.appendChild(bReg);
+          item.appendChild(el('span', '', cleanName));
           item.onclick = function(ev) {
             ev.stopPropagation();
-            inpToName.value = cl.name || '';
-            gGiftPickedBadge.textContent = '✔ Выбран ученик из базы: ' + cl.name;
+            inpToName.value = cleanName;
+            gGiftPickedBadge.textContent = '✔ Получатель: ' + cleanName;
             gGiftPickedBadge.classList.remove('hidden');
             gGiftComboMenu.classList.add('hidden');
           };
@@ -3654,23 +3658,24 @@ function renderClientIndAndSubs() {
 
   var giftComboMenu = el('div', 'combo-menu hidden');
 
-  var inpGiftToPhone = el('input');
-  inpGiftToPhone.type = 'tel';
-  inpGiftToPhone.inputMode = 'numeric';
-  inpGiftToPhone.placeholder = 'Телефон получателя (подставится сам или впишите)';
-  inpGiftToPhone.style.marginTop = '6px';
+    var inpGiftToPhone = el('input');
+  inpGiftToPhone.type = 'hidden';
+  inpGiftToPhone.value = '';
 
   var giftPickedBadge = el('div', 'badge badge-ok hidden', '');
   giftPickedBadge.style.marginTop = '6px';
 
-    function renderGiftRecipientCombo(forceOpen) {
+  function renderGiftRecipientCombo(forceOpen) {
     var q = normStr(inpGiftToName.value);
     var myNormName = normStr(u.name);
     var candidates = (state.clients || [])
       .filter(function(c) {
         if (!c || !c.name) return false;
+        var nm = String(c.name).trim();
+        if (!/[а-яА-Яa-zA-Z]/.test(nm)) return false;
+        if (c.role && String(c.role).toLowerCase() !== 'client') return false;
         if (c.id && u.id && String(c.id) === String(u.id)) return false;
-        if (myNormName && normStr(c.name) === myNormName) return false;
+        if (myNormName && normStr(nm) === myNormName) return false;
         return true;
       })
       .filter(function(c) {
@@ -3687,24 +3692,22 @@ function renderClientIndAndSubs() {
     giftComboMenu.classList.remove('hidden');
 
     if (!candidates.length) {
-      var manualHint = el('div', '', '✍️ Ученика нет в базе — просто оставьте вписанное ФИО ниже');
+      var manualHint = el('div', '', '✍️ Ученика нет в базе — просто оставьте вписанное ФИО');
       manualHint.style.cssText = 'padding:10px 12px;font-size:13px;color:var(--p);background:#faf5ff;';
       giftComboMenu.appendChild(manualHint);
       return;
     }
 
     candidates.forEach(function(c) {
+      var cleanName = String(c.name).trim();
       var item = el('button', 'combo-item');
       item.type = 'button';
-      item.appendChild(el('span', '', c.name));
-      var bReg = el('span', 'badge badge-ok', 'Ученик');
-      bReg.style.margin = '0';
-      item.appendChild(bReg);
+      item.appendChild(el('span', '', cleanName));
       item.onclick = function(ev) {
         ev.stopPropagation();
-        inpGiftToName.value = c.name || '';
-        inpGiftToPhone.value = c.phone || '';
-        giftPickedBadge.textContent = '✔ Выбран ученик из базы: ' + c.name;
+        inpGiftToName.value = cleanName;
+        inpGiftToPhone.value = '';
+        giftPickedBadge.textContent = '✔ Получатель: ' + cleanName;
         giftPickedBadge.classList.remove('hidden');
         giftComboMenu.classList.add('hidden');
       };
