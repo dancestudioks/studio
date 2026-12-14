@@ -3596,10 +3596,16 @@ function renderClientIndAndSubs() {
   var giftPickedBadge = el('div', 'badge badge-ok hidden', '');
   giftPickedBadge.style.marginTop = '6px';
 
-  function renderGiftRecipientCombo(forceOpen) {
+    function renderGiftRecipientCombo(forceOpen) {
     var q = normStr(inpGiftToName.value);
+    var myNormName = normStr(u.name);
     var candidates = (state.clients || [])
-      .filter(function(c) { return c.id && String(c.id) !== String(u.id); })
+      .filter(function(c) {
+        if (!c || !c.name) return false;
+        if (c.id && u.id && String(c.id) === String(u.id)) return false;
+        if (myNormName && normStr(c.name) === myNormName) return false;
+        return true;
+      })
       .filter(function(c) {
         if (!q) return true;
         return normStr(c.name).indexOf(q) !== -1;
@@ -3691,12 +3697,17 @@ function renderClientIndAndSubs() {
           var defOpt = el('option', '', '— Выберите партнёра —');
           defOpt.value = '';
           selPartner.appendChild(defOpt);
-          (state.clients || [])
-            .filter(function(c) { return c.id && String(c.id) !== String(u.id); })
+                    (state.clients || [])
+            .filter(function(c) {
+              if (!c || !c.name) return false;
+              if (c.id && u.id && String(c.id) === String(u.id)) return false;
+              if (normStr(c.name) === normStr(u.name)) return false;
+              return true;
+            })
             .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
             .forEach(function(c) {
               var o = el('option', '', c.name);
-              o.value = c.id;
+              o.value = c.id || c.name;
               selPartner.appendChild(o);
             });
           info.appendChild(selPartner);
