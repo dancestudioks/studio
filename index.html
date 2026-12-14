@@ -132,12 +132,25 @@ body.busy button {
   pointer-events: none;
 }
 body.season-winter .card {
-  border-top: 3px solid #e0f2fe;
-  box-shadow: 0 -2px 0 #ffffff, 0 3px 8px rgba(14, 116, 144, 0.08);
+  position: relative;
+  border-top: 4px solid #e0f2fe;
+  box-shadow: 0 -3px 0 #ffffff, 0 4px 10px rgba(14, 116, 144, 0.12);
+}
+body.season-winter .card::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  right: 14px;
+  height: 5px;
+  background: radial-gradient(ellipse at 20% 100%, #ffffff 60%, transparent 65%),
+              radial-gradient(ellipse at 55% 100%, #ffffff 65%, transparent 70%),
+              radial-gradient(ellipse at 85% 100%, #ffffff 55%, transparent 60%);
+  pointer-events: none;
 }
 body.season-winter .bottom-nav {
-  border-top: 3px solid #e0f2fe;
-  box-shadow: 0 -2px 0 #ffffff, 0 -4px 12px rgba(15, 23, 42, 0.08);
+  border-top: 4px solid #e0f2fe;
+  box-shadow: 0 -3px 0 #ffffff, 0 -4px 14px rgba(15, 23, 42, 0.1);
 }
 @keyframes hdrBlizzard {
   0% { transform: translate(35px, -12px) rotate(0deg); opacity: 0; }
@@ -348,6 +361,9 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   padding: 0;
   font-size: 15.5px;
   display: inline;
+  text-align: left;
+  flex: 0 1 auto !important;
+  justify-content: flex-start;
 }
 .avatar {
   width: 38px;
@@ -460,7 +476,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyn52VBJSPGB2mPW-OGmTMsZO1OaHkIFG9KtbG_7nP1ci2bOAnGKsSDFJzNqzB3Rfo-jA/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbyJIFrKePiO1Kru_zgL_m7vXzxmeHki53OQ7CfS7--7KmC3F9EpaK9GucY_YxGU3Jiy1Q/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -993,14 +1009,14 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.11.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.12.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 <script>
-var APP_VERSION = 'v4.11.0';
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyn52VBJSPGB2mPW-OGmTMsZO1OaHkIFG9KtbG_7nP1ci2bOAnGKsSDFJzNqzB3Rfo-jA/exec';
+var APP_VERSION = 'v4.12.0';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyJIFrKePiO1Kru_zgL_m7vXzxmeHki53OQ7CfS7--7KmC3F9EpaK9GucY_YxGU3Jiy1Q/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
-var CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 var sessionEpoch = 1;
 var inFlightMutations = 0;
 var latestReadSeq = 0;
@@ -1663,6 +1679,7 @@ document.addEventListener('keydown', function(ev) {
 });
 
 document.addEventListener('click', function(ev) {
+  if (!document.body.contains(ev.target)) return;
   var searchInp = document.getElementById('admManualSearch');
   var menu = document.getElementById('admManualComboMenu');
   if (searchInp && menu && !searchInp.contains(ev.target) && !menu.contains(ev.target)) {
@@ -2121,6 +2138,89 @@ function openUserModal(phoneOrId) {
     }
     bodyEl.appendChild(subBox);
 
+        bodyEl.appendChild(subBox);
+
+    var bToggleGrant = el('button', 'btn-p btn-sm', '💳 Выдать / продлить абонемент');
+    bToggleGrant.type = 'button';
+    bToggleGrant.style.cssText = 'width:100%;margin-top:8px;';
+    bodyEl.appendChild(bToggleGrant);
+
+    var grantBox = el('div', 'hidden');
+    grantBox.style.cssText = 'background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:10px;margin-top:8px;';
+
+    var selModalTf = el('select');
+    (state.tariffs || []).filter(function(t) { return t.isActive !== 'no'; }).forEach(function(t) {
+      var o = el('option', '', t.name + ' (' + t.price + ' ₽)');
+      o.value = t.tariffId;
+      selModalTf.appendChild(o);
+    });
+    grantBox.appendChild(selModalTf);
+
+    var selModalPartner = el('select');
+    selModalPartner.style.marginTop = '6px';
+    selModalPartner.classList.add('hidden');
+    var defMP = el('option', '', '— Выберите партнёра для парного —');
+    defMP.value = '';
+    selModalPartner.appendChild(defMP);
+    getClientStudentsOnly()
+      .filter(function(x) { return String(x.phone) !== String(cl.phone); })
+      .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
+      .forEach(function(x) {
+        var o = el('option', '', x.name + ' (+' + x.phone + ')');
+        o.value = x.phone;
+        selModalPartner.appendChild(o);
+      });
+    grantBox.appendChild(selModalPartner);
+
+    function syncModalPartnerVis() {
+      var tfObj = (state.tariffs || []).find(function(t) { return String(t.tariffId) === String(selModalTf.value); });
+      var isPair = tfObj && normStr(tfObj.name).indexOf('парн') !== -1;
+      selModalPartner.classList.toggle('hidden', !isPair);
+    }
+    selModalTf.onchange = syncModalPartnerVis;
+    syncModalPartnerVis();
+
+    var bDoGrant = el('button', 'btn-s', 'Начислить абонемент сейчас');
+    bDoGrant.type = 'button';
+    bDoGrant.style.marginTop = '8px';
+    bDoGrant.onclick = function() {
+      var tfObj = (state.tariffs || []).find(function(t) { return String(t.tariffId) === String(selModalTf.value); });
+      var isPair = tfObj && normStr(tfObj.name).indexOf('парн') !== -1;
+      if (isPair && !selModalPartner.value) {
+        showToast('Выберите партнёра для парного абонемента', true);
+        return;
+      }
+      var payload = { action: 'admin_assign_tariff', phone: cl.phone, tariffId: selModalTf.value };
+      if (isPair) payload.partnerPhone = selModalPartner.value;
+      api(payload, function() {
+        closeUserModal();
+        showToast('Абонемент начислен ученику ' + cl.name + '!');
+        refreshAppData(false);
+      });
+    };
+    grantBox.appendChild(bDoGrant);
+
+    var extRowM = el('div', 'row');
+    extRowM.style.marginTop = '8px';
+    var inpExtDaysM = el('input');
+    inpExtDaysM.type = 'number';
+    inpExtDaysM.value = '7';
+    var bDoExtM = el('button', 'btn-g btn-sm', 'Продлить (дн.)');
+    bDoExtM.type = 'button';
+    bDoExtM.onclick = function() {
+      api({ action: 'extend_sub', phone: cl.phone, days: inpExtDaysM.value }, function() {
+        closeUserModal();
+        showToast('Срок абонемента продлён!');
+        refreshAppData(false);
+      });
+    };
+    extRowM.appendChild(inpExtDaysM);
+    extRowM.appendChild(bDoExtM);
+    grantBox.appendChild(extRowM);
+
+    bodyEl.appendChild(grantBox);
+    bToggleGrant.onclick = function() { grantBox.classList.toggle('hidden'); };
+
     var learnedM = getLearnedMovesForPhone(cl.phone);
     if (learnedM.length) {
       var lmHdr = el('h4', '', 'Пройденные связки (' + learnedM.length + ')');
@@ -2477,9 +2577,58 @@ function renderSmart2300Banner() {
         cItems.push('• ' + l.time + ' — ' + l.title + ' (' + l.location + ')');
       }
     });
-    if (cItems.length > 0) {
+       if (cItems.length > 0) {
       cBox.appendChild(buildSafeAlertCard('🔥 Вы записаны на занятия ' + dayWord + ':', cItems));
     }
+
+    // Предлагаем ученику подтвердить посещение по окончании урока (за последние 24 часа)
+    var yestYmd = toYMD(new Date(Date.now() - 86400000));
+    (state.visits || []).forEach(function(v) {
+      if (String(v.phone) !== myPhone || v.status !== 'booked') return;
+      if (getCanceledSlotInfo(v.classId, v.date)) return;
+      if (v.date !== msk.todayYMD && v.date !== yestYmd) return;
+
+      var isFinished = false;
+      if (v.date === yestYmd) {
+        isFinished = true;
+      } else if (v.date === msk.todayYMD && v.time && v.time.indexOf(':') !== -1) {
+        var tp = v.time.split(':');
+        var endMins = Number(tp[0]) * 60 + Number(tp[1] || 0) + 60;
+        if (msk.nowMins >= endMins) isFinished = true;
+      }
+      if (!isFinished) return;
+
+      var checkCard = el('div', 'alert-box');
+      checkCard.style.cssText = 'background:#ecfdf5;border-color:#6ee7b7;border-left-color:#10b981;color:#065f46;';
+      var stTitle = document.createElement('strong');
+      stTitle.textContent = '🙋‍♂️ Урок «' + v.title + '» (' + fmtDate(v.date) + ' ' + (v.time || '') + ') завершился!';
+      checkCard.appendChild(stTitle);
+      checkCard.appendChild(document.createElement('br'));
+      checkCard.appendChild(document.createTextNode('Вы были на этом занятии?'));
+
+      var btnRow = el('div', 'row');
+      btnRow.style.marginTop = '8px';
+      var bYes = el('button', 'btn-s btn-sm', '✅ Да, я был(а)');
+      bYes.type = 'button';
+      bYes.onclick = function() {
+        api({ action: 'client_self_checkin', visitId: v.visitId, phone: myPhone, attended: '1' }, function() {
+          showToast('Спасибо! Посещение подтверждено.');
+          refreshAppData(false);
+        });
+      };
+      var bNo = el('button', 'btn-g btn-sm', '❌ Нет, пропустил(а)');
+      bNo.type = 'button';
+      bNo.onclick = function() {
+        api({ action: 'client_self_checkin', visitId: v.visitId, phone: myPhone, attended: '0' }, function() {
+          showToast('Отмечено как пропуск, занятие не списано.');
+          refreshAppData(false);
+        });
+      };
+      btnRow.appendChild(bYes);
+      btnRow.appendChild(bNo);
+      checkCard.appendChild(btnRow);
+      cBox.appendChild(checkCard);
+    });
   }
 }
 
@@ -3420,42 +3569,75 @@ function renderClientIndAndSubs() {
   giftFormWrap.style.cssText = 'background:#f5f3ff;border:1px dashed #c4b5fd;border-radius:12px;padding:10px;margin-bottom:10px;';
   giftFormWrap.appendChild(el('h4', '', '🎁 Кому дарим абонемент?'));
 
-  var selRecClient = el('select');
-  var optManual = el('option', '', '— Вписать вручную (если нет кабинета) —');
-  optManual.value = '';
-  selRecClient.appendChild(optManual);
-  (state.clients || [])
-    .filter(function(c) { return c.id && String(c.id) !== String(u.id); })
-    .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
-    .forEach(function(c) {
-      var o = el('option', '', c.name);
-      o.value = c.id;
-      selRecClient.appendChild(o);
-    });
-  giftFormWrap.appendChild(selRecClient);
+    var inpGiftToName = el('input');
+  inpGiftToName.autocomplete = 'off';
+  inpGiftToName.placeholder = '🔍 Начните вводить ФИО получателя (или впишите нового)';
 
-  var inpGiftToName = el('input');
-  inpGiftToName.placeholder = 'ФИО получателя подарка';
-  inpGiftToName.style.marginTop = '6px';
+  var giftComboMenu = el('div', 'combo-menu hidden');
+
   var inpGiftToPhone = el('input');
   inpGiftToPhone.type = 'tel';
   inpGiftToPhone.inputMode = 'numeric';
-  inpGiftToPhone.placeholder = 'Телефон получателя (если знаете, необязательно)';
+  inpGiftToPhone.placeholder = 'Телефон получателя (подставится сам или впишите)';
   inpGiftToPhone.style.marginTop = '6px';
 
-  selRecClient.onchange = function() {
-    var picked = (state.clients || []).find(function(c) { return String(c.id) === String(selRecClient.value); });
-    if (picked) {
-      inpGiftToName.value = picked.name || '';
-      inpGiftToPhone.value = picked.phone || '';
-    } else {
-      inpGiftToName.value = '';
-      inpGiftToPhone.value = '';
+  var giftPickedBadge = el('div', 'badge badge-ok hidden', '');
+  giftPickedBadge.style.marginTop = '6px';
+
+  function renderGiftRecipientCombo(forceOpen) {
+    var q = normStr(inpGiftToName.value);
+    var candidates = (state.clients || [])
+      .filter(function(c) { return c.id && String(c.id) !== String(u.id); })
+      .filter(function(c) {
+        if (!q) return true;
+        return normStr(c.name).indexOf(q) !== -1;
+      })
+      .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+
+    giftComboMenu.innerHTML = '';
+    if (!candidates.length || (!forceOpen && !q)) {
+      giftComboMenu.classList.add('hidden');
+      return;
     }
+    giftComboMenu.classList.remove('hidden');
+
+    candidates.slice(0, 25).forEach(function(c) {
+      var item = el('button', 'combo-item');
+      item.type = 'button';
+      item.appendChild(el('span', '', c.name));
+      var bReg = el('span', 'badge badge-ok', 'В базе');
+      bReg.style.margin = '0';
+      item.appendChild(bReg);
+      item.onclick = function(ev) {
+        ev.stopPropagation();
+        inpGiftToName.value = c.name || '';
+        inpGiftToPhone.value = c.phone || '';
+        giftPickedBadge.textContent = '✔ Привязан к аккаунту: ' + c.name;
+        giftPickedBadge.classList.remove('hidden');
+        giftComboMenu.classList.add('hidden');
+      };
+      giftComboMenu.appendChild(item);
+    });
+  }
+
+  inpGiftToName.oninput = function() {
+    inpGiftToPhone.value = '';
+    giftPickedBadge.classList.add('hidden');
+    renderGiftRecipientCombo(true);
   };
+  inpGiftToName.onfocus = function() {
+    renderGiftRecipientCombo(true);
+  };
+  document.addEventListener('click', function(ev) {
+    if (!giftFormWrap.contains(ev.target)) {
+      giftComboMenu.classList.add('hidden');
+    }
+  });
 
   giftFormWrap.appendChild(inpGiftToName);
+  giftFormWrap.appendChild(giftComboMenu);
   giftFormWrap.appendChild(inpGiftToPhone);
+  giftFormWrap.appendChild(giftPickedBadge);
   tListEl.appendChild(giftFormWrap);
 
   var tariffsContainer = el('div');
@@ -4564,7 +4746,8 @@ function renderManualClientsCombo() {
     bBadge.style.margin = '0';
     item.appendChild(bBadge);
 
-    item.onclick = function() {
+    item.onclick = function(ev) {
+      ev.stopPropagation();
       if (picked) {
         manualSelectedPhones = manualSelectedPhones.filter(function(x) { return x !== ph; });
       } else {
@@ -4574,8 +4757,6 @@ function renderManualClientsCombo() {
       renderManualClientsCombo();
       if (searchInp) searchInp.focus();
     };
-    menu.appendChild(item);
-  });
 }
 
 function submitManualVisits() {
@@ -4650,22 +4831,63 @@ function renderAdmin() {
     alertsEl.appendChild(buildSafeAlertCard('⚠️ Обнаружены вероятные дубликаты учеников:', dupLines));
   }
 
-  var selClass = document.getElementById('admManualClass');
+    var selClass = document.getElementById('admManualClass');
   var prevClassVal = selClass.value;
   selClass.innerHTML = '';
-  getNext7DaysSchedule().forEach(function(s) {
-    var opt = el('option', '', (s.isToday ? '🔥 ' : '') + s.day + ' ' + fmtDate(s.date) + ' ' + s.time + ' — ' + s.title + ' (' + s.location + ')');
-    opt.value = JSON.stringify(s);
+
+  // Генерируем уроки от -2 дней назад до +6 дней вперёд
+  var manualRangeLessons = [];
+  var nowM = new Date();
+  var baseToday = new Date(nowM.getFullYear(), nowM.getMonth(), nowM.getDate());
+  var daysMapM = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  for (var off = -2; off < 7; off++) {
+    var dObj = new Date(baseToday);
+    dObj.setDate(baseToday.getDate() + off);
+    var ymdM = toYMD(dObj);
+    var dShortM = daysMapM[dObj.getDay()];
+    (state.schedule || []).forEach(function(s) {
+      var sDayN = normalizeDayShort(s.day);
+      if ((s.date && s.date === ymdM) || (!s.date && sDayN === dShortM)) {
+        if (getCanceledSlotInfo(s.classId, ymdM)) return;
+        manualRangeLessons.push({
+          classId: s.classId,
+          day: dShortM,
+          date: ymdM,
+          offset: off,
+          isToday: off === 0,
+          time: s.time || '',
+          title: s.title || '',
+          teacher: s.teacher || '',
+          location: s.location || ''
+        });
+      }
+    });
+  }
+  manualRangeLessons.sort(function(a, b) {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
+  });
+
+  var defaultTodayVal = '';
+  manualRangeLessons.forEach(function(s) {
+    var prefix = s.isToday ? '🔥 Сегодня • ' : (s.offset === -1 ? '⏪ Вчера • ' : (s.offset === -2 ? '⏪ Позавчера • ' : ''));
+    var opt = el('option', '', prefix + s.day + ' ' + fmtDate(s.date) + ' ' + s.time + ' — ' + s.title + ' (' + s.location + ')');
+    var jVal = JSON.stringify(s);
+    opt.value = jVal;
+    if (!defaultTodayVal && s.offset >= 0) defaultTodayVal = jVal;
     selClass.appendChild(opt);
   });
   if (prevClassVal) selClass.value = prevClassVal;
+  else if (defaultTodayVal) selClass.value = defaultTodayVal;
+
   renderManualPickedChips();
   renderManualClientsCombo();
 
   var bookedEl = document.getElementById('admBookedList');
   bookedEl.innerHTML = '';
-  var bookedVisits = (state.visits || []).filter(function(v) { return v.status === 'booked'; })
-    .sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+  var bookedVisits = (state.visits || []).filter(function(v) {
+    return v.status === 'booked' && !getCanceledSlotInfo(v.classId, v.date);
+  }).sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
 
   if (!bookedVisits.length) {
     bookedEl.appendChild(el('div', 'card', 'Нет ожидающих подтверждения записей.'));
@@ -5724,7 +5946,14 @@ function openPhotoLightbox(photoUrl, personName) {
     hdr.insertBefore(layer, hdr.firstChild);
   }
 
-    var pIdx = Math.floor(Math.random() * cfg.presets.length);
+      var pIdx = Math.floor(Math.random() * cfg.presets.length);
+  try {
+    var prevIdx = sessionStorage.getItem('rush_weather_idx');
+    if (prevIdx !== null && cfg.presets.length > 1 && String(pIdx) === prevIdx) {
+      pIdx = (pIdx + 1) % cfg.presets.length;
+    }
+    sessionStorage.setItem('rush_weather_idx', String(pIdx));
+  } catch (e) {}
   spawnWeather(cfg.presets[pIdx]);
 })();
 
