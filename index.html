@@ -3581,9 +3581,9 @@ function renderClientIndAndSubs() {
   giftFormWrap.style.cssText = 'background:#f5f3ff;border:1px dashed #c4b5fd;border-radius:12px;padding:10px;margin-bottom:10px;';
   giftFormWrap.appendChild(el('h4', '', '🎁 Кому дарим абонемент?'));
 
-  var inpGiftToName = el('input');
+    var inpGiftToName = el('input');
   inpGiftToName.autocomplete = 'off';
-  inpGiftToName.placeholder = '🔍 Начните вводить ФИО получателя (или впишите нового)';
+  inpGiftToName.placeholder = '🔍 Выберите ученика из списка или впишите ФИО нового...';
 
   var giftComboMenu = el('div', 'combo-menu hidden');
 
@@ -3607,24 +3607,31 @@ function renderClientIndAndSubs() {
       .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
 
     giftComboMenu.innerHTML = '';
-    if (!candidates.length || (!forceOpen && !q)) {
+    if (!forceOpen && !q) {
       giftComboMenu.classList.add('hidden');
       return;
     }
     giftComboMenu.classList.remove('hidden');
 
-    candidates.slice(0, 25).forEach(function(c) {
+    if (!candidates.length) {
+      var manualHint = el('div', '', '✍️ Ученика нет в базе — просто оставьте вписанное ФИО ниже');
+      manualHint.style.cssText = 'padding:10px 12px;font-size:13px;color:var(--p);background:#faf5ff;';
+      giftComboMenu.appendChild(manualHint);
+      return;
+    }
+
+    candidates.forEach(function(c) {
       var item = el('button', 'combo-item');
       item.type = 'button';
       item.appendChild(el('span', '', c.name));
-      var bReg = el('span', 'badge badge-ok', 'В базе');
+      var bReg = el('span', 'badge badge-ok', 'Ученик');
       bReg.style.margin = '0';
       item.appendChild(bReg);
       item.onclick = function(ev) {
         ev.stopPropagation();
         inpGiftToName.value = c.name || '';
         inpGiftToPhone.value = c.phone || '';
-        giftPickedBadge.textContent = '✔ Привязан к аккаунту: ' + c.name;
+        giftPickedBadge.textContent = '✔ Выбран ученик из базы: ' + c.name;
         giftPickedBadge.classList.remove('hidden');
         giftComboMenu.classList.add('hidden');
       };
@@ -3638,6 +3645,10 @@ function renderClientIndAndSubs() {
     renderGiftRecipientCombo(true);
   };
   inpGiftToName.onfocus = function() {
+    renderGiftRecipientCombo(true);
+  };
+  inpGiftToName.onclick = function(ev) {
+    ev.stopPropagation();
     renderGiftRecipientCombo(true);
   };
   document.addEventListener('click', function(ev) {
