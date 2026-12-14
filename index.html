@@ -437,7 +437,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
   <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxOKSzpnm6W0gtQSbOG0fND4bl8MwNZi6HjZlObonPlvdf3u3vltGmkpyJge3h_ecfhVQ/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbz7TDzSVzBqKf6jJEIXbWtYWtV_2xtWvmI1XsG8xUODLJPqfumsrbab8JU0MI5UvscbVA/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -978,7 +978,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <script>
 var APP_VERSION = 'v4.12.1';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxOKSzpnm6W0gtQSbOG0fND4bl8MwNZi6HjZlObonPlvdf3u3vltGmkpyJge3h_ecfhVQ/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz7TDzSVzBqKf6jJEIXbWtYWtV_2xtWvmI1XsG8xUODLJPqfumsrbab8JU0MI5UvscbVA/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -3179,7 +3179,7 @@ function renderGuestViews() {
             if (!cl || !cl.name) return false;
             var nm = String(cl.name).trim();
             if (!/[а-яА-Яa-zA-Z]/.test(nm)) return false;
-            if (cl.role && String(cl.role).toLowerCase() !== 'client') return false;
+            if (cl.role && (String(cl.role).toLowerCase() === 'admin' || String(cl.role).toLowerCase() === 'teacher')) return false;
             return true;
           })
           .filter(function(cl) {
@@ -3673,7 +3673,7 @@ function renderClientIndAndSubs() {
         if (!c || !c.name) return false;
         var nm = String(c.name).trim();
         if (!/[а-яА-Яa-zA-Z]/.test(nm)) return false;
-        if (c.role && String(c.role).toLowerCase() !== 'client') return false;
+        if (cl.role && (String(cl.role).toLowerCase() === 'admin' || String(cl.role).toLowerCase() === 'teacher')) return false;
         if (c.id && u.id && String(c.id) === String(u.id)) return false;
         if (myNormName && normStr(nm) === myNormName) return false;
         return true;
