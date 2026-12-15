@@ -1227,24 +1227,44 @@ function getRuDayShort(ymdStr) {
   return isNaN(d.getTime()) ? '' : daysMap[d.getDay()];
 }
 
-var RUSH_DISTINCT_PALETTE = [
-  { bg: '#fef08a', bd: '#ca8a04', tx: '#422006' }, // 1. Ярко-жёлтый
-  { bg: '#bae6fd', bd: '#0284c7', tx: '#0c4a6e' }, // 2. Небесно-голубой
-  { bg: '#fbcfe8', bd: '#db2777', tx: '#500724' }, // 3. Малиново-розовый
-  { bg: '#bbf7d0', bd: '#16a34a', tx: '#052e16' }, // 4. Изумрудно-зелёный
-  { bg: '#fed7aa', bd: '#ea580c', tx: '#431407' }, // 5. Персиково-оранжевый
-  { bg: '#ddd6fe', bd: '#7c3aed', tx: '#2e1065' }, // 6. Фиолетовый
-  { bg: '#99f6e4', bd: '#0d9488', tx: '#134e4a' }, // 7. Бирюзовый
-  { bg: '#fecdd3', bd: '#e11d48', tx: '#4c0519' }, // 8. Кораллово-красный
-  { bg: '#c7d2fe', bd: '#4f46e5', tx: '#1e1b4b' }, // 9. Индиго-синий
-  { bg: '#fde68a', bd: '#d97706', tx: '#451a03' }, // 10. Янтарный
-  { bg: '#a5f3fc', bd: '#0891b2', tx: '#164e63' }, // 11. Аквамарин
-  { bg: '#f5d0fe', bd: '#c026d3', tx: '#4a044e' }, // 12. Фуксия-лиловый
-  { bg: '#d9f99d', bd: '#65a30d', tx: '#1a2e05' }, // 13. Лаймовый
-  { bg: '#cbd5e1', bd: '#475569', tx: '#0f172a' }, // 14. Стальной серый
-  { bg: '#fecaca', bd: '#dc2626', tx: '#450a0a' }, // 15. Алый пастельный
-  { bg: '#a7f3d0', bd: '#059669', tx: '#064e3b' }  // 16. Мятный
+var BASE_WARM_HUES = [
+  45,  // тёплый золотисто-жёлтый
+  210, // глубокий небесно-синий
+  335, // тёплый малиново-розовый
+  148, // сочный изумрудный
+  24,  // тёплый абрикосово-оранжевый
+  272, // мягкий сливово-фиолетовый
+  178, // тёплая морская бирюза
+  6,   // тёплый терракотово-коралловый
+  238, // глубокий индиго
+  82,  // тёплый оливково-лаймовый
+  302, // тёплая фуксия
+  16,  // тёплый карамельно-медный
+  194, // лазурный
+  350  // гранатово-розовый
 ];
+
+function hslToRgb(h, s, l) {
+  s /= 100;
+  l /= 100;
+  var c = (1 - Math.abs(2 * l - 1)) * s;
+  var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  var m = l - c / 2;
+  var r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+
+function getContrastTextForHsl(h, s, l) {
+  var rgb = hslToRgb(h, s, l);
+  var lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  return lum > 0.62 ? '#1e1b18' : '#ffffff';
+}
 
 function getSlotColorKey(s) {
   return [normStr(s.title), normStr(s.location), normStr(s.teacher)].join('|');
@@ -1277,18 +1297,22 @@ function applyDynamicSlotColor(slotEl, s) {
   var idx = allKeys.indexOf(key);
   if (idx < 0) idx = 0;
 
-  if (idx < RUSH_DISTINCT_PALETTE.length) {
-    var pal = RUSH_DISTINCT_PALETTE[idx];
-    slotEl.style.backgroundColor = pal.bg;
-    slotEl.style.borderLeftColor = pal.bd;
-    slotEl.style.color = pal.tx;
-  } else {
-    var extraIdx = idx - RUSH_DISTINCT_PALETTE.length;
-    var hue = Math.round(((extraIdx * 137.508) + 25) % 360);
-    slotEl.style.backgroundColor = 'hsl(' + hue + ', 76%, 91%)';
-    slotEl.style.borderLeftColor = 'hsl(' + hue + ', 75%, 42%)';
-    slotEl.style.color = 'hsl(' + hue + ', 65%, 18%)';
-  }
+  var baseCount = BASE_WARM_HUES.length;
+  var tier = Math.floor(idx / baseCount);
+  var hue = (BASE_WARM_HUES[idx % baseCount] + tier * 13) % 360;
+
+  // Чередуем тёплые светлые и тёплые глубокие оттенки, чтобы даже соседние цвета резко различались
+  var lightVariants =;
+  var satVariants =;
+  var bgLight = lightVariants[(idx + tier) % lightVariants.length];
+  var sat = satVariants[idx % satVariants.length];
+
+  var textColor = getContrastTextForHsl(hue, sat, bgLight);
+  var borderLight = Math.max(26, bgLight - 34);
+
+  slotEl.style.backgroundColor = 'hsl(' + hue + ', ' + sat + '%, ' + bgLight + '%)';
+  slotEl.style.borderLeftColor = 'hsl(' + hue + ', 82%, ' + borderLight + '%)';
+  slotEl.style.color = textColor;
 }
 
 function sanitizeExternalUrl(rawUrl) {
