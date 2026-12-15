@@ -1227,16 +1227,20 @@ function getRuDayShort(ymdStr) {
   return isNaN(d.getTime()) ? '' : daysMap[d.getDay()];
 }
 
-function applyDynamicSlotColor(slotEl, title) {
-  var key = normStr(title) || 'default';
-  var uniqueTitlesMap = {};
-  (state.schedule || []).forEach(function(item) {
-    var k = normStr(item.title);
-    if (k) uniqueTitlesMap[k] = true;
-  });
-  uniqueTitlesMap[key] = true;
+function getSlotColorKey(s) {
+  return [normStr(s.title), normStr(s.location), normStr(s.teacher)].join('|');
+}
 
-  var sortedKeys = Object.keys(uniqueTitlesMap).sort();
+function applyDynamicSlotColor(slotEl, s) {
+  var key = getSlotColorKey(s);
+  var uniqueKeysMap = {};
+  (state.schedule || []).forEach(function(item) {
+    var k = getSlotColorKey(item);
+    if (k) uniqueKeysMap[k] = true;
+  });
+  uniqueKeysMap[key] = true;
+
+  var sortedKeys = Object.keys(uniqueKeysMap).sort();
   var idx = sortedKeys.indexOf(key);
   if (idx < 0) idx = 0;
 
@@ -3434,7 +3438,7 @@ function renderWeekGrid(container, lessons, allowBooking) {
       var canceledInfo = getCanceledSlotInfo(s.classId, s.date);
       var slot = el('button', 'grid-slot' + (canceledInfo ? ' slot-canceled' : ''));
       slot.type = 'button';
-      if (!canceledInfo) applyDynamicSlotColor(slot, s.title);
+      if (!canceledInfo) applyDynamicSlotColor(slot, s);
       slot.appendChild(el('div', 'slot-title', s.time + ' — ' + s.title));
 
       var t2 = el('div', '', s.location + ' • ' + s.teacher);
