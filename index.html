@@ -2248,13 +2248,13 @@ function openUserModal(phoneOrId) {
       return String(v.phone) === String(cl.phone) && (v.status === 'visited' || v.status === 'confirmed' || v.status === 'booked');
     }).sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
 
-    var vHdr = el('h4', '', 'Визиты и записи (' + clVisits.length + ')');
-    vHdr.marginTop = '10px';
+    var vHdr = el('h4', '', 'Визиты и записи (показаны последние ' + Math.min(10, clVisits.length) + ' из ' + clVisits.length + ')');
+    vHdr.style.marginTop = '10px';
     bodyEl.appendChild(vHdr);
     if (!clVisits.length) {
       bodyEl.appendChild(el('div', 'hint', 'Визитов пока нет.'));
     } else {
-      clVisits.slice(0, 15).forEach(function(v) {
+      clVisits.slice(0, 10).forEach(function(v) {
         var r = el('div', 'row');
         r.style.cssText = 'font-size:13px;padding:5px 0;border-bottom:1px solid var(--b);justify-content:space-between;';
         var sp = el('span', '', (v.status === 'booked' ? '⏳ ' : '✅ ') + fmtDate(v.date) + ' ' + (v.time || '') + ' — ' + v.title + ' (' + v.location + ')');
@@ -2275,6 +2275,11 @@ function openUserModal(phoneOrId) {
         }
         bodyEl.appendChild(r);
       });
+      if (clVisits.length > 10) {
+        var archHint = el('div', 'hint', '🗂 Остальные посещения (' + (clVisits.length - 10) + ') доступны в разделе «Школа → Отчеты → Архив посещений».');
+        archHint.style.marginTop = '8px';
+        bodyEl.appendChild(archHint);
+      }
     }
   }
 
