@@ -1301,14 +1301,13 @@ function applyDynamicSlotColor(slotEl, s) {
   var tier = Math.floor(idx / baseCount);
   var hue = (BASE_WARM_HUES[idx % baseCount] + tier * 13) % 360;
 
-  // Чередуем тёплые светлые и тёплые глубокие оттенки, чтобы даже соседние цвета резко различались
   var lightVariants =;
   var satVariants =;
   var bgLight = lightVariants[(idx + tier) % lightVariants.length];
   var sat = satVariants[idx % satVariants.length];
 
   var textColor = getContrastTextForHsl(hue, sat, bgLight);
-  var borderLight = Math.max(26, bgLight - 34);
+  var borderLight = Math.max(24, bgLight - 30);
 
   slotEl.style.backgroundColor = 'hsl(' + hue + ', ' + sat + '%, ' + bgLight + '%)';
   slotEl.style.borderLeftColor = 'hsl(' + hue + ', 82%, ' + borderLight + '%)';
