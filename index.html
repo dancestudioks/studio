@@ -73,6 +73,17 @@ body.busy button {
   overflow: hidden;
   box-shadow: 0 3px 10px rgba(109, 40, 217, 0.25);
 }
+.app-header > div:not(.hdr-deco-layer) { position: relative; z-index: 3; }
+.hdr-deco-layer {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden;
+  z-index: 1 !important;
+}
 .app-header > div { position: relative; z-index: 3; }
 .hdr-deco-layer {
   position: absolute;
@@ -6216,42 +6227,28 @@ function openPhotoLightbox(photoUrl, personName) {
       });
     }
 
+    if (!document.getElementById('rushHdrAnimCss')) {
+      var stTag = document.createElement('style');
+      stTag.id = 'rushHdrAnimCss';
+      stTag.textContent =
+        '@keyframes rushFallDown{0%{transform:translate(0,-12px) rotate(0deg);opacity:0}18%{opacity:.95}82%{opacity:.9}100%{transform:translate(var(--dx,12px),66px) rotate(240deg);opacity:0}}' +
+        '@keyframes rushFloatUp{0%{transform:translate(0,64px) scale(.85);opacity:0}25%{opacity:.9}75%{opacity:.85}100%{transform:translate(var(--dx,16px),-14px) scale(1);opacity:0}}' +
+        '@keyframes rushFlutter{0%,100%{transform:translate(0,0) scale(1);opacity:.8}50%{transform:translate(var(--dx,26px),-7px) scale(1.06);opacity:1}}';
+      document.head.appendChild(stTag);
+    }
+
     var cnt = preset.count || 10;
     for (var i = 0; i < cnt; i++) {
       var sp = document.createElement('span');
       sp.textContent = preset.icons[i % preset.icons.length];
       var leftPct = 3 + ((i * 93) / cnt);
       var fSize = 13 + (i % 3) * 3;
-      sp.style.cssText = 'position:absolute;left:' + leftPct + '%;top:0px;color:#ffffff;font-size:' + fSize + 'px;text-shadow:0 0 6px rgba(255,255,255,0.95);user-select:none;';
+      var durSec = ((preset.dur + (i % 4) * 380) / 1000).toFixed(2) + 's';
+      var delSec = (-((i * (preset.dur / cnt)) / 1000)).toFixed(2) + 's';
+      var animName = preset.mode === 'butterfly' ? 'rushFlutter' : (preset.mode === 'floatUp' ? 'rushFloatUp' : 'rushFallDown');
+      var topPx = preset.mode === 'butterfly' ? (12 + (i % 2) * 18) : 0;
+      sp.style.cssText = 'position:absolute;left:' + leftPct + '%;top:' + topPx + 'px;--dx:' + (preset.driftX || 12) + 'px;color:#ffffff;font-size:' + fSize + 'px;text-shadow:0 0 6px rgba(255,255,255,0.95);user-select:none;animation:' + animName + ' ' + durSec + ' linear ' + delSec + ' infinite;';
       layer.appendChild(sp);
-
-      if (sp.animate) {
-        var dur = preset.dur + (i % 4) * 380;
-        var delay = -(i * (dur / cnt));
-        if (preset.mode === 'butterfly') {
-          sp.style.top = (12 + (i % 2) * 18) + 'px';
-          sp.animate([
-            { transform: 'translate(0px, 0px) scale(1)', opacity: 0.75 },
-            { transform: 'translate(' + (preset.driftX * 0.5) + 'px, -8px) scale(0.9)', opacity: 1 },
-            { transform: 'translate(' + preset.driftX + 'px, 4px) scale(1.05)', opacity: 0.85 },
-            { transform: 'translate(0px, 0px) scale(1)', opacity: 0.75 }
-          ], { duration: dur, iterations: Infinity, delay: delay, easing: 'ease-in-out' });
-        } else if (preset.mode === 'floatUp') {
-          sp.animate([
-            { transform: 'translate(0px, 64px) scale(0.85)', opacity: 0 },
-            { transform: 'translate(' + (preset.driftX * 0.4) + 'px, 38px) scale(1)', opacity: 0.9, offset: 0.3 },
-            { transform: 'translate(' + (-preset.driftX * 0.3) + 'px, 14px) scale(1.05)', opacity: 0.85, offset: 0.7 },
-            { transform: 'translate(' + preset.driftX + 'px, -12px) scale(0.9)', opacity: 0 }
-          ], { duration: dur, iterations: Infinity, delay: delay, easing: 'ease-in-out' });
-        } else {
-          sp.animate([
-            { transform: 'translate(0px, -10px) rotate(0deg)', opacity: 0 },
-            { transform: 'translate(' + (preset.driftX * 0.25) + 'px, 10px) rotate(60deg)', opacity: 0.95, offset: 0.2 },
-            { transform: 'translate(' + (preset.driftX * 0.75) + 'px, 42px) rotate(180deg)', opacity: 0.9, offset: 0.8 },
-            { transform: 'translate(' + preset.driftX + 'px, 66px) rotate(240deg)', opacity: 0 }
-          ], { duration: dur, iterations: Infinity, delay: delay, easing: 'linear' });
-        }
-      }
     }
 
     hdr.appendChild(layer);
