@@ -1227,17 +1227,26 @@ function getRuDayShort(ymdStr) {
   return isNaN(d.getTime()) ? '' : daysMap[d.getDay()];
 }
 
-function getFixedStyleColorClass(title) {
-  var t = normStr(title);
-  if (t.indexOf('набор') !== -1) return 'c-new';
-  if (t.indexOf('zouk') !== -1 || t.indexOf('зук') !== -1) return 'c-zouk';
-  if (t.indexOf('бачата 1') !== -1) return 'c-b1';
-  if (t.indexOf('бачата 2') !== -1) return 'c-b2';
-  if (t.indexOf('бачата 3') !== -1) return 'c-b3';
-  if (t.indexOf('lady') !== -1) return 'c-lady';
-  if (t.indexOf('вальс') !== -1) return 'c-waltz';
-  if (t.indexOf('сальса') !== -1) return 'c-salsa';
-  return 'c-b3';
+function applyDynamicSlotColor(slotEl, title) {
+  var key = normStr(title) || 'default';
+  var uniqueTitlesMap = {};
+  (state.schedule || []).forEach(function(item) {
+    var k = normStr(item.title);
+    if (k) uniqueTitlesMap[k] = true;
+  });
+  uniqueTitlesMap[key] = true;
+
+  var sortedKeys = Object.keys(uniqueTitlesMap).sort();
+  var idx = sortedKeys.indexOf(key);
+  if (idx < 0) idx = 0;
+
+  var hue = Math.round((idx * 137.508) % 360);
+  var sat = (idx % 2 === 0) ? 78 : 68;
+  var bgLight = (idx % 3 === 0) ? 91 : 94;
+
+  slotEl.style.backgroundColor = 'hsl(' + hue + ', ' + sat + '%, ' + bgLight + '%)';
+  slotEl.style.borderLeftColor = 'hsl(' + hue + ', 75%, 42%)';
+  slotEl.style.color = 'hsl(' + hue + ', 65%, 18%)';
 }
 
 function sanitizeExternalUrl(rawUrl) {
@@ -3423,8 +3432,9 @@ function renderWeekGrid(container, lessons, allowBooking) {
 
     group.items.forEach(function(s) {
       var canceledInfo = getCanceledSlotInfo(s.classId, s.date);
-      var slot = el('button', 'grid-slot ' + getFixedStyleColorClass(s.title) + (canceledInfo ? ' slot-canceled' : ''));
+      var slot = el('button', 'grid-slot' + (canceledInfo ? ' slot-canceled' : ''));
       slot.type = 'button';
+      if (!canceledInfo) applyDynamicSlotColor(slot, s.title);
       slot.appendChild(el('div', 'slot-title', s.time + ' — ' + s.title));
 
       var t2 = el('div', '', s.location + ' • ' + s.teacher);
