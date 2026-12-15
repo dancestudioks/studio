@@ -1301,10 +1301,10 @@ function applyDynamicSlotColor(slotEl, s) {
   var tier = Math.floor(idx / baseCount);
   var hue = (BASE_WARM_HUES[idx % baseCount] + tier * 13) % 360;
 
-  var lightVariants =;
-  var satVariants =;
-  var bgLight = lightVariants[(idx + tier) % lightVariants.length];
-  var sat = satVariants[idx % satVariants.length];
+  var lightVariants = new Array(88, 52, 82, 46, 85, 56);
+  var satVariants = new Array(82, 74, 78, 70);
+  var bgLight = lightVariants.at((idx + tier) % lightVariants.length);
+  var sat = satVariants.at(idx % satVariants.length);
 
   var textColor = getContrastTextForHsl(hue, sat, bgLight);
   var borderLight = Math.max(24, bgLight - 30);
@@ -1312,7 +1312,6 @@ function applyDynamicSlotColor(slotEl, s) {
   slotEl.style.backgroundColor = 'hsl(' + hue + ', ' + sat + '%, ' + bgLight + '%)';
   slotEl.style.borderLeftColor = 'hsl(' + hue + ', 82%, ' + borderLight + '%)';
   slotEl.style.color = textColor;
-  }
 }
 
 function sanitizeExternalUrl(rawUrl) {
