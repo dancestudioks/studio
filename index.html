@@ -85,22 +85,57 @@ body.busy button {
   position: absolute;
   top: -22px;
   right: 72px;
-  width: 78px;
-  height: 78px;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(253, 224, 71, 0.65) 0%, rgba(253, 224, 71, 0) 72%);
   animation: hdrSunPulse 4s ease-in-out infinite;
-  pointer-events: none;
+}
+.hdr-bokeh {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
+  animation: hdrSunPulse 5s ease-in-out infinite;
 }
 .hdr-brook {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
+  height: 4px;
   background: linear-gradient(90deg, transparent, #38bdf8, #bae6fd, #38bdf8, transparent);
   background-size: 200% 100%;
   animation: hdrBrookFlow 3s linear infinite;
+}
+.hdr-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 10px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+.hdr-bulb {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: hdrBulbBlink 1.8s ease-in-out infinite alternate;
+}
+.hdr-icicles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  opacity: 0.45;
+}
+.hdr-cloud {
+  position: absolute;
+  top: 6px;
+  opacity: 0.25;
+  animation: hdrCloudDrift 22s linear infinite;
 }
 .hdr-bare-tree {
   position: absolute;
@@ -109,7 +144,37 @@ body.busy button {
   width: 48px;
   height: 44px;
   opacity: 0.32;
-  pointer-events: none;
+}
+.hdr-birds {
+  position: absolute;
+  top: 8px;
+  width: 56px;
+  height: 22px;
+  opacity: 0.45;
+  animation: hdrBirdsFly 18s linear infinite;
+}
+.hdr-bridge {
+  position: absolute;
+  right: 68px;
+  bottom: 2px;
+  width: 84px;
+  height: 36px;
+  opacity: 0.35;
+}
+.hdr-scarlet-ship {
+  position: absolute;
+  bottom: 3px;
+  width: 42px;
+  height: 32px;
+  animation: hdrShipSail 20s linear infinite;
+}
+.hdr-firework {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dotted rgba(253, 224, 71, 0.85);
+  animation: hdrFireworkPop 2.8s ease-out infinite;
 }
 body.season-winter .card {
   position: relative;
@@ -133,12 +198,35 @@ body.season-winter .bottom-nav {
   box-shadow: 0 -3px 0 #ffffff, 0 -4px 14px rgba(15, 23, 42, 0.1);
 }
 @keyframes hdrSunPulse {
-  0%, 100% { transform: scale(1); opacity: 0.75; }
+  0%, 100% { transform: scale(1); opacity: 0.72; }
   50% { transform: scale(1.22); opacity: 1; }
 }
 @keyframes hdrBrookFlow {
   0% { background-position: 200% 0; }
   100% { background-position: 0% 0; }
+}
+@keyframes hdrBulbBlink {
+  0% { opacity: 0.35; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes hdrCloudDrift {
+  0% { transform: translateX(-80px); }
+  100% { transform: translateX(460px); }
+}
+@keyframes hdrBirdsFly {
+  0% { transform: translate(-70px, 6px); opacity: 0; }
+  15% { opacity: 0.55; }
+  85% { opacity: 0.55; }
+  100% { transform: translate(440px, -6px); opacity: 0; }
+}
+@keyframes hdrShipSail {
+  0% { transform: translateX(-60px); }
+  100% { transform: translateX(450px); }
+}
+@keyframes hdrFireworkPop {
+  0% { transform: scale(0.2); opacity: 0; }
+  35% { opacity: 0.95; }
+  100% { transform: scale(1.55); opacity: 0; }
 }
 .hdr-title { font-size: 20px; font-weight: 600; line-height: 1.15; }
 .hdr-sub { font-size: 13px; opacity: 0.92; margin-top: 2px; }
@@ -437,7 +525,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
   <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbxTSMiuDcEB9YsyGHxmPdPXzYRA9dtScCFTahnL6x3ndrgzxDDpSbEQ2PTinUz4egKBcw/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbx4QPKNYG9PsKqtQnRx4qML9NEZOuanhK0QxkfNasdauaKLCkIDuq1QwxNwO7cZ-4CloA/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -493,7 +581,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <button type="button" class="btn-g" style="width:100%;margin-top:8px;" onclick="switchAuthTab('login')">Уже есть аккаунт — войти</button>
       </form>
     </div>
-
     <div id="guestSchedBox" class="hidden">
       <div class="card">
         <div class="grid-3">
@@ -529,6 +616,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       </button>
     </nav>
   </div>
+
   <!-- КАБИНЕТ УЧЕНИКА -->
   <div class="hidden" id="clientApp">
     <div id="clientSmartBannerBox"></div>
@@ -622,7 +710,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <div id="clientHistoryList"></div>
       </div>
     </div>
-
     <nav class="bottom-nav" aria-label="Навигация ученика">
       <button type="button" class="nav-btn active" id="cNavSched" onclick="switchClientTab('sched')">
         <span class="nav-ico"><svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="4" y="6" width="28" height="26" rx="7" fill="#ede9fe"/><path d="M4 13a7 7 0 0 1 7-7h14a7 7 0 0 1 7 7v2H4v-2z" fill="#7c3aed"/><circle cx="12" cy="21" r="2.2" fill="#6d28d9"/><circle cx="18" cy="21" r="2.2" fill="#ec4899"/><circle cx="24" cy="21" r="2.2" fill="#10b981"/><circle cx="12" cy="27" r="2.2" fill="#f59e0b"/><circle cx="18" cy="27" r="2.2" fill="#6d28d9"/></svg></span>
@@ -695,6 +782,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       </button>
     </nav>
   </div>
+
   <!-- КАБИНЕТ АДМИНИСТРАТОРА -->
   <div class="hidden" id="adminApp">
     <div id="admAlertsBox"></div>
@@ -752,7 +840,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <h4>Заявки на индивидуальные занятия</h4>
       <div id="admIndList"></div>
     </div>
-
     <div class="hidden" id="aTabSched">
       <div class="card">
         <h4 id="admSchedFormTitle">Добавить занятие в расписание</h4>
@@ -890,7 +977,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
           <textarea id="newsText" rows="3" style="margin-top:8px;" placeholder="Текст объявления..."></textarea>
           <button type="button" class="btn-p" style="margin-top:8px;" onclick="submitSendNews()">Отправить уведомления</button>
         </div>
-
         <div class="card">
           <h4>Учётные записи преподавателей</h4>
           <div class="hint" style="margin-bottom:8px;">Перенесены сюда из списка учеников.</div>
@@ -975,10 +1061,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="app-ver" id="appVerBadge">UI v4.12.2</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
+
 <script>
 var APP_VERSION = 'v4.12.2';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxTSMiuDcEB9YsyGHxmPdPXzYRA9dtScCFTahnL6x3ndrgzxDDpSbEQ2PTinUz4egKBcw/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx4QPKNYG9PsKqtQnRx4qML9NEZOuanhK0QxkfNasdauaKLCkIDuq1QwxNwO7cZ-4CloA/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1043,7 +1130,6 @@ function showToast(msg, isError) {
     if (item.parentNode) item.parentNode.removeChild(item);
   }, 3600);
 }
-
 function normStr(s) {
   return String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
 }
@@ -1233,7 +1319,6 @@ function saveSnapshot() {
     localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(copy));
   } catch (e) {}
 }
-
 function loadSnapshot() {
   try {
     var sess = getSavedSession();
@@ -1383,6 +1468,7 @@ function api(params, onSuccess, onError, opts) {
   script.src = getApiUrl() + '?' + queryParts.join('&');
   document.body.appendChild(script);
 }
+
 function applyServerState(data, skipSave) {
   if (!data || typeof data !== 'object') return;
   if (data.apiVersion) state.apiVersion = String(data.apiVersion);
@@ -1771,7 +1857,6 @@ function previewRegPhoto(inp) {
   };
   r.readAsDataURL(file);
 }
-
 function handleLoginSubmit(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   var ph = normalizePhoneClient(document.getElementById('lPhone').value);
@@ -1923,8 +2008,9 @@ function getSlotStatsOrAttendees(classId, ymd) {
       if (seen[key]) return;
       seen[key] = true;
       var cl = (state.clients || []).find(function(c) {
-        return (v.phone && String(c.phone) === String(v.phone)) ||
-               (v.clientId && String(c.id) === String(v.clientId));
+        return (v.phone && c.phone && String(c.phone) === String(v.phone)) ||
+               (v.clientId && c.id && String(c.id) === String(v.clientId)) ||
+               (v.clientName && c.name && normStr(c.name) === normStr(v.clientName));
       });
       var g = (cl && cl.gender) ? cl.gender : (v.gender || 'F');
       if (g === 'M') mCnt++;
@@ -1949,7 +2035,6 @@ function getSlotStatsOrAttendees(classId, ymd) {
     list: list
   };
 }
-
 function isSoloStyle(title) {
   var t = normStr(title);
   return t.indexOf('lady') !== -1 || t.indexOf('леди') !== -1 || t.indexOf('соло') !== -1 || t.indexOf('solo') !== -1 || t.indexOf('стретчинг') !== -1 || t.indexOf('растяжка') !== -1;
@@ -2113,7 +2198,6 @@ function openUserModal(phoneOrId) {
   }
   topRow.appendChild(infoCol);
   bodyEl.appendChild(topRow);
-
   var dirLocMap = {};
   (state.visits || []).forEach(function(v) {
     var samePerson = (cl.phone && v.phone && String(v.phone) === String(cl.phone)) ||
@@ -2301,10 +2385,10 @@ function openUserModal(phoneOrId) {
     }
     detVisits.appendChild(visitsWrap);
     bodyEl.appendChild(detVisits);
+  }
 
   showModalWithFocus(modal);
 }
-
 function openLessonRosterModal(s, allowBooking) {
   var modal = document.getElementById('userModal');
   var titleEl = document.getElementById('uModalTitle');
@@ -3187,7 +3271,7 @@ function renderGuestViews() {
       inpFromPhone.placeholder = 'Ваш телефон (79991234567)';
       inpFromPhone.style.marginTop = '6px';
 
-            var inpToName = el('input');
+      var inpToName = el('input');
       inpToName.autocomplete = 'off';
       inpToName.placeholder = '🔍 Кому подарок: выберите из списка или впишите ФИО';
       inpToName.style.marginTop = '6px';
@@ -3196,7 +3280,7 @@ function renderGuestViews() {
       var gGiftPickedBadge = el('div', 'badge badge-ok hidden', '');
       gGiftPickedBadge.style.marginTop = '6px';
 
-            function renderGuestGiftCombo(forceOpen) {
+      function renderGuestGiftCombo(forceOpen) {
         var q = normStr(inpToName.value);
         var candidates = (state.clients || [])
           .filter(function(cl) {
@@ -3259,12 +3343,6 @@ function renderGuestViews() {
         }
       });
 
-      var inpToPhone = el('input');
-      inpToPhone.type = 'tel';
-      inpToPhone.inputMode = 'numeric';
-      inpToPhone.placeholder = 'Телефон получателя (если знаете, необязательно)';
-      inpToPhone.style.marginTop = '6px';
-
       var bSendGift = el('button', 'btn-s', '🎁 Я оплатил(а) подарок (' + t.price + ' ₽)');
       bSendGift.type = 'button';
       bSendGift.style.marginTop = '8px';
@@ -3272,7 +3350,6 @@ function renderGuestViews() {
         var fName = String(inpFromName.value || '').trim();
         var fPh = normalizePhoneClient(inpFromPhone.value);
         var toName = String(inpToName.value || '').trim();
-        var toPh = normalizePhoneClient(inpToPhone.value);
         if (!fName || !/^7\d{10}$/.test(fPh) || !toName) {
           showToast('Укажите ваши ФИО, корректный телефон (11 цифр) и кому подарок', true);
           return;
@@ -3284,11 +3361,10 @@ function renderGuestViews() {
           fromName: fName,
           fromPhone: fPh,
           giftToName: toName,
-          giftToPhone: toPh
+          giftToPhone: ''
         }, function() {
           giftBox.classList.add('hidden');
           inpToName.value = '';
-          inpToPhone.value = '';
           gGiftPickedBadge.classList.add('hidden');
           showToast('Заявка на подарочный абонемент отправлена администратору!');
         });
@@ -3299,7 +3375,6 @@ function renderGuestViews() {
       giftBox.appendChild(inpToName);
       giftBox.appendChild(gGiftComboMenu);
       giftBox.appendChild(gGiftPickedBadge);
-      giftBox.appendChild(inpToPhone);
       giftBox.appendChild(bSendGift);
       c.appendChild(giftBox);
 
@@ -3308,7 +3383,6 @@ function renderGuestViews() {
     });
   }
 }
-
 function renderWeekGrid(container, lessons, allowBooking) {
   var grid = el('div', 'week-grid');
   var byDate = {};
@@ -3654,7 +3728,6 @@ function renderClientIndAndSubs() {
     pLine.style.marginTop = '6px';
     sumEl.appendChild(pLine);
   }
-
   var tListEl = document.getElementById('clientTariffsList');
   tListEl.innerHTML = '';
   var activeTariffs = (state.tariffs || []).filter(function(t) { return t.isActive !== 'no'; });
@@ -3676,16 +3749,11 @@ function renderClientIndAndSubs() {
   giftFormWrap.style.cssText = 'background:#f5f3ff;border:1px dashed #c4b5fd;border-radius:12px;padding:10px;margin-bottom:10px;';
   giftFormWrap.appendChild(el('h4', '', '🎁 Кому дарим абонемент?'));
 
-    var inpGiftToName = el('input');
+  var inpGiftToName = el('input');
   inpGiftToName.autocomplete = 'off';
   inpGiftToName.placeholder = '🔍 Выберите ученика из списка или впишите ФИО нового...';
 
   var giftComboMenu = el('div', 'combo-menu hidden');
-
-    var inpGiftToPhone = el('input');
-  inpGiftToPhone.type = 'hidden';
-  inpGiftToPhone.value = '';
-
   var giftPickedBadge = el('div', 'badge badge-ok hidden', '');
   giftPickedBadge.style.marginTop = '6px';
 
@@ -3697,7 +3765,7 @@ function renderClientIndAndSubs() {
         if (!c || !c.name) return false;
         var nm = String(c.name).trim();
         if (!/[а-яА-Яa-zA-Z]/.test(nm)) return false;
-        if (cl.role && (String(cl.role).toLowerCase() === 'admin' || String(cl.role).toLowerCase() === 'teacher')) return false;
+        if (c.role && (String(c.role).toLowerCase() === 'admin' || String(c.role).toLowerCase() === 'teacher')) return false;
         if (c.id && u.id && String(c.id) === String(u.id)) return false;
         if (myNormName && normStr(nm) === myNormName) return false;
         return true;
@@ -3730,7 +3798,6 @@ function renderClientIndAndSubs() {
       item.onclick = function(ev) {
         ev.stopPropagation();
         inpGiftToName.value = cleanName;
-        inpGiftToPhone.value = '';
         giftPickedBadge.textContent = '✔ Получатель: ' + cleanName;
         giftPickedBadge.classList.remove('hidden');
         giftComboMenu.classList.add('hidden');
@@ -3740,7 +3807,6 @@ function renderClientIndAndSubs() {
   }
 
   inpGiftToName.oninput = function() {
-    inpGiftToPhone.value = '';
     giftPickedBadge.classList.add('hidden');
     renderGiftRecipientCombo(true);
   };
@@ -3759,7 +3825,6 @@ function renderClientIndAndSubs() {
 
   giftFormWrap.appendChild(inpGiftToName);
   giftFormWrap.appendChild(giftComboMenu);
-  giftFormWrap.appendChild(inpGiftToPhone);
   giftFormWrap.appendChild(giftPickedBadge);
   tListEl.appendChild(giftFormWrap);
 
@@ -3791,7 +3856,7 @@ function renderClientIndAndSubs() {
           var defOpt = el('option', '', '— Выберите партнёра —');
           defOpt.value = '';
           selPartner.appendChild(defOpt);
-                    (state.clients || [])
+          (state.clients || [])
             .filter(function(c) {
               if (!c || !c.name) return false;
               if (c.id && u.id && String(c.id) === String(u.id)) return false;
@@ -3814,7 +3879,6 @@ function renderClientIndAndSubs() {
         btn.onclick = function() {
           if (giftMode) {
             var gName = String(inpGiftToName.value || '').trim();
-            var gPh = normalizePhoneClient(inpGiftToPhone.value);
             if (!gName) {
               showToast('Выберите получателя или впишите его ФИО', true);
               return;
@@ -3826,7 +3890,7 @@ function renderClientIndAndSubs() {
               tariffId: t.tariffId,
               isGift: '1',
               giftToName: gName,
-              giftToPhone: gPh
+              giftToPhone: ''
             }, function() {
               showToast('Уведомление о подарке отправлено администратору!');
               refreshAppData(false);
@@ -3859,7 +3923,6 @@ function renderClientIndAndSubs() {
     renderTariffGroup('👤 Индивидуальные абонементы', soloTariffs);
     if (!giftMode) renderTariffGroup('💃🕺 Парные абонементы', pairTariffs);
   }
-
   bSelfMode.onclick = function() {
     giftMode = false;
     bSelfMode.className = 'btn-p btn-sm';
@@ -4017,7 +4080,6 @@ function getAllMoveStyles() {
     return a.localeCompare(b);
   });
 }
-
 function renderMoveStyleFilterMenu() {
   var btn = document.getElementById('moveStyleFilterBtn');
   var menu = document.getElementById('moveStyleFilterMenu');
@@ -4071,6 +4133,7 @@ function renderMoveStyleFilterMenu() {
     menu.appendChild(row);
   });
 }
+
 function toggleMoveStyleFilterMenu() {
   var menu = document.getElementById('moveStyleFilterMenu');
   if (!menu) return;
@@ -4173,7 +4236,6 @@ function renderClientMovesDict() {
     box.appendChild(det);
   });
 }
-
 function renderClientProfileAndNotifs() {
   var u = state.user;
   if (!u) return;
@@ -4253,6 +4315,7 @@ function renderClientProfileAndNotifs() {
   selGender.value = (u.gender === 'M') ? 'M' : 'F';
   editWrap.appendChild(el('label', '', 'Ваш пол (отображается в составе групп)'));
   editWrap.appendChild(selGender);
+
   var inpVk = el('input');
   inpVk.type = 'url';
   inpVk.value = u.vk || '';
@@ -4343,7 +4406,6 @@ function renderClientProfileAndNotifs() {
   toggleEditBtn.onclick = function() { editWrap.classList.toggle('hidden'); };
   profEl.appendChild(toggleEditBtn);
   profEl.appendChild(editWrap);
-
   var progCard = document.getElementById('clientProgressCard');
   if (progCard) {
     progCard.innerHTML = '';
@@ -4517,7 +4579,6 @@ function renderMovesManager(containerId) {
       refreshAppData(false);
     });
   };
-
   btnRow.appendChild(btnSave);
   btnRow.appendChild(btnReset);
   box.appendChild(inpTitle);
@@ -4611,6 +4672,7 @@ function switchTeacherTab(tab) {
   document.getElementById('tNavProf').classList.toggle('active', tab === 'prof');
   if (tab === 'prof') markMyNotifsRead();
 }
+
 function renderTeacher() {
   if (!state.user) return;
   renderSmart2300Banner();
@@ -4674,7 +4736,6 @@ function renderTeacher() {
       listEl.appendChild(c);
     });
   }
-
   var indEl = document.getElementById('teacherIndList');
   indEl.innerHTML = '';
   var myInds = (state.individual || []).filter(function(ind) {
@@ -4826,7 +4887,6 @@ function renderManualClientsCombo(forceOpen) {
       }
     }
   });
-
   var matches = getClientStudentsOnly().filter(function(c) {
     if (!q) return true;
     return normStr(c.name).indexOf(q) !== -1 || String(c.phone || '').indexOf(q) !== -1;
@@ -4959,7 +5019,6 @@ function submitManualVisits() {
     }
     refreshAppData(false);
   });
-
 }
 
 function renderAdmin() {
@@ -5086,7 +5145,6 @@ function renderAdmin() {
           refreshAppData(false);
         });
       };
-
       var bNo = el('button', 'btn-d', '❌ Не пришел');
       bNo.type = 'button';
       bNo.onclick = function() {
@@ -5148,7 +5206,6 @@ function renderAdmin() {
   renderAdminScheduleAndTariffs();
   renderAdminSchoolAndReports();
 }
-
 function submitSaveSchedule() {
   var cid = document.getElementById('editClassId').value;
   var day = document.getElementById('scDay').value;
@@ -5179,6 +5236,7 @@ function resetScheduleForm() {
   document.getElementById('scTitle').value = '';
   document.getElementById('admSchedFormTitle').textContent = 'Добавить занятие в расписание';
 }
+
 function submitSaveTariff() {
   var tid = document.getElementById('editTariffId').value;
   var name = String(document.getElementById('tfName').value || '').trim();
@@ -5320,7 +5378,6 @@ function renderAdminScheduleAndTariffs() {
       });
     }
   }
-
   var pEl = document.getElementById('admPendingPayments');
   pEl.innerHTML = '';
   var pendPays = (state.payments || []).filter(function(p) { return p.status === 'pending'; });
@@ -5349,7 +5406,7 @@ function renderAdminScheduleAndTariffs() {
       c.appendChild(uLine);
 
       if (p.isGift) {
-        var gLine = el('div', '', '🎁 Кому подарок: ' + p.giftToName + (p.giftToPhone ? (' (+' + p.giftToPhone + ')') : ' (без кабинета)'));
+        var gLine = el('div', '', '🎁 Кому подарок: ' + p.giftToName + (p.giftToPhone ? (' (+' + p.giftToPhone + ')') : ' (поиск по ФИО)'));
         gLine.style.cssText = 'margin-top:4px;color:var(--p);font-weight:600;';
         c.appendChild(gLine);
       }
@@ -5389,6 +5446,7 @@ function renderAdminScheduleAndTariffs() {
       c.appendChild(bRow);
       pEl.appendChild(c);
     });
+
     unclaimedGifts.forEach(function(g) {
       var c = el('div', 'card');
       c.style.borderLeft = '4px solid var(--s)';
@@ -5468,7 +5526,6 @@ function renderAdminScheduleAndTariffs() {
     tfEl.appendChild(c);
   });
 }
-
 function submitAddTeacher() {
   var name = String(document.getElementById('newTeacherName').value || '').trim();
   if (!name) return;
@@ -5551,6 +5608,7 @@ function renderAdminSchoolAndReports() {
       });
     }
   }
+
   var tchEl = document.getElementById('admTeachersList');
   tchEl.innerHTML = '';
   (state.teachers || []).forEach(function(t) {
@@ -5638,7 +5696,6 @@ function onSchoolClientSearch(forceOpen) {
   if (!state.selectedSchoolClientPhone && list.length) {
     state.selectedSchoolClientPhone = String(list[0].phone);
   }
-
   list.forEach(function(c) {
     var ph = String(c.phone);
     var isPicked = (ph === String(state.selectedSchoolClientPhone));
@@ -5699,6 +5756,7 @@ function renderSelectedClientCard() {
     pBadge.style.marginBottom = '8px';
     box.appendChild(pBadge);
   }
+
   var inpName = el('input');
   inpName.value = cl.name || '';
   box.appendChild(el('label', '', 'ФИО'));
@@ -5740,7 +5798,7 @@ function renderSelectedClientCard() {
       name: inpName.value.trim(), pin: inpPin.value.trim(), role: selRole.value,
       balance: inpBal.value
     }, function() {
-      showToast('Карточка ученика обновлена!');
+      showToast('Карточчка ученика обновлена!');
       refreshAppData(false);
     });
   };
@@ -5800,7 +5858,6 @@ function renderSelectedClientCard() {
     });
   };
   box.appendChild(bAssign);
-
   var hExt = el('h4', '', 'Продлить срок абонемента (болезнь / отпуск)');
   hExt.style.marginTop = '14px';
   box.appendChild(hExt);
@@ -5875,6 +5932,7 @@ function renderAdminReports() {
   });
   box.appendChild(lCard);
 }
+
 function loadVisitArchiveForSelectedMonth() {
   var ym = document.getElementById('repMonthSelect').value;
   var box = document.getElementById('admArchiveContent');
@@ -5946,7 +6004,6 @@ function openPhotoLightbox(photoUrl, personName) {
 
   showModalWithFocus(modal);
 }
-
 (function applySeasonalRushHeader() {
   var hdr = document.querySelector('.app-header');
   if (!hdr) return;
@@ -5973,43 +6030,55 @@ function openPhotoLightbox(photoUrl, personName) {
 
   var holiday = null;
   if ((m === 11 && d >= 15) || (m === 0 && d <= 14)) {
-    holiday = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', badge: '🎄✨ ', presets: [
+    holiday = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', badge: '🎄✨ ', garland: true, fireworks: true, icicles: true, presets: [
       { mode: 'blizzard', icons: ['❄', '❅', '✨', '•'], count: 16, driftX: -95, dur: 2100 },
       { mode: 'snowfall', icons: ['❄', '✨', '❅'], count: 10, driftX: 14, dur: 4200 }
     ]};
   } else if (m === 1 && d >= 12 && d <= 15) {
-    holiday = { bg: 'linear-gradient(135deg, #be123c, #ec4899)', badge: '💖 ', presets: [
-      { mode: 'snowfall', icons: ['💖', '💕', '✨'], count: 8, driftX: 16, dur: 4200 }
+    holiday = { bg: 'linear-gradient(135deg, #be123c, #ec4899)', badge: '💖 ', bokeh: true, presets: [
+      { mode: 'floatUp', icons: ['💖', '💕', '❤️', '✨'], count: 10, driftX: 18, dur: 4400 }
     ]};
   } else if (m === 1 && d >= 21 && d <= 24) {
-    holiday = { bg: 'linear-gradient(135deg, #1e293b, #0369a1)', badge: '⭐ ', presets: [
-      { mode: 'blizzard', icons: ['⭐', '❄', '✨'], count: 8, driftX: -45, dur: 3200 }
+    holiday = { bg: 'linear-gradient(135deg, #1e293b, #0369a1)', badge: '⭐ ', fireworks: true, presets: [
+      { mode: 'blizzard', icons: ['⭐', '❄', '✨'], count: 9, driftX: -45, dur: 3200 }
     ]};
   } else if (m === 2 && d >= 5 && d <= 10) {
-    holiday = { bg: 'linear-gradient(135deg, #c026d3, #f43f5e)', badge: '🌷 ', presets: [
-      { mode: 'snowfall', icons: ['🌷', '🌸', '✨'], count: 8, driftX: 18, dur: 4400 }
+    holiday = { bg: 'linear-gradient(135deg, #c026d3, #f43f5e)', badge: '🌷 ', bokeh: true, presets: [
+      { mode: 'snowfall', icons: ['🌷', '🌸', '🌼', '✨'], count: 10, driftX: 18, dur: 4400 }
     ]};
   } else if (m === 4 && d >= 7 && d <= 10) {
-    holiday = { bg: 'linear-gradient(135deg, #7c2d12, #d97706)', badge: '🎖️ ', presets: [
-      { mode: 'snowfall', icons: ['⭐', '✨'], count: 7, driftX: 10, dur: 4200 }
+    holiday = { bg: 'linear-gradient(135deg, #7c2d12, #d97706)', badge: '🎖️ ', fireworks: true, presets: [
+      { mode: 'snowfall', icons: ['⭐', '✨', '🎆'], count: 8, driftX: 10, dur: 4200 }
+    ]};
+  } else if (m === 4 && d >= 26 && d <= 28) {
+    holiday = { bg: 'linear-gradient(135deg, #1e3a8a, #0284c7)', badge: '⚓🏛️ ', bridge: true, ship: true, brook: true, presets: [
+      { mode: 'butterfly', icons: ['✨', '🕊️'], count: 5, driftX: 28, dur: 4600 }
     ]};
   } else if (m === 5 && d === 12) {
-    holiday = { bg: 'linear-gradient(135deg, #1d4ed8, #dc2626)', badge: '🇷🇺 ', presets: [
-      { mode: 'butterfly', icons: ['✨', '🦋'], count: 5, driftX: 25, dur: 4500 }
+    holiday = { bg: 'linear-gradient(135deg, #1d4ed8, #dc2626)', badge: '🇷🇺 ', fireworks: true, presets: [
+      { mode: 'butterfly', icons: ['✨', '🦋'], count: 6, driftX: 25, dur: 4500 }
+    ]};
+  } else if (m === 5 && d >= 20 && d <= 28) {
+    holiday = { bg: 'linear-gradient(135deg, #312e81, #be123c)', badge: '⛵✨ ', bridge: true, ship: true, brook: true, fireworks: true, presets: [
+      { mode: 'snowfall', icons: ['✨', '🌟', '✨'], count: 8, driftX: 16, dur: 4200 }
     ]};
   } else if (m === 8 && (d === 1 || d === 2)) {
-    holiday = { bg: 'linear-gradient(135deg, #6d28d9, #ea580c)', badge: '🍁🔔 ', presets: [
-      { mode: 'snowfall', icons: ['🍁', '🍂', '✨'], count: 8, driftX: 22, dur: 4500 }
+    holiday = { bg: 'linear-gradient(135deg, #6d28d9, #ea580c)', badge: '🍁🔔 ', birds: true, presets: [
+      { mode: 'snowfall', icons: ['🍁', '🍂', '✨'], count: 9, driftX: 22, dur: 4500 }
     ]};
   } else if (isMotherWeekend) {
-    holiday = { bg: 'linear-gradient(135deg, #9d174d, #f43f5e)', badge: '💐❤️ ', presets: [
-      { mode: 'snowfall', icons: ['💐', '🌸', '❤️'], count: 8, driftX: 16, dur: 4400 }
+    holiday = { bg: 'linear-gradient(135deg, #9d174d, #f43f5e)', badge: '💐❤️ ', bokeh: true, presets: [
+      { mode: 'floatUp', icons: ['💐', '🌸', '❤️'], count: 9, driftX: 16, dur: 4400 }
     ]};
   }
+
+  var isWhiteNights = (m === 4 && d >= 26) || (m === 5) || (m === 6 && d <= 10);
   var seasonConfigs = {
     winter: {
       bg: 'linear-gradient(135deg, #1e293b, #2563eb)',
       badge: '🎄 ',
+      garland: true,
+      icicles: true,
       presets: [
         { mode: 'snowfall', icons: ['❄', '❅', '•'], count: 10, driftX: 12, dur: 4400 },
         { mode: 'blizzard', icons: ['❄', '❅', '•', '❄'], count: 18, driftX: -105, dur: 1900 },
@@ -6021,31 +6090,36 @@ function openPhotoLightbox(photoUrl, personName) {
       badge: '🌱 ',
       sun: true,
       brook: true,
+      clouds: true,
       presets: [
-        { mode: 'snowfall', icons: ['🌱', '🌸', '✨'], count: 6, driftX: 18, dur: 4600 },
-        { mode: 'snowfall', icons: ['💧', '✨', '🌸'], count: 8, driftX: -12, dur: 3200 }
+        { mode: 'snowfall', icons: ['🌱', '🌸', '✨'], count: 7, driftX: 18, dur: 4600 },
+        { mode: 'snowfall', icons: ['💧', '✨', '🌸'], count: 9, driftX: -12, dur: 3200 }
       ]
     },
     summer: {
-      bg: 'linear-gradient(135deg, #6d28d9, #059669)',
-      badge: '☀️' + todayFlower + ' ',
+      bg: isWhiteNights ? 'linear-gradient(135deg, #4c1d95, #d97706)' : 'linear-gradient(135deg, #6d28d9, #059669)',
+      badge: (isWhiteNights ? '🌉✨' : '☀️') + todayFlower + ' ',
       sun: true,
+      bokeh: true,
+      brook: true,
+      bridge: isWhiteNights,
       presets: [
-        { mode: 'butterfly', icons: ['🦋', '✨', '🦋'], count: 4, driftX: 30, dur: 4800 },
-        { mode: 'snowfall', icons: ['✨', '🌼', '✨'], count: 6, driftX: 15, dur: 4500 }
+        { mode: 'butterfly', icons: ['🦋', '✨', '🦋'], count: 5, driftX: 30, dur: 4800 },
+        { mode: 'snowfall', icons: ['✨', '🌼', '✨'], count: 7, driftX: 15, dur: 4500 }
       ]
     },
     autumn: {
       bg: 'linear-gradient(135deg, #334155, #b45309)',
       badge: '🍂 ',
       bareTree: true,
+      birds: true,
       presets: [
-        { mode: 'snowfall', icons: ['🍂', '🍁', '🍂'], count: 7, driftX: 20, dur: 4600 },
+        { mode: 'snowfall', icons: ['🍂', '🍁', '🍂'], count: 8, driftX: 20, dur: 4600 },
+        { mode: 'blizzard', icons: ['💧', '•', '💧'], count: 16, driftX: -45, dur: 1600 },
         { mode: 'blizzard', icons: ['🍂', '🍁', '•'], count: 11, driftX: -65, dur: 2600 }
       ]
     }
   };
-
   var cfg = holiday || seasonConfigs[season];
   hdr.style.background = cfg.bg;
 
@@ -6060,7 +6134,6 @@ function openPhotoLightbox(photoUrl, personName) {
     if (oldLayer) oldLayer.remove();
 
     var layer = document.createElement('div');
-    layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1;';
     layer.className = 'hdr-deco-layer';
 
     if (cfg.sun) {
@@ -6068,16 +6141,76 @@ function openPhotoLightbox(photoUrl, personName) {
       sunEl.className = 'hdr-sun-glow';
       layer.appendChild(sunEl);
     }
+    if (cfg.bokeh) {
+      [[18, 12, 26], [140, 28, 18], [260, 10, 22]].forEach(function(b) {
+        var bk = document.createElement('div');
+        bk.className = 'hdr-bokeh';
+        bk.style.cssText = 'left:' + b[0] + 'px;top:' + b[1] + 'px;width:' + b[2] + 'px;height:' + b[2] + 'px;';
+        layer.appendChild(bk);
+      });
+    }
+    if (cfg.clouds) {
+      var clEl = document.createElement('div');
+      clEl.className = 'hdr-cloud';
+      clEl.innerHTML = '<svg width="74" height="26" viewBox="0 0 74 26" fill="#ffffff"><path d="M18 24h40a10 10 0 0 0 1-19.9A14 14 0 0 0 32 7a11 11 0 0 0-14 17z"/></svg>';
+      layer.appendChild(clEl);
+    }
     if (cfg.brook) {
       var brookEl = document.createElement('div');
       brookEl.className = 'hdr-brook';
       layer.appendChild(brookEl);
+    }
+    if (cfg.icicles) {
+      var iceEl = document.createElement('div');
+      iceEl.className = 'hdr-icicles';
+      iceEl.innerHTML = '<svg width="100%" height="12" preserveAspectRatio="none" viewBox="0 0 300 12" fill="#e0f2fe"><polygon points="0,0 14,0 7,11"/><polygon points="28,0 44,0 36,9"/><polygon points="75,0 92,0 83,12"/><polygon points="145,0 160,0 152,8"/><polygon points="215,0 232,0 223,11"/><polygon points="270,0 288,0 279,10"/></svg>';
+      layer.appendChild(iceEl);
+    }
+    if (cfg.garland) {
+      var gar = document.createElement('div');
+      gar.className = 'hdr-garland';
+      var colors = ['#fde047', '#f43f5e', '#38bdf8', '#4ade80', '#fb923c'];
+      for (var g = 0; g < 16; g++) {
+        var bulb = document.createElement('span');
+        bulb.className = 'hdr-bulb';
+        bulb.style.background = colors[g % colors.length];
+        bulb.style.boxShadow = '0 0 6px ' + colors[g % colors.length];
+        bulb.style.animationDelay = (g * 0.18) + 's';
+        gar.appendChild(bulb);
+      }
+      layer.appendChild(gar);
     }
     if (cfg.bareTree) {
       var treeWrap = document.createElement('div');
       treeWrap.className = 'hdr-bare-tree';
       treeWrap.innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"><path d="M32 60V30M32 38L20 24M32 34L44 20M26 30L14 28M38 27L50 24M32 30L29 14M29 20L22 12M35 22L41 11"/></svg>';
       layer.appendChild(treeWrap);
+    }
+    if (cfg.birds) {
+      var birdsEl = document.createElement('div');
+      birdsEl.className = 'hdr-birds';
+      birdsEl.innerHTML = '<svg viewBox="0 0 60 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M4 14 Q9 9 14 14 Q19 9 24 14"/><path d="M22 8 Q26 4 30 8 Q34 4 38 8"/><path d="M36 16 Q40 12 44 16 Q48 12 52 16"/></svg>';
+      layer.appendChild(birdsEl);
+    }
+    if (cfg.bridge) {
+      var brEl = document.createElement('div');
+      brEl.className = 'hdr-bridge';
+      brEl.innerHTML = '<svg viewBox="0 0 90 38" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M2 34 H24 L40 12"/><path d="M88 34 H66 L50 12"/><path d="M18 34 V26 M72 34 V26"/></svg>';
+      layer.appendChild(brEl);
+    }
+    if (cfg.ship) {
+      var shEl = document.createElement('div');
+      shEl.className = 'hdr-scarlet-ship';
+      shEl.innerHTML = '<svg viewBox="0 0 44 34"><path d="M14 22 Q20 10 15 4 Q27 11 22 22 Z" fill="#f43f5e"/><path d="M23 22 Q29 12 25 6 Q35 13 30 22 Z" fill="#fb7185"/><path d="M8 24 H36 L31 31 H13 Z" fill="#ffffff"/></svg>';
+      layer.appendChild(shEl);
+    }
+    if (cfg.fireworks) {
+      [[55, 10, 0], [220, 14, 1.1], [310, 8, 1.9]].forEach(function(fw) {
+        var fEl = document.createElement('div');
+        fEl.className = 'hdr-firework';
+        fEl.style.cssText = 'left:' + fw[0] + 'px;top:' + fw[1] + 'px;animation-delay:' + fw[2] + 's;';
+        layer.appendChild(fEl);
+      });
     }
 
     var cnt = preset.count || 10;
@@ -6099,6 +6232,13 @@ function openPhotoLightbox(photoUrl, personName) {
             { transform: 'translate(' + (preset.driftX * 0.5) + 'px, -8px) scale(0.9)', opacity: 1 },
             { transform: 'translate(' + preset.driftX + 'px, 4px) scale(1.05)', opacity: 0.85 },
             { transform: 'translate(0px, 0px) scale(1)', opacity: 0.75 }
+          ], { duration: dur, iterations: Infinity, delay: delay, easing: 'ease-in-out' });
+        } else if (preset.mode === 'floatUp') {
+          sp.animate([
+            { transform: 'translate(0px, 64px) scale(0.85)', opacity: 0 },
+            { transform: 'translate(' + (preset.driftX * 0.4) + 'px, 38px) scale(1)', opacity: 0.9, offset: 0.3 },
+            { transform: 'translate(' + (-preset.driftX * 0.3) + 'px, 14px) scale(1.05)', opacity: 0.85, offset: 0.7 },
+            { transform: 'translate(' + preset.driftX + 'px, -12px) scale(0.9)', opacity: 0 }
           ], { duration: dur, iterations: Infinity, delay: delay, easing: 'ease-in-out' });
         } else {
           sp.animate([
