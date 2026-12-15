@@ -1227,8 +1227,36 @@ function getRuDayShort(ymdStr) {
   return isNaN(d.getTime()) ? '' : daysMap[d.getDay()];
 }
 
+var RUSH_DISTINCT_PALETTE = [
+  { bg: '#fef08a', bd: '#ca8a04', tx: '#422006' }, // 1. Ярко-жёлтый
+  { bg: '#bae6fd', bd: '#0284c7', tx: '#0c4a6e' }, // 2. Небесно-голубой
+  { bg: '#fbcfe8', bd: '#db2777', tx: '#500724' }, // 3. Малиново-розовый
+  { bg: '#bbf7d0', bd: '#16a34a', tx: '#052e16' }, // 4. Изумрудно-зелёный
+  { bg: '#fed7aa', bd: '#ea580c', tx: '#431407' }, // 5. Персиково-оранжевый
+  { bg: '#ddd6fe', bd: '#7c3aed', tx: '#2e1065' }, // 6. Фиолетовый
+  { bg: '#99f6e4', bd: '#0d9488', tx: '#134e4a' }, // 7. Бирюзовый
+  { bg: '#fecdd3', bd: '#e11d48', tx: '#4c0519' }, // 8. Кораллово-красный
+  { bg: '#c7d2fe', bd: '#4f46e5', tx: '#1e1b4b' }, // 9. Индиго-синий
+  { bg: '#fde68a', bd: '#d97706', tx: '#451a03' }, // 10. Янтарный
+  { bg: '#a5f3fc', bd: '#0891b2', tx: '#164e63' }, // 11. Аквамарин
+  { bg: '#f5d0fe', bd: '#c026d3', tx: '#4a044e' }, // 12. Фуксия-лиловый
+  { bg: '#d9f99d', bd: '#65a30d', tx: '#1a2e05' }, // 13. Лаймовый
+  { bg: '#cbd5e1', bd: '#475569', tx: '#0f172a' }, // 14. Стальной серый
+  { bg: '#fecaca', bd: '#dc2626', tx: '#450a0a' }, // 15. Алый пастельный
+  { bg: '#a7f3d0', bd: '#059669', tx: '#064e3b' }  // 16. Мятный
+];
+
 function getSlotColorKey(s) {
   return [normStr(s.title), normStr(s.location), normStr(s.teacher)].join('|');
+}
+
+function hashSlotKey(str) {
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0);
 }
 
 function applyDynamicSlotColor(slotEl, s) {
@@ -1240,17 +1268,27 @@ function applyDynamicSlotColor(slotEl, s) {
   });
   uniqueKeysMap[key] = true;
 
-  var sortedKeys = Object.keys(uniqueKeysMap).sort();
-  var idx = sortedKeys.indexOf(key);
+  var allKeys = Object.keys(uniqueKeysMap).sort(function(a, b) {
+    var ha = hashSlotKey(a);
+    var hb = hashSlotKey(b);
+    return ha !== hb ? (ha - hb) : a.localeCompare(b);
+  });
+
+  var idx = allKeys.indexOf(key);
   if (idx < 0) idx = 0;
 
-  var hue = Math.round((idx * 137.508) % 360);
-  var sat = (idx % 2 === 0) ? 78 : 68;
-  var bgLight = (idx % 3 === 0) ? 91 : 94;
-
-  slotEl.style.backgroundColor = 'hsl(' + hue + ', ' + sat + '%, ' + bgLight + '%)';
-  slotEl.style.borderLeftColor = 'hsl(' + hue + ', 75%, 42%)';
-  slotEl.style.color = 'hsl(' + hue + ', 65%, 18%)';
+  if (idx < RUSH_DISTINCT_PALETTE.length) {
+    var pal = RUSH_DISTINCT_PALETTE[idx];
+    slotEl.style.backgroundColor = pal.bg;
+    slotEl.style.borderLeftColor = pal.bd;
+    slotEl.style.color = pal.tx;
+  } else {
+    var extraIdx = idx - RUSH_DISTINCT_PALETTE.length;
+    var hue = Math.round(((extraIdx * 137.508) + 25) % 360);
+    slotEl.style.backgroundColor = 'hsl(' + hue + ', 76%, 91%)';
+    slotEl.style.borderLeftColor = 'hsl(' + hue + ', 75%, 42%)';
+    slotEl.style.color = 'hsl(' + hue + ', 65%, 18%)';
+  }
 }
 
 function sanitizeExternalUrl(rawUrl) {
