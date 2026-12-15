@@ -2343,7 +2343,7 @@ function openUserModal(phoneOrId) {
       learnedM.forEach(function(item) {
         var bMv = el('button', 'badge badge-ok', item.move.title + ' • ' + fmtDate(item.lastDate));
         bMv.type = 'button';
-        bMv.style.cursor = 'pointer';
+        bMv.style.cssText = 'cursor:pointer;text-align:left;justify-content:flex-start;display:block;width:100%;';
         bMv.onclick = function() { openMoveModal(item.move.moveId); };
         movesWrap.appendChild(bMv);
       });
