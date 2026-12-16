@@ -942,10 +942,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
       <div id="schClientsBox">
         <div class="card">
-          <h4>Карточка ученика и управление абонементом</h4>
-          <input type="text" id="schClientSearch" autocomplete="off" placeholder="🔍 Начните вводить фамилию или имя ученика..." oninput="onSchoolClientSearch()" onfocus="openSchoolClientCombo()">
+          <h4>Поиск ученика</h4>
+          <input type="text" id="schClientSearch" autocomplete="off" placeholder="🔍 Начните вводить фамилию, имя или телефон ученика..." oninput="onSchoolClientSearch()" onfocus="openSchoolClientCombo()">
           <div id="schClientComboMenu" class="combo-menu hidden"></div>
-          <div id="schSelectedClientDetail" style="margin-top:12px;"></div>
+          <div class="hint" style="margin-top:6px;">Выберите ученика из списка, чтобы открыть его карточку (профиль, PIN-код, выдача и продление абонемента, визиты).</div>
         </div>
       </div>
 
@@ -5650,19 +5650,14 @@ function onSchoolClientSearch(forceOpen) {
     var emptyRow = el('div', '', 'Ученик не найден');
     emptyRow.style.cssText = 'padding:10px 12px;font-size:13.5px;color:var(--m);';
     menu.appendChild(emptyRow);
-    renderSelectedClientCard();
     return;
   }
 
-  if (!state.selectedSchoolClientPhone && list.length) {
-    state.selectedSchoolClientPhone = String(list[0].phone);
-  }
   list.forEach(function(c) {
     var ph = String(c.phone);
-    var isPicked = (ph === String(state.selectedSchoolClientPhone));
-    var item = el('button', 'combo-item' + (isPicked ? ' picked' : ''));
+    var item = el('button', 'combo-item');
     item.type = 'button';
-    item.appendChild(el('span', '', c.name + ' (+' + ph + ')' + (isPicked ? ' ✔' : '')));
+    item.appendChild(el('span', '', c.name + ' (' + ph + ')'));
 
     var bal = Number(c.balance || 0);
     var balLbl = bal >= 999 ? '∞' : (bal + ' зан.');
@@ -5673,171 +5668,19 @@ function onSchoolClientSearch(forceOpen) {
     item.onclick = function(ev) {
       ev.stopPropagation();
       state.selectedSchoolClientPhone = ph;
-      if (searchInp) searchInp.value = c.name;
+      if (searchInp) searchInp.value = '';
       menu.classList.add('hidden');
-      renderSelectedClientCard();
+      openUserModal(c);
     };
     menu.appendChild(item);
   });
-
-  renderSelectedClientCard();
 }
 
 function renderSelectedClientCard() {
-  var box = document.getElementById('schSelectedClientDetail');
-  box.innerHTML = '';
-  var targetPh = String(state.selectedSchoolClientPhone || '');
-  if (!targetPh) return;
-
-  var cl = (state.clients || []).find(function(c) { return String(c.phone) === targetPh; });
-  if (!cl) return;
-
-  var topRow = el('div', 'row');
-  topRow.style.justifyContent = 'flex-start';
-  var clAv = makeAvatarNode(cl.name, cl.photo, false);
-  if (cl.photo && (cl.photo.indexOf('data:image/') === 0 || /^https?:\/\//i.test(cl.photo))) {
-    clAv.style.cursor = 'zoom-in';
-    clAv.title = 'Открыть фото на весь экран';
-    clAv.onclick = function(ev) {
-      ev.stopPropagation();
-      openPhotoLightbox(cl.photo, cl.name);
-    };
-  }
-  topRow.appendChild(clAv);
-  topRow.appendChild(makeClientLink(cl.name, cl.phone));
-  box.appendChild(topRow);
-
-  var info = el('div', '', 'Тариф: ' + (cl.tariffName || '—') + ' • Срок: ' + (cl.expireDate ? (fmtDate(cl.startDate) + ' — ' + fmtDate(cl.expireDate)) : 'не активирован'));
-  info.style.cssText = 'font-size:13px;color:var(--m);margin:8px 0;';
-  box.appendChild(info);
-
-  if (cl.partnerPhone) {
-    var partnerObj = (state.clients || []).find(function(c) { return String(c.phone) === String(cl.partnerPhone); });
-    var pBadge = el('div', 'badge badge-ok', '💃🕺 Парный абонемент с: ' + (partnerObj ? partnerObj.name : ('+' + cl.partnerPhone)));
-    pBadge.style.marginBottom = '8px';
-    box.appendChild(pBadge);
-  }
-
-  var inpName = el('input');
-  inpName.value = cl.name || '';
-  box.appendChild(el('label', '', 'ФИО'));
-  box.appendChild(inpName);
-
-  var inpPhone = el('input');
-  inpPhone.value = cl.phone || '';
-  box.appendChild(el('label', '', 'Телефон'));
-  box.appendChild(inpPhone);
-
-  var inpPin = el('input');
-  inpPin.placeholder = 'Новый PIN (если нужно сменить)';
-  inpPin.maxLength = 4;
-  box.appendChild(el('label', '', 'PIN-код'));
-  box.appendChild(inpPin);
-
-  var selRole = el('select');
-  [['client', 'Ученик'], ['teacher', 'Преподаватель'], ['admin', 'Администратор']].forEach(function(pair) {
-    var o = el('option', '', pair[1]);
-    o.value = pair[0];
-    selRole.appendChild(o);
-  });
-  selRole.value = cl.role || 'client';
-  box.appendChild(el('label', '', 'Роль в системе'));
-  box.appendChild(selRole);
-
-  var inpBal = el('input');
-  inpBal.type = 'number';
-  inpBal.value = cl.balance || 0;
-  box.appendChild(el('label', '', 'Остаток занятий (999 = безлимит)'));
-  box.appendChild(inpBal);
-
-  var bSave = el('button', 'btn-p', 'Сохранить карточку ученика');
-  bSave.type = 'button';
-  bSave.style.marginTop = '10px';
-  bSave.onclick = function() {
-    api({
-      action: 'update_profile', oldPhone: cl.phone, phone: inpPhone.value.trim(),
-      name: inpName.value.trim(), pin: inpPin.value.trim(), role: selRole.value,
-      balance: inpBal.value
-    }, function() {
-      showToast('Карточчка ученика обновлена!');
-      refreshAppData(false);
-    });
-  };
-  box.appendChild(bSave);
-
-  var hAssign = el('h4', '', 'Выдать / обновить абонемент');
-  hAssign.style.marginTop = '14px';
-  box.appendChild(hAssign);
-
-  var selTf = el('select');
-  (state.tariffs || []).forEach(function(t) {
-    var o = el('option', '', t.name + ' (' + t.price + ' ₽)');
-    o.value = t.tariffId;
-    selTf.appendChild(o);
-  });
-  box.appendChild(selTf);
-
-  var selPartnerAdm = el('select');
-  selPartnerAdm.style.marginTop = '6px';
-  selPartnerAdm.classList.add('hidden');
-  var defP = el('option', '', '— Выберите партнёра для парного —');
-  defP.value = '';
-  selPartnerAdm.appendChild(defP);
-  getClientStudentsOnly()
-    .filter(function(x) { return String(x.phone) !== String(cl.phone); })
-    .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
-    .forEach(function(x) {
-      var o = el('option', '', x.name + ' (+' + x.phone + ')');
-      o.value = x.phone;
-      selPartnerAdm.appendChild(o);
-    });
-  box.appendChild(selPartnerAdm);
-
-  function toggleAdmPartnerSelect() {
-    var tfObj = (state.tariffs || []).find(function(t) { return String(t.tariffId) === String(selTf.value); });
-    var isPair = tfObj && normStr(tfObj.name).indexOf('парн') !== -1;
-    selPartnerAdm.classList.toggle('hidden', !isPair);
-  }
-  selTf.onchange = toggleAdmPartnerSelect;
-  toggleAdmPartnerSelect();
-
-  var bAssign = el('button', 'btn-s', 'Начислить абонемент');
-  bAssign.type = 'button';
-  bAssign.style.marginTop = '8px';
-  bAssign.onclick = function() {
-    var tfObj = (state.tariffs || []).find(function(t) { return String(t.tariffId) === String(selTf.value); });
-    var isPair = tfObj && normStr(tfObj.name).indexOf('парн') !== -1;
-    if (isPair && !selPartnerAdm.value) {
-      showToast('Выберите партнёра для парного абонемента', true);
-      return;
-    }
-    var payload = { action: 'admin_assign_tariff', phone: cl.phone, tariffId: selTf.value };
-    if (isPair) payload.partnerPhone = selPartnerAdm.value;
-    api(payload, function() {
-      showToast('Абонемент начислен!');
-      refreshAppData(false);
-    });
-  };
-  box.appendChild(bAssign);
-  var hExt = el('h4', '', 'Продлить срок абонемента (болезнь / отпуск)');
-  hExt.style.marginTop = '14px';
-  box.appendChild(hExt);
-  var extRow = el('div', 'row');
-  var inpDays = el('input');
-  inpDays.type = 'number';
-  inpDays.value = '7';
-  var bExt = el('button', 'btn-g btn-sm', 'Продлить (дней)');
-  bExt.type = 'button';
-  bExt.onclick = function() {
-    api({ action: 'extend_sub', phone: cl.phone, days: inpDays.value }, function() {
-      showToast('Срок действия продлен!');
-      refreshAppData(false);
-    });
-  };
-  extRow.appendChild(inpDays);
-  extRow.appendChild(bExt);
-  box.appendChild(extRow);
+  // Редактирование и выдача абонементов теперь открываются в модальной карточке openUserModal(c)
 }
+
+
 
 function renderAdminReports() {
   var box = document.getElementById('admReportsContent');
