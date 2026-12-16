@@ -2377,10 +2377,6 @@ function openUserModal(phoneOrId) {
       o.value = pair.v;
       selEditRole.appendChild(o);
     });
-      var o = el('option', '', pair[1]);
-      o.value = pair[0];
-      selEditRole.appendChild(o);
-    });
     selEditRole.value = cl.role || 'client';
     editWrap.appendChild(el('label', '', 'Роль в системе'));
     editWrap.appendChild(selEditRole);
