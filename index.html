@@ -2341,6 +2341,69 @@ function openUserModal(phoneOrId) {
     }
     bodyEl.appendChild(subBox);
 
+    var editAcc = el('details');
+    editAcc.style.cssText = 'background:#f8fafc;border:1px solid var(--b);border-radius:12px;padding:9px 11px;margin-top:8px;';
+    var editSum = el('summary', '', '✏️ Редактировать профиль, телефон, PIN и баланс');
+    editSum.style.cssText = 'cursor:pointer;font-weight:600;font-size:13.5px;color:#0f172a;user-select:none;';
+    editAcc.appendChild(editSum);
+
+    var editWrap = el('div');
+    editWrap.style.marginTop = '8px';
+
+    var inpEditName = el('input');
+    inpEditName.value = cl.name || '';
+    editWrap.appendChild(el('label', '', 'ФИО'));
+    editWrap.appendChild(inpEditName);
+
+    var inpEditPhone = el('input');
+    inpEditPhone.value = cl.phone || '';
+    editWrap.appendChild(el('label', '', 'Телефон'));
+    editWrap.appendChild(inpEditPhone);
+
+    var inpEditPin = el('input');
+    inpEditPin.placeholder = 'Новый PIN (4 цифры, если нужно сменить)';
+    inpEditPin.maxLength = 4;
+    editWrap.appendChild(el('label', '', 'PIN-код'));
+    editWrap.appendChild(inpEditPin);
+
+    var selEditRole = el('select');
+    [['client', 'Ученик'], ['teacher', 'Преподаватель'], ['admin', 'Администратор']].forEach(function(pair) {
+      var o = el('option', '', pair[1]);
+      o.value = pair[0];
+      selEditRole.appendChild(o);
+    });
+    selEditRole.value = cl.role || 'client';
+    editWrap.appendChild(el('label', '', 'Роль в системе'));
+    editWrap.appendChild(selEditRole);
+
+    var inpEditBal = el('input');
+    inpEditBal.type = 'number';
+    inpEditBal.value = cl.balance || 0;
+    editWrap.appendChild(el('label', '', 'Остаток занятий (999 = безлимит)'));
+    editWrap.appendChild(inpEditBal);
+
+    var bSaveEdit = el('button', 'btn-p btn-sm', '💾 Сохранить изменения профиля');
+    bSaveEdit.type = 'button';
+    bSaveEdit.style.cssText = 'width:100%;margin-top:10px;';
+    bSaveEdit.onclick = function() {
+      api({
+        action: 'update_profile',
+        oldPhone: cl.phone,
+        phone: inpEditPhone.value.trim(),
+        name: inpEditName.value.trim(),
+        pin: inpEditPin.value.trim(),
+        role: selEditRole.value,
+        balance: inpEditBal.value
+      }, function() {
+        showToast('Профиль ученика обновлён!');
+        closeUserModal();
+        refreshAppData(false);
+      });
+    };
+    editWrap.appendChild(bSaveEdit);
+    editAcc.appendChild(editWrap);
+    bodyEl.appendChild(editAcc);
+
     var bToggleGrant = el('button', 'btn-p btn-sm', '💳 Выдать / продлить абонемент');
     bToggleGrant.type = 'button';
     bToggleGrant.style.cssText = 'width:100%;margin-top:8px;';
@@ -5670,10 +5733,8 @@ function onSchoolClientSearch(forceOpen) {
       state.selectedSchoolClientPhone = ph;
       if (searchInp) searchInp.value = '';
       menu.classList.add('hidden');
-      openUserModal(c);
+      openUserModal(ph || c.id);
     };
-    menu.appendChild(item);
-  });
 }
 
 function renderSelectedClientCard() {
