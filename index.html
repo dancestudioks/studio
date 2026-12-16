@@ -539,7 +539,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
   <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbzx8MTZawg42QV9nGj8UKsZdibeMIkj9i5Pnwwtv0o37yhsn3Pmfhx15S6s0Lsq8E_z1g/exec">
+  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbwZK1dI8lqMEBFf9T8PtfcMgBpANel9LxoRB7ZI-AJeXkciGzgBuSVPBFNrGkN2ZuUaRw/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -842,49 +842,53 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <div id="admIndList"></div>
     </div>
     <div class="hidden" id="aTabSched">
-      <div class="card">
-        <h4 id="admSchedFormTitle">Добавить занятие в расписание</h4>
-        <input type="hidden" id="editClassId">
-        <div class="row">
-          <div>
-            <label for="scDay">День недели</label>
-            <select id="scDay">
-              <option value="Пн">Понедельник (Пн)</option>
-              <option value="Вт">Вторник (Вт)</option>
-              <option value="Ср">Среда (Ср)</option>
-              <option value="Чт">Четверг (Чт)</option>
-              <option value="Пт">Пятница (Пт)</option>
-              <option value="Сб">Суббота (Сб)</option>
-              <option value="Вс">Воскресенье (Вс)</option>
-            </select>
+      <details id="admSchedFormAcc" class="card" style="padding:10px 14px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:15px;color:#0f172a;user-select:none;">
+          ➕ <span id="admSchedFormTitle">Добавить занятие в расписание</span>
+        </summary>
+        <div style="margin-top:10px;">
+          <input type="hidden" id="editClassId">
+          <div class="row">
+            <div>
+              <label for="scDay">День недели</label>
+              <select id="scDay">
+                <option value="Пн">Понедельник (Пн)</option>
+                <option value="Вт">Вторник (Вт)</option>
+                <option value="Ср">Среда (Ср)</option>
+                <option value="Чт">Четверг (Чт)</option>
+                <option value="Пт">Пятница (Пт)</option>
+                <option value="Сб">Суббота (Сб)</option>
+                <option value="Вс">Воскресенье (Вс)</option>
+              </select>
+            </div>
+            <div>
+              <label for="scDate">Точная дата (разовый урок)</label>
+              <input type="date" id="scDate">
+            </div>
           </div>
-          <div>
-            <label for="scDate">Точная дата (разовый урок)</label>
-            <input type="date" id="scDate">
+          <div class="row">
+            <div>
+              <label for="scTime">Время начала</label>
+              <input type="time" id="scTime" value="19:00">
+            </div>
+            <div>
+              <label for="scLoc">Локация</label>
+              <select id="scLoc">
+                <option value="Красное Село">Красное Село</option>
+                <option value="Кировский завод">Кировский завод</option>
+              </select>
+            </div>
+          </div>
+          <label for="scTitle">Направление / группа</label>
+          <input type="text" id="scTitle" placeholder="Бачата 1">
+          <label for="scTeacher">Преподаватель</label>
+          <select id="scTeacher"></select>
+          <div class="row" style="margin-top:12px;">
+            <button type="button" class="btn-p" onclick="submitSaveSchedule()">Сохранить занятие</button>
+            <button type="button" class="btn-g" onclick="resetScheduleForm()">Отмена</button>
           </div>
         </div>
-        <div class="row">
-          <div>
-            <label for="scTime">Время начала</label>
-            <input type="time" id="scTime" value="19:00">
-          </div>
-          <div>
-            <label for="scLoc">Локация</label>
-            <select id="scLoc">
-              <option value="Красное Село">Красное Село</option>
-              <option value="Кировский завод">Кировский завод</option>
-            </select>
-          </div>
-        </div>
-        <label for="scTitle">Направление / группа</label>
-        <input type="text" id="scTitle" placeholder="Бачата 1">
-        <label for="scTeacher">Преподаватель</label>
-        <select id="scTeacher"></select>
-        <div class="row" style="margin-top:12px;">
-          <button type="button" class="btn-p" onclick="submitSaveSchedule()">Сохранить занятие</button>
-          <button type="button" class="btn-g" onclick="resetScheduleForm()">Отмена</button>
-        </div>
-      </div>
+      </details>
 
       <div class="card">
         <div class="grid-3">
@@ -1056,13 +1060,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.13.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.13.1</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.13.0';
+var APP_VERSION = 'v4.13.1';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzx8MTZawg42QV9nGj8UKsZdibeMIkj9i5Pnwwtv0o37yhsn3Pmfhx15S6s0Lsq8E_z1g/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwZK1dI8lqMEBFf9T8PtfcMgBpANel9LxoRB7ZI-AJeXkciGzgBuSVPBFNrGkN2ZuUaRw/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1632,10 +1636,12 @@ function populateFilterSelects() {
   (state.directions || []).forEach(function(d) { if (d.name) refDirsMap[d.name] = true; });
   (state.schedule || []).forEach(function(s) {
     if (s.title) schedDirsMap[getScheduleFilterDir(s.title)] = true;
-    if (s.teacher) tchsMap[s.teacher] = true;
     if (s.location && locs.indexOf(s.location) === -1) locs.push(s.location);
   });
-  (state.teachers || []).forEach(function(t) { if (t.name) tchsMap[t.name] = true; });
+  (state.teachers || []).forEach(function(t) { if (t.name) tchsMap[t.name.trim()] = true; });
+  (state.clients || []).forEach(function(c) {
+    if (c.role === 'teacher' && c.name) tchsMap[c.name.trim()] = true;
+  });
 
   var schedDirNames = Object.keys(schedDirsMap).sort();
   var refDirNames = Object.keys(refDirsMap).sort();
@@ -2572,6 +2578,8 @@ function openLessonRosterModal(s, allowBooking) {
       bAdminEditSlot.onclick = function() {
         closeUserModal();
         switchAdminTab('sched');
+        var accEl = document.getElementById('admSchedFormAcc');
+        if (accEl) accEl.open = true;
         document.getElementById('editClassId').value = rawSched.classId || s.classId;
         document.getElementById('scDay').value = normalizeDayShort(rawSched.day || s.day) || 'Пн';
         document.getElementById('scDate').value = rawSched.date || '';
@@ -5213,6 +5221,8 @@ function submitSaveSchedule() {
 }
 
 function resetScheduleForm() {
+  var accEl = document.getElementById('admSchedFormAcc');
+  if (accEl) accEl.open = false;
   document.getElementById('editClassId').value = '';
   document.getElementById('scDate').value = '';
   document.getElementById('scTitle').value = '';
@@ -5506,6 +5516,42 @@ function renderAdminSchoolAndReports() {
     };
     row.appendChild(bDel);
     tchEl.appendChild(row);
+  });
+
+  var officialMap = {};
+  (state.teachers || new Array()).forEach(function(t) { if (t.name) officialMap[t.name.trim()] = true; });
+  (state.clients || new Array()).forEach(function(c) { if (c.role === 'teacher' && c.name) officialMap[c.name.trim()] = true; });
+  var officialNames = Object.keys(officialMap).sort();
+
+  var orphanTeachers = {};
+  (state.schedule || new Array()).forEach(function(s) {
+    var tn = String(s.teacher || '').trim();
+    if (tn && !officialMap[tn]) orphanTeachers[tn] = (orphanTeachers[tn] || 0) + 1;
+  });
+  Object.keys(orphanTeachers).forEach(function(badName) {
+    var warnRow = el('div', 'row');
+    warnRow.style.cssText = 'padding:8px;margin-top:6px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;justify-content:space-between;';
+    warnRow.appendChild(el('span', '', '⚠️ В расписании найден «' + badName + '» (' + orphanTeachers[badName] + ' ур.), которого нет в профилях педагогов'));
+    var fixWrap = el('div', 'row');
+    var selFix = el('select');
+    officialNames.forEach(function(okName) {
+      var o = el('option', '', okName);
+      o.value = okName;
+      selFix.appendChild(o);
+    });
+    var bFix = el('button', 'btn-p btn-sm', 'Заменить во всех уроках');
+    bFix.type = 'button';
+    bFix.onclick = function() {
+      if (!selFix.value) return;
+      api({ action: 'rename_schedule_teacher', oldName: badName, newName: selFix.value }, function(res) {
+        showToast('Обновлено уроков: ' + (res.updatedCount || 0));
+        refreshAppData(false);
+      });
+    };
+    fixWrap.appendChild(selFix);
+    fixWrap.appendChild(bFix);
+    warnRow.appendChild(fixWrap);
+    tchEl.appendChild(warnRow);
   });
 
   var dirEl = document.getElementById('admDirsList');
