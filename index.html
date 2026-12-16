@@ -2186,6 +2186,38 @@ window.addEventListener('popstate', function() {
   }
 });
 
+function parseTimecodeToSeconds(tc) {
+  var s = String(tc || '').trim();
+  if (!s) return 0;
+  var clean = s.replace(/[^\d:]/g, '');
+  if (!clean) return 0;
+  var parts = clean.split(':').filter(function(x) { return x !== ''; }).map(Number);
+  if (parts.length === 3) return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+  if (parts.length === 2) return (parts[0] * 60) + parts[1];
+  if (parts.length === 1 && !isNaN(parts[0])) return parts[0];
+  return 0;
+}
+
+function buildVideoUrlWithTimecode(rawUrl, timecode) {
+  var u = String(rawUrl || '').trim();
+  if (!u) return '';
+  var sec = parseTimecodeToSeconds(timecode);
+  if (!sec || sec <= 0) return u;
+
+  var low = u.toLowerCase();
+  // Удаляем старый параметр t=, если он уже был в ссылке
+  u = u.replace(/([?&])t=[^&#]*/gi, '$1').replace(/[?&]$/, '');
+  var sep = u.indexOf('?') === -1 ? '?' : '&';
+
+  if (low.indexOf('vk.com') !== -1 || low.indexOf('vkvideo.ru') !== -1) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    var vkT = (m > 0 ? (m + 'm') : '') + s + 's';
+    return u + sep + 't=' + vkT;
+  }
+  return u + sep + 't=' + sec;
+}
+
 function openMoveModal(moveId) {
   var mv = (state.moves || []).find(function(m) { return String(m.moveId) === String(moveId); });
   if (!mv) return;
@@ -2212,7 +2244,7 @@ function openMoveModal(moveId) {
     bodyEl.appendChild(tagsEl);
   }
 
-  var safeVid = sanitizeExternalUrl(mv.videoUrl);
+  var safeVid = buildVideoUrlWithTimecode(sanitizeExternalUrl(mv.videoUrl), mv.timecode);
   if (safeVid) {
     var aVid = el('a', 'btn-p', '▶ Открыть видео-разбор' + (mv.timecode ? (' (' + mv.timecode + ')') : ''));
     aVid.href = safeVid;
