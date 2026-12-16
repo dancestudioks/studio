@@ -257,6 +257,26 @@ body.season-winter .bottom-nav {
   color: #92400e;
   border-color: #fcd34d;
 }
+.skeleton-wrap { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.skeleton-card {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 15px;
+  border: 1px solid var(--b);
+}
+.skeleton-line {
+  height: 14px;
+  border-radius: 8px;
+  margin-bottom: 9px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: rushSkeletonShimmer 1.3s infinite linear;
+}
+.skeleton-line:last-child { margin-bottom: 0; }
+@keyframes rushSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 .card {
   background: var(--card);
   border-radius: 18px;
@@ -524,6 +544,18 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
+  <div id="bootSkeletonBox" class="skeleton-wrap hidden" aria-hidden="true">
+    <div class="skeleton-card">
+      <div class="skeleton-line" style="width:45%;height:18px;"></div>
+      <div class="skeleton-line" style="width:80%;"></div>
+      <div class="skeleton-line" style="width:65%;"></div>
+    </div>
+    <div class="skeleton-card">
+      <div class="skeleton-line" style="width:55%;height:18px;"></div>
+      <div class="skeleton-line" style="width:90%;"></div>
+      <div class="skeleton-line" style="width:50%;"></div>
+    </div>
+  </div>
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -1047,11 +1079,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.14.1</div>
+<div class="app-ver" id="appVerBadge">UI v4.14.2</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.14.1';
+var APP_VERSION = 'v4.14.2';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1689,6 +1721,8 @@ function initApp() {
   populateFilterSelects();
 
   var authView = document.getElementById('authView');
+  var skelBox = document.getElementById('bootSkeletonBox');
+  if (skelBox) skelBox.classList.add('hidden');
   var clientApp = document.getElementById('clientApp');
   var teacherApp = document.getElementById('teacherApp');
   var adminApp = document.getElementById('adminApp');
@@ -1747,7 +1781,12 @@ window.onload = function() {
   if (indDateEl && !indDateEl.value) indDateEl.value = toYMD(new Date());
 
   var hasSnap = loadSnapshot();
-  if (hasSnap) initApp();
+if (hasSnap) {
+  initApp();
+} else {
+  var skelEl = document.getElementById('bootSkeletonBox');
+  if (skelEl) skelEl.classList.remove('hidden');
+}
 
   if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
     PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(avail) {
