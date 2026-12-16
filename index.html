@@ -689,8 +689,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <h4>💃 Что я проходил(а) на уроках</h4>
         <div id="clientLearnedMovesBox"></div>
       </div>
-      <div class="card">
-        <h4>📖 Словарь связок и движений</h4>
+       <div class="card">
+        <h4>📖 База знаний</h4>
         <input type="text" id="clientMoveSearch" placeholder="🔍 Поиск по названию, стилю или тегу..." oninput="renderClientMovesDict()">
         <div style="margin-top:8px;">
           <button type="button" class="btn-g btn-sm" id="moveStyleFilterBtn" onclick="toggleMoveStyleFilterMenu()">🎛 Фильтр по стилям: все</button>
@@ -751,7 +751,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <h3>💃 Индивидуальные занятия</h3>
       <div id="teacherIndList"></div>
       <div class="card">
-        <h4>📖 Словарь связок и движений</h4>
+        <h4>📖 База знаний</h4>
         <div id="teacherMovesManager"></div>
       </div>
     </div>
@@ -933,9 +933,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     <div class="hidden" id="aTabSchool">
       <div class="card">
-        <div class="row">
+        <div class="row" style="flex-wrap:wrap;">
           <button type="button" class="btn-g btn-sm" id="schSubBtnRefs" onclick="switchSchoolSub('refs')">Педагоги и стили</button>
           <button type="button" class="btn-p btn-sm" id="schSubBtnClients" onclick="switchSchoolSub('clients')">Ученики</button>
+          <button type="button" class="btn-g btn-sm" id="schSubBtnKb" onclick="switchSchoolSub('kb')">База знаний</button>
           <button type="button" class="btn-g btn-sm" id="schSubBtnReports" onclick="switchSchoolSub('reports')">Отчеты</button>
         </div>
       </div>
@@ -946,6 +947,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
           <input type="text" id="schClientSearch" autocomplete="off" placeholder="🔍 Начните вводить фамилию, имя или телефон ученика..." oninput="onSchoolClientSearch()" onfocus="openSchoolClientCombo()">
           <div id="schClientComboMenu" class="combo-menu hidden"></div>
           <div class="hint" style="margin-top:6px;">Выберите ученика из списка, чтобы открыть его карточку (профиль, PIN-код, выдача и продление абонемента, визиты).</div>
+        </div>
+      </div>
+
+      <div class="hidden" id="schKbBox">
+        <div class="card">
+          <h4>📖 База знаний</h4>
+          <div id="adminMovesManager"></div>
         </div>
       </div>
 
@@ -961,11 +969,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
             <span>👟 Возьмите с собой сменку</span>
           </label>
           <div class="hint">Включается и выключается сразу у всех в будущих уроках и в профиле.</div>
-        </div>
-
-        <div class="card">
-          <h4>📖 Словарь связок и движений</h4>
-          <div id="adminMovesManager"></div>
         </div>
 
         <div class="card">
@@ -1060,11 +1063,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.13.3</div>
+<div class="app-ver" id="appVerBadge">UI v4.14.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.13.3';
+var APP_VERSION = 'v4.14.0';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -4636,6 +4639,18 @@ function renderMovesManager(containerId) {
   box.innerHTML = '';
 
   var editId = '';
+
+  var formAcc = document.createElement('details');
+  formAcc.className = 'style-group';
+  formAcc.style.cssText = 'background:#f8fafc;margin-top:0;margin-bottom:12px;padding:10px 12px;';
+
+  var formSum = document.createElement('summary');
+  formSum.textContent = '➕ Добавить связку в базу знаний';
+  formAcc.appendChild(formSum);
+
+  var formBody = el('div');
+  formBody.style.marginTop = '10px';
+
   var inpTitle = el('input');
   inpTitle.type = 'text';
   inpTitle.placeholder = 'Название (например: Culito)';
@@ -4684,7 +4699,7 @@ function renderMovesManager(containerId) {
   btnRow.style.marginTop = '8px';
   var btnSave = el('button', 'btn-p btn-sm', 'Сохранить связку');
   btnSave.type = 'button';
-  var btnReset = el('button', 'btn-g btn-sm', 'Очистить');
+  var btnReset = el('button', 'btn-g btn-sm', 'Отмена');
   btnReset.type = 'button';
 
   function resetForm() {
@@ -4696,6 +4711,8 @@ function renderMovesManager(containerId) {
     inpTc.value = '';
     inpTags.value = '';
     btnSave.textContent = 'Сохранить связку';
+    formSum.textContent = '➕ Добавить связку в базу знаний';
+    formAcc.open = false;
   }
 
   btnReset.onclick = resetForm;
@@ -4714,91 +4731,146 @@ function renderMovesManager(containerId) {
       tags: inpTags.value.trim()
     }, function() {
       resetForm();
-      showToast('Связка сохранена!');
+      showToast('Связка сохранена в базу знаний!');
       refreshAppData(false);
     });
   };
   btnRow.appendChild(btnSave);
   btnRow.appendChild(btnReset);
-  box.appendChild(inpTitle);
-  box.appendChild(selStyle);
-  box.appendChild(inpCue);
-  box.appendChild(inpVideo);
-  box.appendChild(rowMeta);
-  box.appendChild(btnRow);
 
-  var list = state.moves || [];
-  if (!list.length) {
-    var empty = el('div', 'hint', 'Пока нет ни одной связки.');
-    empty.style.marginTop = '10px';
-    box.appendChild(empty);
-    return;
+  formBody.appendChild(inpTitle);
+  formBody.appendChild(selStyle);
+  formBody.appendChild(inpCue);
+  formBody.appendChild(inpVideo);
+  formBody.appendChild(rowMeta);
+  formBody.appendChild(btnRow);
+  formAcc.appendChild(formBody);
+  box.appendChild(formAcc);
+
+  // Поиск и фильтр по стилям для Базы знаний
+  var filterWrap = el('div');
+  filterWrap.style.marginBottom = '10px';
+
+  var inpSearch = el('input');
+  inpSearch.type = 'text';
+  inpSearch.placeholder = '🔍 Поиск по названию, стилю, описанию или тегу...';
+
+  var selFilterStyle = el('select');
+  selFilterStyle.style.marginTop = '8px';
+  var allStOpt = el('option', '', '🎛 Все стили (фильтр)');
+  allStOpt.value = '';
+  selFilterStyle.appendChild(allStOpt);
+  getAllMoveStyles().forEach(function(stName) {
+    var o = el('option', '', stName);
+    o.value = stName;
+    selFilterStyle.appendChild(o);
+  });
+
+  filterWrap.appendChild(inpSearch);
+  filterWrap.appendChild(selFilterStyle);
+  box.appendChild(filterWrap);
+
+  var groupsContainer = el('div');
+  box.appendChild(groupsContainer);
+
+  function renderFilteredMovesGroups() {
+    groupsContainer.innerHTML = '';
+    var q = normStr(inpSearch.value);
+    var stFilter = normStr(selFilterStyle.value);
+
+    var filtered = (state.moves || []).filter(function(mv) {
+      if (stFilter && normStr(mv.style) !== stFilter) return false;
+      if (!q) return true;
+      return normStr(mv.title).indexOf(q) !== -1 ||
+             normStr(mv.style).indexOf(q) !== -1 ||
+             normStr(mv.cue).indexOf(q) !== -1 ||
+             normStr(mv.tags).indexOf(q) !== -1;
+    });
+
+    if (!filtered.length) {
+      var empty = el('div', 'hint', (q || stFilter) ? 'По фильтру ничего не найдено.' : 'База знаний пока пуста.');
+      empty.style.marginTop = '8px';
+      groupsContainer.appendChild(empty);
+      return;
+    }
+
+    var groups = {};
+    filtered.forEach(function(mv) {
+      var st = String(mv.style || '').trim() || 'Без стиля';
+      if (!groups[st]) groups[st] = [];
+      groups[st].push(mv);
+    });
+
+    Object.keys(groups).sort(function(a, b) { return a.localeCompare(b); }).forEach(function(styleName) {
+      var items = groups[styleName].slice().sort(function(a, b) {
+        return String(a.title || '').localeCompare(String(b.title || ''));
+      });
+      var det = document.createElement('details');
+      det.className = 'style-group';
+      det.open = !!(q || stFilter);
+
+      var sum = document.createElement('summary');
+      sum.textContent = styleName + ' (' + items.length + ')';
+      det.appendChild(sum);
+
+      items.forEach(function(mv) {
+        var row = el('div', 'move-row');
+        var top = el('div', 'row');
+        top.style.justifyContent = 'space-between';
+        var bTitle = el('button', 'link-user', mv.title);
+        bTitle.type = 'button';
+        bTitle.style.textAlign = 'left';
+        bTitle.onclick = function() { openMoveModal(mv.moveId); };
+        top.appendChild(bTitle);
+
+        var acts = el('div', 'row');
+        acts.style.flex = '0 0 auto';
+        var bEdit = el('button', 'btn-g btn-sm', '✏️');
+        bEdit.type = 'button';
+        bEdit.onclick = function() {
+          editId = mv.moveId;
+          inpTitle.value = mv.title || '';
+          fillStyleSelect(mv.style || '');
+          inpCue.value = mv.cue || '';
+          inpVideo.value = mv.videoUrl || '';
+          inpTc.value = mv.timecode || '';
+          inpTags.value = mv.tags || '';
+          btnSave.textContent = 'Обновить связку';
+          formSum.textContent = '✏️ Редактирование связки: ' + (mv.title || '');
+          formAcc.open = true;
+          formAcc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          inpTitle.focus();
+        };
+        var bDel = el('button', 'btn-d btn-sm', '🗑');
+        bDel.type = 'button';
+        bDel.onclick = function() {
+          if (!confirm('Удалить связку «' + mv.title + '»?')) return;
+          api({ action: 'delete_move', moveId: mv.moveId }, function() {
+            showToast('Связка удалена.');
+            refreshAppData(false);
+          });
+        };
+        acts.appendChild(bEdit);
+        acts.appendChild(bDel);
+        top.appendChild(acts);
+        row.appendChild(top);
+        if (mv.cue) {
+          var cueEl = el('div', '', mv.cue);
+          cueEl.style.cssText = 'font-size:13px;margin-top:3px;';
+          row.appendChild(cueEl);
+        }
+        if (mv.tags) {
+          row.appendChild(el('div', 'hint', 'Теги: ' + mv.tags));
+        }
+        det.appendChild(row);
+      });
+      groupsContainer.appendChild(det);
+    });
   }
 
-  var groups = {};
-  list.forEach(function(mv) {
-    var st = String(mv.style || '').trim() || 'Без стиля';
-    if (!groups[st]) groups[st] = [];
-    groups[st].push(mv);
-  });
-
-  Object.keys(groups).sort(function(a, b) { return a.localeCompare(b); }).forEach(function(styleName) {
-    var items = groups[styleName].slice().sort(function(a, b) {
-      return String(a.title || '').localeCompare(String(b.title || ''));
-    });
-    var det = document.createElement('details');
-    det.className = 'style-group';
-    var sum = document.createElement('summary');
-    sum.textContent = styleName + ' (' + items.length + ')';
-    det.appendChild(sum);
-
-    items.forEach(function(mv) {
-      var row = el('div', 'move-row');
-      var top = el('div', 'row');
-      top.style.justifyContent = 'space-between';
-      var bTitle = el('button', 'link-user', mv.title);
-      bTitle.type = 'button';
-      bTitle.style.textAlign = 'left';
-      bTitle.onclick = function() { openMoveModal(mv.moveId); };
-      top.appendChild(bTitle);
-
-      var acts = el('div', 'row');
-      acts.style.flex = '0 0 auto';
-      var bEdit = el('button', 'btn-g btn-sm', '✏️');
-      bEdit.type = 'button';
-      bEdit.onclick = function() {
-        editId = mv.moveId;
-        inpTitle.value = mv.title || '';
-        fillStyleSelect(mv.style || '');
-        inpCue.value = mv.cue || '';
-        inpVideo.value = mv.videoUrl || '';
-        inpTc.value = mv.timecode || '';
-        inpTags.value = mv.tags || '';
-        btnSave.textContent = 'Обновить связку';
-        inpTitle.focus();
-      };
-      var bDel = el('button', 'btn-d btn-sm', '🗑');
-      bDel.type = 'button';
-      bDel.onclick = function() {
-        if (!confirm('Удалить связку «' + mv.title + '»?')) return;
-        api({ action: 'delete_move', moveId: mv.moveId }, function() {
-          showToast('Связка удалена.');
-          refreshAppData(false);
-        });
-      };
-      acts.appendChild(bEdit);
-      acts.appendChild(bDel);
-      top.appendChild(acts);
-      row.appendChild(top);
-      if (mv.cue) {
-        var cueEl = el('div', '', mv.cue);
-        cueEl.style.cssText = 'font-size:13px;margin-top:3px;';
-        row.appendChild(cueEl);
-      }
-      det.appendChild(row);
-    });
-    box.appendChild(det);
-  });
+  inpSearch.oninput = renderFilteredMovesGroups;
+  selFilterStyle.onchange = renderFilteredMovesGroups;
+  renderFilteredMovesGroups();
 }
 
 function switchTeacherTab(tab) {
@@ -4880,10 +4952,12 @@ function switchSchoolSub(sub) {
   state.schoolSub = sub;
   document.getElementById('schClientsBox').classList.toggle('hidden', sub !== 'clients');
   document.getElementById('schRefsBox').classList.toggle('hidden', sub !== 'refs');
+  document.getElementById('schKbBox').classList.toggle('hidden', sub !== 'kb');
   document.getElementById('schReportsBox').classList.toggle('hidden', sub !== 'reports');
 
   document.getElementById('schSubBtnClients').className = (sub === 'clients') ? 'btn-p btn-sm' : 'btn-g btn-sm';
   document.getElementById('schSubBtnRefs').className = (sub === 'refs') ? 'btn-p btn-sm' : 'btn-g btn-sm';
+  document.getElementById('schSubBtnKb').className = (sub === 'kb') ? 'btn-p btn-sm' : 'btn-g btn-sm';
   document.getElementById('schSubBtnReports').className = (sub === 'reports') ? 'btn-p btn-sm' : 'btn-g btn-sm';
 }
 
