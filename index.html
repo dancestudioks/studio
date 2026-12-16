@@ -1060,11 +1060,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.13.2</div>
+<div class="app-ver" id="appVerBadge">UI v4.13.3</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.13.2';
+var APP_VERSION = 'v4.13.3';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -5740,6 +5740,8 @@ function onSchoolClientSearch(forceOpen) {
       menu.classList.add('hidden');
       openUserModal(ph || c.id);
     };
+    menu.appendChild(item);
+  });
 }
 
 function renderSelectedClientCard() {
