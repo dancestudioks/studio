@@ -2205,7 +2205,6 @@ function buildVideoUrlWithTimecode(rawUrl, timecode) {
   if (!sec || sec <= 0) return u;
 
   var low = u.toLowerCase();
-  // Удаляем старый параметр t=, если он уже был в ссылке
   u = u.replace(/([?&])t=[^&#]*/gi, '$1').replace(/[?&]$/, '');
   var sep = u.indexOf('?') === -1 ? '?' : '&';
 
