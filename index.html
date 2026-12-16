@@ -75,25 +75,11 @@ body.busy button {
 }
 .app-header > div:not(.hdr-deco-layer) { position: relative; z-index: 3; }
 .hdr-deco-layer {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  pointer-events: none !important;
-  overflow: hidden;
-  z-index: 1 !important;
-}
-.app-header > div { position: relative; z-index: 3; }
-.hdr-deco-layer {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 2;
+  z-index: 1;
 }
 .hdr-sun-glow {
   position: absolute;
@@ -538,8 +524,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 <div class="wrap">
   <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">Обновление данных...</div>
-  <!-- Тут вставлять ссылку с Google Scripts -->
-  <input type="hidden" id="apiUrlField" value="https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec">
 
   <div id="authView">
     <div class="card" id="loginCard">
@@ -1063,11 +1047,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.14.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.14.1</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.14.0';
+var APP_VERSION = 'v4.14.1';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1082,9 +1066,7 @@ var manualSelectedPhones = [];
 var manualVisitMode = 'sched';
 
 function getApiUrl() {
-  var f = document.getElementById('apiUrlField');
-  var v = (f && f.value) ? f.value.trim() : '';
-  return v || DEFAULT_API_URL;
+  return DEFAULT_API_URL;
 }
 
 var state = {
