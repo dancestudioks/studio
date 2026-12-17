@@ -965,7 +965,9 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
           <input type="text" id="schClientSearch" autocomplete="off" placeholder="🔍 Начните вводить фамилию, имя или телефон ученика..." oninput="onSchoolClientSearch()" onfocus="openSchoolClientCombo()">
           <div id="schClientComboMenu" class="combo-menu hidden"></div>
           <div class="hint" style="margin-top:6px;">Выберите ученика из списка, чтобы открыть его карточку (профиль, PIN-код, выдача и продление абонемента, визиты).</div>
+          <button type="button" class="btn-w btn-sm" style="width:100%;margin-top:10px;" onclick="renderExpiredActiveClientsReport()">⚠️ Отчёт: ходят с просроченным абонементом / в долг</button>
         </div>
+        <div id="schExpiredClientsReportBox" class="hidden"></div>
       </div>
 
       <div class="hidden" id="schKbBox">
@@ -1081,11 +1083,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.16.2</div>
+<div class="app-ver" id="appVerBadge">UI v4.16.3</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.16.2';
+var APP_VERSION = 'v4.16.3';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -6154,7 +6156,114 @@ function renderSelectedClientCard() {
   // Редактирование и выдача абонементов теперь открываются в модальной карточке openUserModal(c)
 }
 
+function renderExpiredActiveClientsReport() {
+  var box = document.getElementById('schExpiredClientsReportBox');
+  if (!box) return;
+  box.innerHTML = '';
+  box.classList.remove('hidden');
 
+  var todayYMD = getMoscowNowInfo().todayYMD;
+  var cutoff60YMD = toYMD(new Date(Date.now() - 60 * 86400000));
+
+  var visitsByPhone = {};
+  (state.visits || []).forEach(function(v) {
+    if (!v.phone) return;
+    if (v.status !== 'visited' && v.status !== 'confirmed' && v.status !== 'booked') return;
+    var ph = String(v.phone);
+    if (!visitsByPhone[ph]) visitsByPhone[ph] = [];
+    visitsByPhone[ph].push(v);
+  });
+
+  var debtors = [];
+  getClientStudentsOnly().forEach(function(c) {
+    var ph = String(c.phone || '');
+    var cVisits = visitsByPhone[ph] || [];
+    if (!cVisits.length) return;
+
+    cVisits.sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    var lastVis = cVisits[0];
+    var expYMD = normalizeYMD(c.expireDate);
+    var bal = Number(c.balance || 0);
+
+    var isExpired = !!(expYMD && expYMD < todayYMD);
+    var visitedAfterExp = isExpired && cVisits.some(function(v) { return v.date > expYMD; });
+    var hasRecentActivity = (lastVis.date >= cutoff60YMD);
+    var isZeroOrDebt = (bal <= 0 || !!c.creditDate) && hasRecentActivity;
+
+    if ((isExpired && (visitedAfterExp || hasRecentActivity)) || isZeroOrDebt) {
+      debtors.push({
+        client: c,
+        lastVis: lastVis,
+        isExpired: isExpired,
+        visitedAfterExp: visitedAfterExp,
+        expYMD: expYMD,
+        bal: bal,
+        totalRecent: cVisits.filter(function(v) { return v.date >= cutoff60YMD; }).length
+      });
+    }
+  });
+
+  debtors.sort(function(a, b) {
+    return String(b.lastVis.date || '').localeCompare(String(a.lastVis.date || ''));
+  });
+
+  var card = el('div', 'card');
+  card.style.borderLeft = '4px solid #f59e0b';
+
+  var hdr = el('div', 'row');
+  hdr.style.cssText = 'justify-content:space-between;margin-bottom:8px;';
+  var hTitle = el('h4', '', '⚠️ Ходят с просроченным абонементом / в долг (' + debtors.length + ')');
+  hTitle.style.margin = '0';
+  hdr.appendChild(hTitle);
+
+  var bClose = el('button', 'btn-g btn-sm', '✕ Закрыть');
+  bClose.type = 'button';
+  bClose.onclick = function() { box.classList.add('hidden'); };
+  hdr.appendChild(bClose);
+  card.appendChild(hdr);
+
+  if (!debtors.length) {
+    card.appendChild(el('div', 'hint', '✅ Все ученики, посещающие занятия за последние 60 дней, имеют действующие оплаченные абонементы!'));
+    box.appendChild(card);
+    return;
+  }
+
+  debtors.forEach(function(item) {
+    var c = item.client;
+    var row = el('div', 'move-row');
+
+    var topLine = el('div', 'row');
+    topLine.style.justifyContent = 'space-between';
+    topLine.appendChild(makeClientLink(c.name + ' (+' + c.phone + ')', c.phone));
+
+    var balTxt = item.bal >= 999 ? '∞' : (item.bal + ' зан.');
+    var bBal = el('span', 'badge ' + (item.bal <= 0 ? 'badge-err' : 'badge-today'), 'Остаток: ' + balTxt);
+    bBal.style.margin = '0';
+    topLine.appendChild(bBal);
+    row.appendChild(topLine);
+
+    var reasons = [];
+    if (item.isExpired) {
+      reasons.push('Абонемент истёк ' + fmtDate(item.expYMD) + (item.visitedAfterExp ? ' (ходили после окончания)' : ''));
+    }
+    if (c.creditDate) {
+      reasons.push('В долг с ' + fmtDate(c.creditDate));
+    } else if (item.bal <= 0 && !item.isExpired) {
+      reasons.push('Нулевой или отрицательный баланс');
+    }
+
+    var rLine = el('div', '', 'Причина: ' + reasons.join(' • '));
+    rLine.style.cssText = 'font-size:13px;color:#b91c1c;margin-top:3px;';
+    row.appendChild(rLine);
+
+    var vLine = el('div', 'hint', 'Последний визит/запись: ' + fmtDate(item.lastVis.date) + ' — ' + item.lastVis.title + ' (визитов за 60 дн.: ' + item.totalRecent + ')');
+    row.appendChild(vLine);
+
+    card.appendChild(row);
+  });
+
+  box.appendChild(card);
+}
 
 function renderAdminReports() {
   var box = document.getElementById('admReportsContent');
