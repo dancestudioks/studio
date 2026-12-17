@@ -1083,13 +1083,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.17.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.17.1</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.17.0';
+var APP_VERSION = 'v4.17.1';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyEmqGLPF7lag731cAObFJczJiFyz-sJgq0RSyPpbgzMuLoAi6YXMELVo5bakf_eWub/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwly1aanTi97rVwHDrG5cG1Wj6mvAi88Swx5c_NOCwZQdCoeP3xEZyPontG4EpG2x4wCQ/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -3340,6 +3340,24 @@ function renderMoveWishesBlock(parent, s) {
         aV.style.cssText = 'color:var(--p);font-size:13px;';
         row.appendChild(aV);
       }
+
+      var authorLine = el('div', 'hint');
+      authorLine.style.marginTop = '3px';
+      if (w.isMine) {
+        authorLine.textContent = '🙋‍♂️ Предложили вы (для других учеников — анонимно)';
+      } else if (w.authorName) {
+        authorLine.appendChild(document.createTextNode('👤 Предложил(а): '));
+        if (w.authorPhone) {
+          var aLink = makeClientLink(w.authorName, w.authorPhone);
+          aLink.style.fontSize = '12.5px';
+          authorLine.appendChild(aLink);
+        } else {
+          authorLine.appendChild(document.createTextNode(w.authorName));
+        }
+      } else {
+        authorLine.textContent = '🕵️ Предложено анонимно';
+      }
+      row.appendChild(authorLine);
 
       var votesRow = el('div', 'row');
       votesRow.style.cssText = 'margin-top:6px;justify-content:flex-start;';
