@@ -569,7 +569,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   <div id="authView">
     <div class="card" id="loginCard">
       <h3>Вход в кабинет</h3>
-      <form id="loginForm" action="javascript:void(0);" onsubmit="handleLoginSubmit(event); return false;">
+      <form id="loginForm" onsubmit="handleLoginSubmit(event); return false;">
         <label for="lPhone">Номер телефона</label>
         <input type="tel" id="lPhone" name="username" inputmode="numeric" pattern="7[0-9]{10}" autocomplete="username" placeholder="79991234567" required>
         <div class="hint">Только цифры, начиная с 7, без «+», пробелов и скобок</div>
@@ -586,7 +586,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     <div class="card hidden" id="regCard">
       <h3>Регистрация нового ученика</h3>
-      <form id="regForm" action="javascript:void(0);" onsubmit="handleRegSubmit(event); return false;">
+      <form id="regForm" onsubmit="handleRegSubmit(event); return false;">
         <label for="regLastName">Фамилия</label>
         <input type="text" id="regLastName" placeholder="Иванова" required>
 
@@ -1083,11 +1083,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.16.4</div>
+<div class="app-ver" id="appVerBadge">UI v4.16.5</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.16.4';
+var APP_VERSION = 'v4.16.5';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
