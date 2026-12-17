@@ -564,6 +564,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     </div>
   </div>
 
+  <div id="topActionCenterBox" class="hidden"></div>
+
   <div id="authView">
     <div class="card" id="loginCard">
       <h3>Вход в кабинет</h3>
@@ -1085,11 +1087,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.15.1</div>
+<div class="app-ver" id="appVerBadge">UI v4.16.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.15.1';
+var APP_VERSION = 'v4.16.0';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1747,6 +1749,8 @@ function initApp() {
   }
 
   if (!state.user) {
+    var topBoxEmpty = document.getElementById('topActionCenterBox');
+    if (topBoxEmpty) { topBoxEmpty.innerHTML = ''; topBoxEmpty.classList.add('hidden'); }
     authView.classList.remove('hidden');
     logoutBtn.classList.add('hidden');
     hdrSub.textContent = 'Красное Село • Кировский завод';
@@ -1754,6 +1758,7 @@ function initApp() {
     return;
   }
 
+  renderTopActionCenter();
   logoutBtn.classList.remove('hidden');
   var role = String(state.user.role || 'client').trim().toLowerCase();
   var roleLabel = role === 'admin' ? 'Администратор' : (role === 'teacher' ? 'Преподаватель' : 'Ученик');
@@ -2835,6 +2840,199 @@ function buildSafeAlertCard(titleText, linesArr) {
   });
   return card;
 }
+function renderTopActionCenter() {
+  var box = document.getElementById('topActionCenterBox');
+  if (!box) return;
+  box.innerHTML = '';
+
+  if (!state || !state.user) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  var role = String(state.user.role || '').trim().toLowerCase();
+  var hasItems = false;
+
+  // 1. Непрочитанные уведомления (для всех ролей: ученик, педагог, админ)
+  var unreadNotifs = (state.notifications || []).filter(function(n) {
+    return n.isRead !== 'yes';
+  }).slice().reverse();
+
+  if (unreadNotifs.length > 0) {
+    hasItems = true;
+    var nCard = el('div', 'alert-box');
+    nCard.style.cssText = 'background:#eff6ff;border-color:#93c5fd;border-left-color:#2563eb;color:#1e3a8a;';
+
+    var nHdr = el('div', 'row');
+    nHdr.style.cssText = 'justify-content:space-between;margin-bottom:6px;';
+    var nTitle = document.createElement('strong');
+    nTitle.textContent = '🔔 Новые уведомления (' + unreadNotifs.length + ')';
+    nHdr.appendChild(nTitle);
+
+    var bReadAll = el('button', 'btn-p btn-sm', '✔ Прочитано');
+    bReadAll.type = 'button';
+    bReadAll.onclick = function() { markMyNotifsRead(); };
+    nHdr.appendChild(bReadAll);
+    nCard.appendChild(nHdr);
+
+    unreadNotifs.forEach(function(n) {
+      var item = el('div');
+      item.style.cssText = 'padding:6px 0;border-top:1px dashed #bfdbfe;font-size:13.5px;';
+      var dt = el('div', '', n.date || '');
+      dt.style.cssText = 'font-size:11.5px;color:#475569;margin-bottom:2px;';
+      item.appendChild(dt);
+      var tx = el('div', '', n.text || '');
+      tx.style.whiteSpace = 'pre-wrap';
+      item.appendChild(tx);
+      nCard.appendChild(item);
+    });
+
+    box.appendChild(nCard);
+  }
+
+  // 2. Для администратора: заявки на покупку абонементов / подарков и заявки на индивы
+  if (role === 'admin') {
+    var pendPays = (state.payments || []).filter(function(p) { return p.status === 'pending'; });
+    var unclaimedGifts = (state.payments || []).filter(function(p) { return p.status === 'gift_unclaimed'; });
+
+    pendPays.forEach(function(p) {
+      hasItems = true;
+      var c = el('div', 'card');
+      c.style.cssText = 'border-left:4px solid #f59e0b;background:#fffbeb;';
+      c.appendChild(el('span', 'badge badge-today', '💳 Оплата абонемента • ' + fmtDate(p.date) + ' • ' + p.price + ' ₽'));
+      if (p.isGift) c.appendChild(el('span', 'badge badge-ok', '🎁 ПОДАРОК'));
+
+      var h = el('h4', '', p.tariffName);
+      h.style.marginTop = '6px';
+      c.appendChild(h);
+
+      var uLine = el('div', '', p.isGift ? 'Даритель: ' : 'Плательщик: ');
+      var isKnownBuyer = (state.clients || []).some(function(cl) { return String(cl.phone) === String(p.phone); });
+      if (isKnownBuyer) uLine.appendChild(makeClientLink(p.clientName, p.phone));
+      else uLine.appendChild(document.createTextNode(p.clientName + ' (+' + p.phone + ')'));
+      c.appendChild(uLine);
+
+      if (p.isGift) {
+        var gLine = el('div', '', '🎁 Кому подарок: ' + p.giftToName + (p.giftToPhone ? (' (+' + p.giftToPhone + ')') : ''));
+        gLine.style.cssText = 'margin-top:4px;color:var(--p);font-weight:600;';
+        c.appendChild(gLine);
+      }
+
+      if (p.partnerPhone) {
+        var partnerObj = (state.clients || []).find(function(cl) { return String(cl.phone) === String(p.partnerPhone); });
+        var pLine = el('div', '', 'Партнёр (парный): ');
+        pLine.style.marginTop = '4px';
+        pLine.appendChild(makeClientLink(partnerObj ? partnerObj.name : p.partnerPhone, p.partnerPhone));
+        c.appendChild(pLine);
+      }
+
+      var bRow = el('div', 'row');
+      bRow.style.marginTop = '10px';
+      var bOk = el('button', 'btn-s', p.isGift ? '✅ Подтвердить подарок' : '✅ Подтвердить оплату');
+      bOk.type = 'button';
+      bOk.onclick = function() {
+        api({ action: 'confirm_payment', payId: p.payId }, function(res) {
+          if (res && res.giftUnclaimed) {
+            showToast('Оплата подарка подтверждена! Выберите получателя ниже.');
+          } else {
+            showToast(p.isGift ? 'Подарок подтверждён и начислен!' : 'Оплата подтверждена, абонемент активирован!');
+          }
+          refreshAppData(false);
+        });
+      };
+      var bNo = el('button', 'btn-d', '❌ Отклонить');
+      bNo.type = 'button';
+      bNo.onclick = function() {
+        api({ action: 'reject_payment', payId: p.payId }, function() {
+          showToast('Оплата отклонена.');
+          refreshAppData(false);
+        });
+      };
+      bRow.appendChild(bOk);
+      bRow.appendChild(bNo);
+      c.appendChild(bRow);
+      box.appendChild(c);
+    });
+
+    unclaimedGifts.forEach(function(g) {
+      hasItems = true;
+      var c = el('div', 'card');
+      c.style.cssText = 'border-left:4px solid var(--s);background:#f0fdf4;';
+      c.appendChild(el('span', 'badge badge-ok', '🎁 Оплаченный подарок ждёт вручения'));
+      var h = el('h4', '', g.tariffName + ' → Для: ' + g.giftToName);
+      h.style.marginTop = '6px';
+      c.appendChild(h);
+
+      var selRec = el('select');
+      selRec.style.marginTop = '6px';
+      var defOpt = el('option', '', '— Выберите зарегистрированного ученика —');
+      defOpt.value = '';
+      selRec.appendChild(defOpt);
+      getClientStudentsOnly()
+        .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
+        .forEach(function(cl) {
+          var o = el('option', '', cl.name + ' (+' + cl.phone + ')');
+          o.value = cl.phone;
+          selRec.appendChild(o);
+        });
+      c.appendChild(selRec);
+
+      var bClaim = el('button', 'btn-p', '🎁 Вручить абонемент ученику');
+      bClaim.type = 'button';
+      bClaim.style.marginTop = '8px';
+      bClaim.onclick = function() {
+        if (!selRec.value) { showToast('Выберите ученика из списка', true); return; }
+        api({ action: 'claim_gift_payment', payId: g.payId, recipientPhone: selRec.value }, function() {
+          showToast('Подарочный абонемент успешно вручён!');
+          refreshAppData(false);
+        });
+      };
+      c.appendChild(bClaim);
+      box.appendChild(c);
+    });
+
+    var pendInds = (state.individual || []).filter(function(i) { return i.status === 'pending'; });
+    pendInds.forEach(function(ind) {
+      hasItems = true;
+      var c = el('div', 'card');
+      c.style.cssText = 'border-left:4px solid var(--p);background:#faf5ff;';
+      c.appendChild(el('span', 'badge badge-today', '💃 Заявка на индив • ' + getRuDayShort(ind.date) + ' ' + fmtDate(ind.date) + ' в ' + ind.time));
+      c.appendChild(el('span', 'badge badge-loc', ind.location));
+      var h = el('h4', '', ind.style + ' • Педагог: ' + ind.teacher);
+      h.style.marginTop = '6px';
+      c.appendChild(h);
+
+      var uLine = el('div', '', 'Ученик: ');
+      uLine.appendChild(makeClientLink(ind.clientName, ind.phone));
+      c.appendChild(uLine);
+
+      var bRow = el('div', 'row');
+      bRow.style.marginTop = '10px';
+      var bOk = el('button', 'btn-s', '✅ Подтвердить');
+      bOk.type = 'button';
+      bOk.onclick = function() {
+        api({ action: 'confirm_ind', indId: ind.indId }, function() {
+          showToast('Индивидуальное занятие подтверждено!');
+          refreshAppData(false);
+        });
+      };
+      var bNo = el('button', 'btn-d', '❌ Отклонить');
+      bNo.type = 'button';
+      bNo.onclick = function() {
+        api({ action: 'reject_ind', indId: ind.indId }, function() {
+          showToast('Заявка отклонена.');
+          refreshAppData(false);
+        });
+      };
+      bRow.appendChild(bOk);
+      bRow.appendChild(bNo);
+      c.appendChild(bRow);
+      box.appendChild(c);
+    });
+  }
+
+  box.classList.toggle('hidden', !hasItems);
+}
 
 function renderSmart2300Banner() {
   if (!state || !state.user) return;
@@ -3748,7 +3946,6 @@ function switchClientTab(tab) {
   document.getElementById('cNavSubs').classList.toggle('active', tab === 'subs');
   document.getElementById('cNavProf').classList.toggle('active', tab === 'prof');
 
-  if (tab === 'prof') markMyNotifsRead();
 }
 
 function onClientFilterChange() {
@@ -4231,6 +4428,7 @@ function markMyNotifsRead() {
   api({ action: 'read_notifs', phone: state.user.phone }, function() {
     (state.notifications || []).forEach(function(n) { n.isRead = 'yes'; });
     saveSnapshot();
+    renderTopActionCenter();
     renderUnifiedNotifsList('clientNotifsList', 'clientNotifDot');
     renderUnifiedNotifsList('teacherNotifsList', 'teacherNotifDot');
     renderUnifiedNotifsList('adminNotifsList', null);
@@ -5108,7 +5306,6 @@ function switchTeacherTab(tab) {
   document.getElementById('tNavSched').classList.toggle('active', tab === 'sched');
   document.getElementById('tNavInd').classList.toggle('active', tab === 'ind');
   document.getElementById('tNavProf').classList.toggle('active', tab === 'prof');
-  if (tab === 'prof') markMyNotifsRead();
 }
 
 function renderTeacher() {
