@@ -861,9 +861,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
       <h4>Запланированные групповые визиты</h4>
       <div id="admBookedList"></div>
-
-      <h4>Заявки на индивидуальные занятия</h4>
-      <div id="admIndList"></div>
     </div>
     <div class="hidden" id="aTabSched">
       <details id="admSchedFormAcc" class="card" style="padding:10px 14px;">
@@ -926,9 +923,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     </div>
 
     <div class="hidden" id="aTabSubs">
-      <h4>Ожидают подтверждения оплаты и подарков</h4>
-      <div id="admPendingPayments"></div>
-
       <div class="card">
         <h4 id="admTariffFormTitle">Добавить новый абонемент</h4>
         <input type="hidden" id="editTariffId">
@@ -1087,11 +1081,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.16.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.16.1</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.16.0';
+var APP_VERSION = 'v4.16.1';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -5747,49 +5741,6 @@ function renderAdmin() {
     });
   }
 
-  var indEl = document.getElementById('admIndList');
-  indEl.innerHTML = '';
-  var pendInds = (state.individual || []).filter(function(i) { return i.status === 'pending'; });
-  if (!pendInds.length) {
-    indEl.appendChild(el('div', 'card', 'Новых заявок на индивидуальные занятия нет.'));
-  } else {
-    pendInds.forEach(function(ind) {
-      var c = el('div', 'card');
-      c.appendChild(el('span', 'badge badge-today', getRuDayShort(ind.date) + ' ' + fmtDate(ind.date) + ' в ' + ind.time));
-      c.appendChild(el('span', 'badge badge-loc', ind.location));
-      var h = el('h4', '', ind.style + ' • Педагог: ' + ind.teacher);
-      h.style.marginTop = '6px';
-      c.appendChild(h);
-
-      var uLine = el('div', '', 'Ученик: ');
-      uLine.appendChild(makeClientLink(ind.clientName, ind.phone));
-      c.appendChild(uLine);
-
-      var bRow = el('div', 'row');
-      bRow.style.marginTop = '10px';
-      var bOk = el('button', 'btn-s', 'Подтвердить');
-      bOk.type = 'button';
-      bOk.onclick = function() {
-        api({ action: 'confirm_ind', indId: ind.indId }, function() {
-          showToast('Индивидуальное занятие подтверждено!');
-          refreshAppData(false);
-        });
-      };
-      var bNo = el('button', 'btn-d', 'Отклонить');
-      bNo.type = 'button';
-      bNo.onclick = function() {
-        api({ action: 'reject_ind', indId: ind.indId }, function() {
-          showToast('Заявка отклонена.');
-          refreshAppData(false);
-        });
-      };
-      bRow.appendChild(bOk);
-      bRow.appendChild(bNo);
-      c.appendChild(bRow);
-      indEl.appendChild(c);
-    });
-  }
-
   renderAdminScheduleAndTariffs();
   renderAdminSchoolAndReports();
 }
@@ -5869,117 +5820,6 @@ function renderAdminScheduleAndTariffs() {
     return true;
   });
   renderWeekGrid(scEl, lessons7, false);
-  var pEl = document.getElementById('admPendingPayments');
-  pEl.innerHTML = '';
-  var pendPays = (state.payments || []).filter(function(p) { return p.status === 'pending'; });
-  var unclaimedGifts = (state.payments || []).filter(function(p) { return p.status === 'gift_unclaimed'; });
-
-  if (!pendPays.length && !unclaimedGifts.length) {
-    pEl.appendChild(el('div', 'card', 'Нет ожидающих подтверждения оплат и подарков.'));
-  } else {
-    pendPays.forEach(function(p) {
-      var c = el('div', 'card');
-      c.appendChild(el('span', 'badge badge-today', fmtDate(p.date) + ' • ' + p.price + ' ₽'));
-      if (p.isGift) {
-        c.appendChild(el('span', 'badge badge-ok', '🎁 ПОДАРОК'));
-      }
-      var h = el('h4', '', p.tariffName);
-      h.style.marginTop = '6px';
-      c.appendChild(h);
-
-      var uLine = el('div', '', p.isGift ? 'Даритель: ' : 'Плательщик: ');
-      var isKnownBuyer = (state.clients || []).some(function(cl) { return String(cl.phone) === String(p.phone); });
-      if (isKnownBuyer) {
-        uLine.appendChild(makeClientLink(p.clientName, p.phone));
-      } else {
-        uLine.appendChild(document.createTextNode(p.clientName + ' (+' + p.phone + ')'));
-      }
-      c.appendChild(uLine);
-
-      if (p.isGift) {
-        var gLine = el('div', '', '🎁 Кому подарок: ' + p.giftToName + (p.giftToPhone ? (' (+' + p.giftToPhone + ')') : ' (поиск по ФИО)'));
-        gLine.style.cssText = 'margin-top:4px;color:var(--p);font-weight:600;';
-        c.appendChild(gLine);
-      }
-
-      if (p.partnerPhone) {
-        var partnerObj = (state.clients || []).find(function(cl) { return String(cl.phone) === String(p.partnerPhone); });
-        var pLine = el('div', '', 'Партнёр (парный): ');
-        pLine.style.marginTop = '4px';
-        pLine.appendChild(makeClientLink(partnerObj ? partnerObj.name : p.partnerPhone, p.partnerPhone));
-        c.appendChild(pLine);
-      }
-
-      var bRow = el('div', 'row');
-      bRow.style.marginTop = '10px';
-      var bOk = el('button', 'btn-s', p.isGift ? 'Подтвердить оплату подарка' : 'Подтвердить оплату');
-      bOk.type = 'button';
-      bOk.onclick = function() {
-        api({ action: 'confirm_payment', payId: p.payId }, function(res) {
-          if (res && res.giftUnclaimed) {
-            showToast('Оплата подарка подтверждена! Когда получатель зарегистрируется, выдайте подарок ниже.');
-          } else {
-            showToast(p.isGift ? 'Подарок подтверждён и начислен получателю!' : 'Оплата подтверждена, абонемент активирован!');
-          }
-          refreshAppData(false);
-        });
-      };
-      var bNo = el('button', 'btn-d', 'Отклонить');
-      bNo.type = 'button';
-      bNo.onclick = function() {
-        api({ action: 'reject_payment', payId: p.payId }, function() {
-          showToast('Оплата отклонена.');
-          refreshAppData(false);
-        });
-      };
-      bRow.appendChild(bOk);
-      bRow.appendChild(bNo);
-      c.appendChild(bRow);
-      pEl.appendChild(c);
-    });
-
-    unclaimedGifts.forEach(function(g) {
-      var c = el('div', 'card');
-      c.style.borderLeft = '4px solid var(--s)';
-      c.appendChild(el('span', 'badge badge-ok', '🎁 Оплаченный подарок ждёт вручения'));
-      var h = el('h4', '', g.tariffName + ' → Для: ' + g.giftToName);
-      h.style.marginTop = '6px';
-      c.appendChild(h);
-
-      var fromTxt = el('div', 'hint', 'Оплатил(а): ' + g.clientName + ' (' + fmtDate(g.date) + ')');
-      c.appendChild(fromTxt);
-
-      var selRec = el('select');
-      selRec.style.marginTop = '8px';
-      var defOpt = el('option', '', '— Выберите зарегистрированного ученика —');
-      defOpt.value = '';
-      selRec.appendChild(defOpt);
-      getClientStudentsOnly()
-        .sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || '')); })
-        .forEach(function(cl) {
-          var o = el('option', '', cl.name + ' (+' + cl.phone + ')');
-          o.value = cl.phone;
-          selRec.appendChild(o);
-        });
-      c.appendChild(selRec);
-
-      var bClaim = el('button', 'btn-p', '🎁 Вручить абонемент выбранному ученику');
-      bClaim.type = 'button';
-      bClaim.style.marginTop = '8px';
-      bClaim.onclick = function() {
-        if (!selRec.value) {
-          showToast('Выберите ученика из списка', true);
-          return;
-        }
-        api({ action: 'claim_gift_payment', payId: g.payId, recipientPhone: selRec.value }, function() {
-          showToast('Подарочный абонемент успешно вручён!');
-          refreshAppData(false);
-        });
-      };
-      c.appendChild(bClaim);
-      pEl.appendChild(c);
-    });
-  }
 
   var tfEl = document.getElementById('admTariffsList');
   tfEl.innerHTML = '';
