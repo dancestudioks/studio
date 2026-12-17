@@ -1083,11 +1083,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.16.5</div>
+<div class="app-ver" id="appVerBadge">UI v4.17.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.16.5';
+var APP_VERSION = 'v4.17.0';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-IdtVEZgNLL3bzCsts8Gq5lqnTy6pv3ZCET5GYkf10zOapy6Z__U7Q0f_Le85ggcpYg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1311,8 +1311,8 @@ function applyDynamicSlotColor(slotEl, s) {
 
   var lightVariants = new Array(88, 52, 82, 46, 85, 56);
   var satVariants = new Array(82, 74, 78, 70);
-  var bgLight = lightVariants.at((idx + tier) % lightVariants.length);
-  var sat = satVariants.at(idx % satVariants.length);
+  var bgLight = lightVariants[(idx + tier) % lightVariants.length];
+  var sat = satVariants[idx % satVariants.length];
 
   var textColor = getContrastTextForHsl(hue, sat, bgLight);
   var borderLight = Math.max(24, bgLight - 30);
@@ -1897,6 +1897,12 @@ document.addEventListener('click', function(ev) {
   if (msBtn && msMenu && !msBtn.contains(ev.target) && !msMenu.contains(ev.target)) {
     msMenu.classList.add('hidden');
   }
+  document.querySelectorAll('.combo-wrap .combo-menu:not(.hidden)').forEach(function(mNode) {
+    var owner = mNode.closest('.combo-wrap');
+    if (!owner || !owner.contains(ev.target)) {
+      mNode.classList.add('hidden');
+    }
+  });
 });
 
 function refreshAppData(showSuccessToast) {
@@ -1965,6 +1971,35 @@ function previewRegPhoto(inp) {
   };
   r.readAsDataURL(file);
 }
+
+function apiPost(payload, onSuccess) {
+  setStatusBanner(true, 'Выполнение запроса...', false);
+  inFlightMutations++;
+  document.body.classList.add('busy');
+  fetch(getApiUrl(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload || {})
+  })
+    .then(function(r) { return r.text(); })
+    .then(function(txt) {
+      var data = JSON.parse(txt);
+      if (!data || data.ok === false) {
+        throw new Error((data && data.error) ? data.error : 'Ошибка сервера');
+      }
+      state.isOfflineSnapshot = false;
+      if (typeof onSuccess === 'function') onSuccess(data);
+    })
+    .catch(function(err) {
+      showToast((err && err.message) ? err.message : 'Нет связи с сервером', true);
+    })
+    .finally(function() {
+      setStatusBanner(false);
+      inFlightMutations = Math.max(0, inFlightMutations - 1);
+      if (inFlightMutations === 0) document.body.classList.remove('busy');
+    });
+}
+
 function handleLoginSubmit(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   var ph = normalizePhoneClient(document.getElementById('lPhone').value);
@@ -1974,7 +2009,7 @@ function handleLoginSubmit(ev) {
     return;
   }
   sessionEpoch++;
-  api({ action: 'login', phone: ph, pin: pin }, function(data) {
+  apiPost({ action: 'login', phone: ph, pin: pin }, function(data) {
     saveSession(data.token, ph);
     applyServerState(data, false);
     saveCredentialToDevice(ph, pin, state.user ? state.user.name : ph);
@@ -2011,7 +2046,7 @@ function handleRegSubmit(ev) {
 
   var savedPhoto = regPhotoBase64;
   sessionEpoch++;
-  api({
+  apiPost({
     action: 'register',
     name: fullName,
     phone: ph,
@@ -2058,17 +2093,23 @@ function getCanceledSlotInfo(classId, ymd) {
   }) || null;
 }
 
+function addDaysMoscowYMD(baseYmd, daysOffset) {
+  var p = String(baseYmd || '').split('-');
+  if (p.length !== 3) return toYMD(new Date());
+  var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + Number(daysOffset || 0)));
+  var y = d.getUTCFullYear();
+  var m = ('0' + (d.getUTCMonth() + 1)).slice(-2);
+  var day = ('0' + d.getUTCDate()).slice(-2);
+  return y + '-' + m + '-' + day;
+}
+
 function getNext7DaysSchedule() {
   var out = [];
-  var now = new Date();
-  var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  var daysMap = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  var mskToday = getMoscowNowInfo().todayYMD;
 
   for (var offset = 0; offset < 7; offset++) {
-    var d = new Date(todayStart);
-    d.setDate(todayStart.getDate() + offset);
-    var ymd = toYMD(d);
-    var dayShort = daysMap[d.getDay()];
+    var ymd = addDaysMoscowYMD(mskToday, offset);
+    var dayShort = getRuDayShort(ymd);
 
     (state.schedule || []).forEach(function(s) {
       var sDayNorm = normalizeDayShort(s.day);
@@ -3135,7 +3176,7 @@ function renderSmart2300Banner() {
       cBox.appendChild(buildSafeAlertCard('🔥 Вы записаны на занятия ' + dayWord + ':', cItems));
     }
 
-    var yestYmd = toYMD(new Date(Date.now() - 86400000));
+    var yestYmd = addDaysMoscowYMD(msk.todayYMD, -1);
     (state.visits || []).forEach(function(v) {
       if (String(v.phone) !== myPhone || v.status !== 'booked') return;
       if (getCanceledSlotInfo(v.classId, v.date)) return;
@@ -3440,9 +3481,7 @@ function renderMoveWishesBlock(parent, s) {
       wishPickedBadge.classList.add('hidden');
       renderWishMoveCombo(true);
     };
-    inpWishSearch.onfocus = function() {
-      renderWishMoveCombo(true);
-    };
+    formWrap.classList.add('combo-wrap');
     inpWishSearch.onfocus = function() {
       renderWishMoveCombo(true);
     };
@@ -3450,11 +3489,6 @@ function renderMoveWishesBlock(parent, s) {
       ev.stopPropagation();
       renderWishMoveCombo(true);
     };
-    document.addEventListener('click', function(ev) {
-      if (!formWrap.contains(ev.target)) {
-        wishComboMenu.classList.add('hidden');
-      }
-    });
 
     var inpVideo = el('input');
     inpVideo.type = 'url';
@@ -3680,14 +3714,10 @@ function renderLessonMovesBlock(parent, classId, ymd) {
       pickedMoveId = '';
       renderLessonMoveCombo(true);
     };
+    pickerWrap.classList.add('combo-wrap');
     inpMoveSearch.onfocus = function() {
       renderLessonMoveCombo(true);
     };
-    document.addEventListener('click', function(ev) {
-      if (!pickerWrap.contains(ev.target)) {
-        moveComboMenu.classList.add('hidden');
-      }
-    });
 
     box.appendChild(pickerWrap);
 
@@ -3876,15 +3906,11 @@ function renderGuestViews() {
       inpToName.onfocus = function() {
         renderGuestGiftCombo(true);
       };
+      giftBox.classList.add('combo-wrap');
       inpToName.onclick = function(ev) {
         ev.stopPropagation();
         renderGuestGiftCombo(true);
       };
-      document.addEventListener('click', function(ev) {
-        if (!giftBox.contains(ev.target)) {
-          gGiftComboMenu.classList.add('hidden');
-        }
-      });
 
       var bSendGift = el('button', 'btn-s', '🎁 Я оплатил(а) подарок (' + t.price + ' ₽)');
       bSendGift.type = 'button';
@@ -4243,15 +4269,11 @@ function renderClientIndAndSubs() {
   inpGiftToName.onfocus = function() {
     renderGiftRecipientCombo(true);
   };
+  giftFormWrap.classList.add('combo-wrap');
   inpGiftToName.onclick = function(ev) {
     ev.stopPropagation();
     renderGiftRecipientCombo(true);
   };
-  document.addEventListener('click', function(ev) {
-    if (!giftFormWrap.contains(ev.target)) {
-      giftComboMenu.classList.add('hidden');
-    }
-  });
 
   giftFormWrap.appendChild(inpGiftToName);
   giftFormWrap.appendChild(giftComboMenu);
@@ -6163,7 +6185,7 @@ function renderExpiredActiveClientsReport() {
   box.classList.remove('hidden');
 
   var todayYMD = getMoscowNowInfo().todayYMD;
-  var cutoff60YMD = toYMD(new Date(Date.now() - 60 * 86400000));
+  var cutoff60YMD = addDaysMoscowYMD(todayYMD, -60);
 
   var visitsByPhone = {};
   (state.visits || []).forEach(function(v) {
