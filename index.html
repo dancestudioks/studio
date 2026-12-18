@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.18.3</div>
+<div class="app-ver" id="appVerBadge">UI v4.18.4</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.18.3';
+var APP_VERSION = 'v4.18.4';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwlAQzlDaOuT6Sv4_zPf3V4N8TRWb5dqV0XxHxDNHD8vfmKLvJ-NLiTX6ZQCTqFX-V2sQ/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -6400,28 +6400,12 @@ function renderArchiveStepView() {
     if (ym < minYmd.slice(0, 7)) ym = minYmd.slice(0, 7);
     archiveCalState.viewYm = ym;
 
-    if (!archiveCalState.activeDaysByYm[ym]) {
-      box.innerHTML = '';
-      box.appendChild(el('div', 'hint', 'Загрузка календаря за ' + ym + '...'));
-      api({ action: 'admin_archive_month_days', ym: ym }, function(res) {
-        var map = {};
-        var arr = (res && Array.isArray(res.activeDays)) ? res.activeDays : [];
-        arr.forEach(function(d) { map[d] = true; });
-        archiveCalState.activeDaysByYm[ym] = map;
-        renderArchiveStepView();
-      }, function() {
-        archiveCalState.activeDaysByYm[ym] = {};
-        renderArchiveStepView();
-      }, { silent: true, readOnly: true });
-      return;
-    }
-
-    box.innerHTML = '';
+    var isLoadingMonth = !archiveCalState.activeDaysByYm[ym];
     var activeMap = archiveCalState.activeDaysByYm[ym] || {};
+
     var parts = ym.split('-');
     var year = Number(parts[0]);
     var monthIdx = Number(parts[1]) - 1;
-
     var monthNamesRu = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 
     function shiftCalendar(yearDelta, monthDelta) {
@@ -6433,19 +6417,23 @@ function renderArchiveStepView() {
       renderArchiveStepView();
     }
 
-    // Строка переключения Года стрелками
+    box.innerHTML = '';
+
+    // Строка переключения Года стрелками с отцентрированным заголовком
     var yearRow = el('div', 'row');
-    yearRow.style.cssText = 'justify-content:space-between;margin-bottom:6px;';
+    yearRow.style.cssText = 'align-items:center;justify-content:space-between;margin-bottom:6px;';
     var bPrevY = el('button', 'btn-g btn-sm', '◀');
     bPrevY.type = 'button';
+    bPrevY.style.cssText = 'flex:0 0 42px;justify-content:center;';
     bPrevY.disabled = (year <= Number(minYmd.slice(0, 4)));
     bPrevY.onclick = function() { shiftCalendar(-1, 0); };
 
     var titleY = el('strong', '', year + ' год');
-    titleY.style.margin = '0';
+    titleY.style.cssText = 'flex:1;text-align:center;margin:0;font-size:15px;';
 
     var bNextY = el('button', 'btn-g btn-sm', '▶');
     bNextY.type = 'button';
+    bNextY.style.cssText = 'flex:0 0 42px;justify-content:center;';
     bNextY.disabled = (year >= Number(mskToday.slice(0, 4)));
     bNextY.onclick = function() { shiftCalendar(1, 0); };
 
@@ -6454,19 +6442,21 @@ function renderArchiveStepView() {
     yearRow.appendChild(bNextY);
     box.appendChild(yearRow);
 
-    // Строка переключения Месяца стрелками
+    // Строка переключения Месяца стрелками с отцентрированным заголовком
     var monthRow = el('div', 'row');
-    monthRow.style.cssText = 'justify-content:space-between;margin-bottom:10px;';
+    monthRow.style.cssText = 'align-items:center;justify-content:space-between;margin-bottom:10px;';
     var bPrevM = el('button', 'btn-g btn-sm', '◀');
     bPrevM.type = 'button';
+    bPrevM.style.cssText = 'flex:0 0 42px;justify-content:center;';
     bPrevM.disabled = (ym <= minYmd.slice(0, 7));
     bPrevM.onclick = function() { shiftCalendar(0, -1); };
 
     var titleM = el('strong', '', monthNamesRu[monthIdx]);
-    titleM.style.margin = '0';
+    titleM.style.cssText = 'flex:1;text-align:center;margin:0;font-size:15px;';
 
     var bNextM = el('button', 'btn-g btn-sm', '▶');
     bNextM.type = 'button';
+    bNextM.style.cssText = 'flex:0 0 42px;justify-content:center;';
     bNextM.disabled = (ym >= mskToday.slice(0, 7));
     bNextM.onclick = function() { shiftCalendar(0, 1); };
 
@@ -6476,7 +6466,8 @@ function renderArchiveStepView() {
     box.appendChild(monthRow);
 
     var grid = el('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;' +
+      (isLoadingMonth ? 'opacity:0.55;pointer-events:none;' : '');
 
     ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].forEach(function(wd, idx) {
       var wCell = el('div', '', wd);
@@ -6495,8 +6486,8 @@ function renderArchiveStepView() {
     for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
       var cellYmd = year + '-' + ('0' + (monthIdx + 1)).slice(-2) + '-' + ('0' + dayNum).slice(-2);
       var isOutOfRange = (cellYmd > mskToday || cellYmd < minYmd);
-      var hasLessons = !!activeMap[cellYmd];
-      var isDisabled = isOutOfRange || !hasLessons;
+      var hasLessons = !isLoadingMonth && !!activeMap[cellYmd];
+      var isDisabled = isLoadingMonth || isOutOfRange || !hasLessons;
 
       var dBtn = el('button', 'btn-sm', String(dayNum));
       dBtn.type = 'button';
@@ -6523,9 +6514,28 @@ function renderArchiveStepView() {
 
     box.appendChild(grid);
 
-    var legend = el('div', 'hint', '🟣 Фиолетовым выделены даты, в которые были занятия (нажмите на дату). Серые дни — без занятий.');
+    var legend = el('div', 'hint', isLoadingMonth
+      ? ('⏳ Загрузка дней с занятиями за ' + monthNamesRu[monthIdx].toLowerCase() + ' ' + year + '...')
+      : '🟣 Фиолетовым выделены даты, в которые были занятия (нажмите на дату). Серые дни — без занятий.');
     legend.style.marginTop = '8px';
     box.appendChild(legend);
+
+    if (isLoadingMonth) {
+      api({ action: 'admin_archive_month_days', ym: ym }, function(res) {
+        var map = {};
+        var arr = (res && Array.isArray(res.activeDays)) ? res.activeDays : [];
+        arr.forEach(function(d) { map[d] = true; });
+        archiveCalState.activeDaysByYm[ym] = map;
+        if (!archiveCalState.selectedDate && archiveCalState.viewYm === ym) {
+          renderArchiveStepView();
+        }
+      }, function() {
+        archiveCalState.activeDaysByYm[ym] = {};
+        if (!archiveCalState.selectedDate && archiveCalState.viewYm === ym) {
+          renderArchiveStepView();
+        }
+      }, { silent: true, readOnly: true });
+    }
     return;
   }
 
