@@ -1088,13 +1088,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.18.1</div>
+<div class="app-ver" id="appVerBadge">UI v4.18.3</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.18.1';
+var APP_VERSION = 'v4.18.3';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwntFqrKq3Ijb3JNq1G4iC5Po-7HkeD54wUKhgmY1ulrBMDaQCztvrDVjj_kpyq_olE9w/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwlAQzlDaOuT6Sv4_zPf3V4N8TRWb5dqV0XxHxDNHD8vfmKLvJ-NLiTX6ZQCTqFX-V2sQ/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -6376,14 +6376,13 @@ function renderAdminReports() {
 var archiveCalState = {
   viewYm: '',
   selectedDate: '',
-  selectedLesson: null
+  selectedLesson: null,
+  activeDaysByYm: {}
 };
 
 function initArchiveCalendarWidget() {
-  var mSel = document.getElementById('repMonthSelect');
-  var defaultYm = (mSel && mSel.value) ? mSel.value : getMoscowNowInfo().todayYMD.slice(0, 7);
-  if (!archiveCalState.viewYm || (mSel && mSel.value && !archiveCalState.selectedDate)) {
-    archiveCalState.viewYm = defaultYm;
+  if (!archiveCalState.viewYm) {
+    archiveCalState.viewYm = getMoscowNowInfo().todayYMD.slice(0, 7);
   }
   renderArchiveStepView();
 }
@@ -6391,52 +6390,93 @@ function initArchiveCalendarWidget() {
 function renderArchiveStepView() {
   var box = document.getElementById('admArchiveContent');
   if (!box) return;
-  box.innerHTML = '';
 
   var mskToday = getMoscowNowInfo().todayYMD;
   var minYmd = addDaysMoscowYMD(mskToday, -365);
 
   if (!archiveCalState.selectedDate) {
     var ym = archiveCalState.viewYm || mskToday.slice(0, 7);
+    if (ym > mskToday.slice(0, 7)) ym = mskToday.slice(0, 7);
+    if (ym < minYmd.slice(0, 7)) ym = minYmd.slice(0, 7);
+    archiveCalState.viewYm = ym;
+
+    if (!archiveCalState.activeDaysByYm[ym]) {
+      box.innerHTML = '';
+      box.appendChild(el('div', 'hint', 'Загрузка календаря за ' + ym + '...'));
+      api({ action: 'admin_archive_month_days', ym: ym }, function(res) {
+        var map = {};
+        var arr = (res && Array.isArray(res.activeDays)) ? res.activeDays : [];
+        arr.forEach(function(d) { map[d] = true; });
+        archiveCalState.activeDaysByYm[ym] = map;
+        renderArchiveStepView();
+      }, function() {
+        archiveCalState.activeDaysByYm[ym] = {};
+        renderArchiveStepView();
+      }, { silent: true, readOnly: true });
+      return;
+    }
+
+    box.innerHTML = '';
+    var activeMap = archiveCalState.activeDaysByYm[ym] || {};
     var parts = ym.split('-');
     var year = Number(parts[0]);
     var monthIdx = Number(parts[1]) - 1;
 
     var monthNamesRu = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 
-    var calHeader = el('div', 'row');
-    calHeader.style.cssText = 'justify-content:space-between;margin-bottom:8px;';
-
-    var bPrevM = el('button', 'btn-g btn-sm', '◀');
-    bPrevM.type = 'button';
-    bPrevM.onclick = function() {
-      var dPrev = new Date(Date.UTC(year, monthIdx - 1, 1));
-      var nextYm = dPrev.getUTCFullYear() + '-' + ('0' + (dPrev.getUTCMonth() + 1)).slice(-2);
-      if (nextYm < minYmd.slice(0, 7)) return;
+    function shiftCalendar(yearDelta, monthDelta) {
+      var dNext = new Date(Date.UTC(year + yearDelta, monthIdx + monthDelta, 1));
+      var nextYm = dNext.getUTCFullYear() + '-' + ('0' + (dNext.getUTCMonth() + 1)).slice(-2);
+      if (nextYm > mskToday.slice(0, 7)) nextYm = mskToday.slice(0, 7);
+      if (nextYm < minYmd.slice(0, 7)) nextYm = minYmd.slice(0, 7);
       archiveCalState.viewYm = nextYm;
       renderArchiveStepView();
-    };
+    }
 
-    var titleM = el('strong', '', monthNamesRu[monthIdx] + ' ' + year);
+    // Строка переключения Года стрелками
+    var yearRow = el('div', 'row');
+    yearRow.style.cssText = 'justify-content:space-between;margin-bottom:6px;';
+    var bPrevY = el('button', 'btn-g btn-sm', '◀');
+    bPrevY.type = 'button';
+    bPrevY.disabled = (year <= Number(minYmd.slice(0, 4)));
+    bPrevY.onclick = function() { shiftCalendar(-1, 0); };
+
+    var titleY = el('strong', '', year + ' год');
+    titleY.style.margin = '0';
+
+    var bNextY = el('button', 'btn-g btn-sm', '▶');
+    bNextY.type = 'button';
+    bNextY.disabled = (year >= Number(mskToday.slice(0, 4)));
+    bNextY.onclick = function() { shiftCalendar(1, 0); };
+
+    yearRow.appendChild(bPrevY);
+    yearRow.appendChild(titleY);
+    yearRow.appendChild(bNextY);
+    box.appendChild(yearRow);
+
+    // Строка переключения Месяца стрелками
+    var monthRow = el('div', 'row');
+    monthRow.style.cssText = 'justify-content:space-between;margin-bottom:10px;';
+    var bPrevM = el('button', 'btn-g btn-sm', '◀');
+    bPrevM.type = 'button';
+    bPrevM.disabled = (ym <= minYmd.slice(0, 7));
+    bPrevM.onclick = function() { shiftCalendar(0, -1); };
+
+    var titleM = el('strong', '', monthNamesRu[monthIdx]);
     titleM.style.margin = '0';
 
     var bNextM = el('button', 'btn-g btn-sm', '▶');
     bNextM.type = 'button';
-    bNextM.onclick = function() {
-      var dNext = new Date(Date.UTC(year, monthIdx + 1, 1));
-      var nextYm = dNext.getUTCFullYear() + '-' + ('0' + (dNext.getUTCMonth() + 1)).slice(-2);
-      if (nextYm > mskToday.slice(0, 7)) return;
-      archiveCalState.viewYm = nextYm;
-      renderArchiveStepView();
-    };
+    bNextM.disabled = (ym >= mskToday.slice(0, 7));
+    bNextM.onclick = function() { shiftCalendar(0, 1); };
 
-    calHeader.appendChild(bPrevM);
-    calHeader.appendChild(titleM);
-    calHeader.appendChild(bNextM);
-    box.appendChild(calHeader);
+    monthRow.appendChild(bPrevM);
+    monthRow.appendChild(titleM);
+    monthRow.appendChild(bNextM);
+    box.appendChild(monthRow);
 
     var grid = el('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;';
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;';
 
     ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].forEach(function(wd, idx) {
       var wCell = el('div', '', wd);
@@ -6455,26 +6495,37 @@ function renderArchiveStepView() {
     for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
       var cellYmd = year + '-' + ('0' + (monthIdx + 1)).slice(-2) + '-' + ('0' + dayNum).slice(-2);
       var isOutOfRange = (cellYmd > mskToday || cellYmd < minYmd);
-      var isTodayCell = (cellYmd === mskToday);
+      var hasLessons = !!activeMap[cellYmd];
+      var isDisabled = isOutOfRange || !hasLessons;
 
-      var dBtn = el('button', isTodayCell ? 'btn-p btn-sm' : 'btn-g btn-sm', String(dayNum));
+      var dBtn = el('button', 'btn-sm', String(dayNum));
       dBtn.type = 'button';
-      dBtn.style.cssText = 'width:100%;padding:8px 0;font-size:13.5px;border-radius:10px;justify-content:center;' +
-        (isOutOfRange ? 'opacity:0.35;' : '');
-      dBtn.disabled = isOutOfRange;
+      dBtn.disabled = isDisabled;
 
-      (function(pickedYmd) {
-        dBtn.onclick = function() {
-          archiveCalState.selectedDate = pickedYmd;
-          archiveCalState.selectedLesson = null;
-          loadArchiveDayLessons(pickedYmd);
-        };
-      })(cellYmd);
+      if (hasLessons && !isOutOfRange) {
+        dBtn.style.cssText = 'width:100%;padding:8px 0;font-size:13.5px;font-weight:700;border-radius:10px;justify-content:center;background:#ede9fe;color:#5b21b6;border:1.5px solid #8b5cf6;box-shadow:0 1px 3px rgba(109,40,217,0.18);';
+      } else {
+        dBtn.style.cssText = 'width:100%;padding:8px 0;font-size:13px;border-radius:10px;justify-content:center;background:#f1f5f9;color:#94a3b8;border:1px solid #e2e8f0;opacity:0.65;';
+      }
+
+      if (!isDisabled) {
+        (function(pickedYmd) {
+          dBtn.onclick = function() {
+            archiveCalState.selectedDate = pickedYmd;
+            archiveCalState.selectedLesson = null;
+            loadArchiveDayLessons(pickedYmd);
+          };
+        })(cellYmd);
+      }
 
       grid.appendChild(dBtn);
     }
 
     box.appendChild(grid);
+
+    var legend = el('div', 'hint', '🟣 Фиолетовым выделены даты, в которые были занятия (нажмите на дату). Серые дни — без занятий.');
+    legend.style.marginTop = '8px';
+    box.appendChild(legend);
     return;
   }
 
@@ -6485,6 +6536,7 @@ function renderArchiveStepView() {
 
   loadArchiveLessonDetail(archiveCalState.selectedLesson);
 }
+
 function loadArchiveDayLessons(ymd) {
   var box = document.getElementById('admArchiveContent');
   if (!box) return;
@@ -6643,6 +6695,7 @@ function loadArchiveLessonDetail(lessonMeta) {
           if (!confirm('Откатить визит ' + a.name + ' (' + fmtDate(detail.date) + ')? Занятие вернётся на баланс.')) return;
           api({ action: 'revert_visit', visitId: a.visitId }, function() {
             showToast('Визит откачен, занятие возвращено на баланс.');
+            delete archiveCalState.activeDaysByYm[String(detail.date || '').slice(0, 7)];
             loadArchiveLessonDetail(lessonMeta);
             refreshAppData(false);
           });
