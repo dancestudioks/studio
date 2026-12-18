@@ -579,7 +579,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <h3>Вход в кабинет</h3>
       <form id="loginForm" onsubmit="handleLoginSubmit(event); return false;">
         <label for="lPhone">Номер телефона</label>
-        <input type="tel" id="lPhone" name="username" inputmode="numeric" pattern="7[0-9]{10}" autocomplete="username" placeholder="79991234567" required>
+        <input type="tel" id="lPhone" name="username" autocomplete="username" inputmode="tel" pattern="[\+\d\s\-\(\)]{10,18}" maxlength="18" placeholder="79991234567" required>
         <div class="hint">Только цифры, начиная с 7, без «+», пробелов и скобок</div>
         <label for="lPin">Ваш 4-значный PIN-код</label>
         <div class="row">
@@ -602,7 +602,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <input type="text" id="regFirstName" placeholder="Анна" required>
 
         <label for="regPhone">Номер телефона</label>
-        <input type="tel" id="regPhone" name="username" inputmode="numeric" pattern="7[0-9]{10}" autocomplete="username" placeholder="79991234567" required>
+        <input type="tel" id="rPhone" name="tel" autocomplete="tel" inputmode="tel" pattern="7[0-9]{10}" maxlength="18" placeholder="79991234567" required>
         <div class="hint">11 цифр, начиная с 7</div>
 
         <label for="regPin">Придумайте 4-значный PIN-код</label>
@@ -1088,13 +1088,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.18.4</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.18.4';
+var APP_VERSION = 'v4.19.0';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwlAQzlDaOuT6Sv4_zPf3V4N8TRWb5dqV0XxHxDNHD8vfmKLvJ-NLiTX6ZQCTqFX-V2sQ/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxi5t90w1MBHIPNsQXbuH5GByBajYMB8-kA97HtoGbu8dPmd9V59HQIaGncVBVUwkZ8RA/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1426,7 +1426,9 @@ function loadSnapshot() {
     var raw = localStorage.getItem(SNAPSHOT_KEY);
     if (!sess || !sess.token || !raw) return false;
     var parsed = JSON.parse(raw);
-    if (!parsed || !parsed.user || !parsed.savedAt || (Date.now() - parsed.savedAt > CACHE_TTL_MS)) {
+    var snapRole = (parsed && parsed.user && parsed.user.role) ? String(parsed.user.role).toLowerCase() : '';
+    var effectiveTtl = (snapRole === 'admin') ? (15 * 60 * 1000) : CACHE_TTL_MS;
+    if (!parsed || !parsed.user || !parsed.savedAt || (Date.now() - parsed.savedAt > effectiveTtl)) {
       localStorage.removeItem(SNAPSHOT_KEY);
       return false;
     }
@@ -1499,6 +1501,53 @@ function api(params, onSuccess, onError, opts) {
   var q = Object.assign({}, params || {});
   if (state.token && !q.token) {
     q.token = state.token;
+  }
+
+  if (isMutating) {
+    fetch(getApiUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(q)
+    })
+      .then(function(r) { return r.text(); })
+      .then(function(txt) {
+        if (!opts.silent) setStatusBanner(false);
+        inFlightMutations = Math.max(0, inFlightMutations - 1);
+        if (inFlightMutations === 0) document.body.classList.remove('busy');
+
+        if (reqEpoch !== sessionEpoch) return;
+        var data = JSON.parse(txt);
+        if (!data || data.ok === false) {
+          var errMsg = (data && data.error) ? data.error : 'Ошибка сервера';
+          var isAuthErr = !!(data && data.authError) ||
+            errMsg.toLowerCase().indexOf('сессия') !== -1 ||
+            errMsg.toLowerCase().indexOf('авториз') !== -1 ||
+            errMsg.toLowerCase().indexOf('токен') !== -1;
+
+          if (isAuthErr) {
+            clearSession();
+            initApp();
+            showToast(errMsg, true);
+            return;
+          }
+          if (!opts.silent) showToast(errMsg, true);
+          if (typeof onError === 'function') onError(new Error(errMsg), false);
+          return;
+        }
+        state.isOfflineSnapshot = false;
+        if (typeof onSuccess === 'function') onSuccess(data);
+      })
+      .catch(function(err) {
+        if (!opts.silent) setStatusBanner(false);
+        inFlightMutations = Math.max(0, inFlightMutations - 1);
+        if (inFlightMutations === 0) document.body.classList.remove('busy');
+
+        if (reqEpoch !== sessionEpoch) return;
+        var netMsg = (err && err.message) ? err.message : 'Нет связи с сервером';
+        if (!opts.silent) showToast(netMsg, true);
+        if (typeof onError === 'function') onError(new Error(netMsg), false);
+      });
+    return;
   }
 
   var cbName = 'st_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
@@ -1788,9 +1837,9 @@ function logout() {
     initApp();
   }, null, { silent: true, readOnly: true });
 }
-window.onload = function() {
-  var indDateEl = document.getElementById('indDate');
-  if (indDateEl && !indDateEl.value) indDateEl.value = toYMD(new Date());
+document.addEventListener('DOMContentLoaded', function() {
+  var indDate = document.getElementById('indDate');
+  if (indDate) indDate.value = getMoscowNowInfo().todayYMD;
 
   var hasSnap = loadSnapshot();
 if (hasSnap) {
@@ -1834,7 +1883,7 @@ if (hasSnap) {
       initApp();
     }, { silent: hasSnap, readOnly: true });
   }
-};
+});
 
 function saveCredentialToDevice(phone, pin, name) {
   try {
@@ -1978,6 +2027,7 @@ function previewRegPhoto(inp) {
 }
 
 function apiPost(payload, onSuccess) {
+  var reqEpoch = sessionEpoch;
   setStatusBanner(true, 'Выполнение запроса...', false);
   inFlightMutations++;
   document.body.classList.add('busy');
@@ -1988,14 +2038,25 @@ function apiPost(payload, onSuccess) {
   })
     .then(function(r) { return r.text(); })
     .then(function(txt) {
+      if (reqEpoch !== sessionEpoch) return;
       var data = JSON.parse(txt);
       if (!data || data.ok === false) {
-        throw new Error((data && data.error) ? data.error : 'Ошибка сервера');
+        var errMsg = (data && data.error) ? data.error : 'Ошибка сервера';
+        var isAuthErr = !!(data && data.authError) ||
+          errMsg.toLowerCase().indexOf('сессия') !== -1 ||
+          errMsg.toLowerCase().indexOf('авториз') !== -1 ||
+          errMsg.toLowerCase().indexOf('токен') !== -1;
+        if (isAuthErr) {
+          clearSession();
+          initApp();
+        }
+        throw new Error(errMsg);
       }
       state.isOfflineSnapshot = false;
       if (typeof onSuccess === 'function') onSuccess(data);
     })
     .catch(function(err) {
+      if (reqEpoch !== sessionEpoch) return;
       showToast((err && err.message) ? err.message : 'Нет связи с сервером', true);
     })
     .finally(function() {
@@ -2050,6 +2111,7 @@ function handleRegSubmit(ev) {
   }
 
   var savedPhoto = regPhotoBase64;
+  regPhotoBase64 = '';
   sessionEpoch++;
   apiPost({
     action: 'register',
@@ -5683,6 +5745,7 @@ function submitManualVisits() {
 
   var pickedList = manualSelectedPhones.slice();
   var alreadyMarkedNames = [];
+  var alreadyMarkedPhones = {};
   pickedList.forEach(function(ph) {
     var dup = (state.visits || []).find(function(v) {
       if (String(v.phone) !== String(ph)) return false;
@@ -5693,19 +5756,23 @@ function submitManualVisits() {
       return sameClass || sameTime;
     });
     if (dup) {
+      alreadyMarkedPhones[String(ph)] = true;
       var clObj = (state.clients || []).find(function(c) { return String(c.phone) === String(ph); });
       alreadyMarkedNames.push(clObj ? clObj.name : ph);
     }
   });
 
-  if (alreadyMarkedNames.length === pickedList.length) {
+  var freshPhones = pickedList.filter(function(ph) { return !alreadyMarkedPhones[String(ph)]; });
+  if (!freshPhones.length) {
     showToast('⚠️ Ученик уже отмечен на этот урок (' + alreadyMarkedNames.join(', ') + '). Повторная отметка не ставится!', true);
     return;
   }
+  if (alreadyMarkedNames.length > 0) {
+    showToast('Пропущены уже отмеченные: ' + alreadyMarkedNames.join(', '), false);
+  }
 
   api({
-    action: 'admin_manual_visit', phones: pickedList.join(','), classId: info.classId,
-    date: info.date, time: info.time, day: info.day, title: info.title,
+    action: 'admin_manual_visit', phones: freshPhones.join(','), classId: info.classId,
     teacher: info.teacher, location: info.location
   }, function(res) {
     manualSelectedPhones = [];
