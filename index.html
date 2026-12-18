@@ -1091,11 +1091,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.17.3</div>
+<div class="app-ver" id="appVerBadge">UI v4.18.0</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.17.3';
+var APP_VERSION = 'v4.18.0';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzfjAt02OL9FgHwrFgx0AFV-wo-WgtEl3Reydb0tHy6ngnMGBWQ17ek1RmzdT_txIlpjg/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -6382,49 +6382,225 @@ function loadVisitArchiveForSelectedMonth() {
   box.appendChild(el('div', 'hint', 'Загрузка архива за ' + ym + '...'));
 
   api({ action: 'admin_visit_archive', month: ym }, function(res) {
-    box.innerHTML = '';
     var list = (res && Array.isArray(res.archive)) ? res.archive : [];
+    renderVisitArchiveDrilldown(box, ym, list);
+  }, null, { readOnly: true });
+}
+
+function renderVisitArchiveDrilldown(box, ym, list) {
+  var selectedDate = '';
+  var selectedLessonIdx = -1;
+
+  var byDate = {};
+  var orderedDates = [];
+  list.forEach(function(item) {
+    var dt = item.date || '';
+    if (!byDate[dt]) {
+      byDate[dt] = [];
+      orderedDates.push(dt);
+    }
+    byDate[dt].push(item);
+  });
+
+  function drawCurrentLevel() {
+    box.innerHTML = '';
+
     if (!list.length) {
-      box.appendChild(el('div', 'hint', 'За выбранный месяц визитов не найдено.'));
+      box.appendChild(el('div', 'hint', 'За выбранный месяц (' + ym + ') подтверждённых визитов не найдено.'));
       return;
     }
-    list.forEach(function(item) {
-      var row = el('div', 'move-row');
-      var hdr = el('strong', '', fmtDate(item.date) + ' ' + (item.time || '') + ' — ' + item.title + ' (' + item.location + ', ' + item.teacher + ')');
-      row.appendChild(hdr);
 
-      if (item.moves && item.moves.length) {
-        var mvLine = el('div', '', '📖 Связки: ' + item.moves.join(', '));
-        mvLine.style.cssText = 'font-size:13px;color:var(--p);margin-top:3px;';
-        row.appendChild(mvLine);
-      }
+    // УРОВЕНЬ 1: Список дат месяца
+    if (!selectedDate) {
+      var hdr1 = el('div', 'hint', 'Шаг 1 из 3: выберите дату, чтобы посмотреть уроки за этот день:');
+      hdr1.style.marginBottom = '8px';
+      box.appendChild(hdr1);
 
-      var attWrap = el('div');
-      attWrap.style.marginTop = '5px';
-      (item.attendees || []).forEach(function(a) {
-        var pill = el('span', 'badge');
-        pill.style.cssText = 'display:inline-flex;align-items:center;gap:5px;margin:2px 4px 2px 0;';
-        pill.appendChild(makeClientLink(a.name, a.phone));
+      orderedDates.forEach(function(dt) {
+        var dayLessons = byDate[dt] || [];
+        var totalPeople = dayLessons.reduce(function(acc, l) {
+          return acc + ((l.attendees && l.attendees.length) || 0);
+        }, 0);
 
-        var bRev = el('button', 'btn-d btn-sm', '✕');
+        var dayBtn = el('button', 'combo-item');
+        dayBtn.type = 'button';
+        dayBtn.style.cssText = 'border:1px solid var(--b);border-radius:12px;margin-bottom:6px;padding:11px 12px;background:#f8fafc;';
+
+        var leftSpan = el('strong', '', '📅 ' + getRuDayShort(dt) + ' • ' + fmtDate(dt));
+        leftSpan.style.margin = '0';
+        dayBtn.appendChild(leftSpan);
+
+        var rightWrap = el('span');
+        rightWrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
+        var bCnt = el('span', 'badge', 'Уроков: ' + dayLessons.length + ' • Чел.: ' + totalPeople);
+        bCnt.style.margin = '0';
+        rightWrap.appendChild(bCnt);
+        rightWrap.appendChild(el('span', '', '›'));
+        dayBtn.appendChild(rightWrap);
+
+        dayBtn.onclick = function() {
+          selectedDate = dt;
+          selectedLessonIdx = -1;
+          drawCurrentLevel();
+        };
+        box.appendChild(dayBtn);
+      });
+      return;
+    }
+
+    var dayItems = byDate[selectedDate] || [];
+
+    // УРОВЕНЬ 2: Список уроков выбранного дня
+    if (selectedLessonIdx < 0 || !dayItems[selectedLessonIdx]) {
+      var nav2 = el('div', 'row');
+      nav2.style.cssText = 'justify-content:space-between;margin-bottom:10px;';
+      var bBackDates = el('button', 'btn-g btn-sm', '← К выбору даты (' + ym + ')');
+      bBackDates.type = 'button';
+      bBackDates.onclick = function() {
+        selectedDate = '';
+        selectedLessonIdx = -1;
+        drawCurrentLevel();
+      };
+      nav2.appendChild(bBackDates);
+
+      var dayBadge = el('span', 'badge badge-today', getRuDayShort(selectedDate) + ' • ' + fmtDate(selectedDate));
+      dayBadge.style.margin = '0';
+      nav2.appendChild(dayBadge);
+      box.appendChild(nav2);
+
+      var hdr2 = el('div', 'hint', 'Шаг 2 из 3: нажмите на конкретный урок, чтобы открыть состав и связки:');
+      hdr2.style.marginBottom = '8px';
+      box.appendChild(hdr2);
+
+      dayItems.forEach(function(item, idx) {
+        var lesBtn = el('button', 'combo-item');
+        lesBtn.type = 'button';
+        lesBtn.style.cssText = 'border:1px solid var(--b);border-radius:12px;margin-bottom:6px;padding:11px 12px;background:#fff;align-items:flex-start;flex-direction:column;gap:5px;';
+
+        var topLine = el('div', 'row');
+        topLine.style.cssText = 'width:100%;justify-content:space-between;';
+        var tTitle = el('strong', '', '⏰ ' + (item.time || '—') + ' — ' + item.title);
+        tTitle.style.margin = '0';
+        topLine.appendChild(tTitle);
+
+        var pBadge = el('span', 'badge badge-ok', '👥 ' + ((item.attendees && item.attendees.length) || 0) + ' чел. ›');
+        pBadge.style.margin = '0';
+        topLine.appendChild(pBadge);
+        lesBtn.appendChild(topLine);
+
+        var subLine = el('div', 'hint', '📍 ' + (item.location || '—') + ' • Педагог: ' + (item.teacher || '—'));
+        subLine.style.margin = '0';
+        lesBtn.appendChild(subLine);
+
+        if (item.moves && item.moves.length) {
+          var mvPreview = el('div', '', '📖 Связки: ' + item.moves.join(', '));
+          mvPreview.style.cssText = 'font-size:12.5px;color:var(--p);';
+          lesBtn.appendChild(mvPreview);
+        }
+
+        lesBtn.onclick = function() {
+          selectedLessonIdx = idx;
+          drawCurrentLevel();
+        };
+        box.appendChild(lesBtn);
+      });
+      return;
+    }
+
+    // УРОВЕНЬ 3: Детальная карточка выбранного урока
+    var lesson = dayItems[selectedLessonIdx];
+    var nav3 = el('div', 'row');
+    nav3.style.cssText = 'justify-content:space-between;margin-bottom:10px;';
+    var bBackLessons = el('button', 'btn-g btn-sm', '← К урокам за ' + fmtDate(selectedDate));
+    bBackLessons.type = 'button';
+    bBackLessons.onclick = function() {
+      selectedLessonIdx = -1;
+      drawCurrentLevel();
+    };
+    nav3.appendChild(bBackLessons);
+
+    var bToAllDates = el('button', 'btn-g btn-sm', '📅 Все даты');
+    bToAllDates.type = 'button';
+    bToAllDates.onclick = function() {
+      selectedDate = '';
+      selectedLessonIdx = -1;
+      drawCurrentLevel();
+    };
+    nav3.appendChild(bToAllDates);
+    box.appendChild(nav3);
+
+    var detailCard = el('div');
+    detailCard.style.cssText = 'background:#f8fafc;border:1px solid var(--b);border-left:4px solid var(--p);border-radius:14px;padding:12px;';
+
+    var hTitle = el('h4', '', lesson.title || 'Урок');
+    hTitle.style.marginBottom = '6px';
+    detailCard.appendChild(hTitle);
+
+    detailCard.appendChild(el('span', 'badge badge-today', '📅 ' + getRuDayShort(lesson.date) + ' ' + fmtDate(lesson.date) + ' в ' + (lesson.time || '—')));
+    if (lesson.location) detailCard.appendChild(el('span', 'badge badge-loc', '📍 ' + lesson.location));
+    if (lesson.teacher) detailCard.appendChild(el('span', 'badge', '💃 Педагог: ' + lesson.teacher));
+
+    // Блок пройденных связок
+    var mvBox = el('div');
+    mvBox.style.cssText = 'margin-top:10px;padding:8px 10px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:10px;';
+    var mvTitle = el('div', '', '📖 Связки на этом уроке:');
+    mvTitle.style.cssText = 'font-size:13px;font-weight:600;color:var(--p);margin-bottom:4px;';
+    mvBox.appendChild(mvTitle);
+
+    if (lesson.moves && lesson.moves.length) {
+      lesson.moves.forEach(function(mvName) {
+        var foundMv = (state.moves || []).find(function(m) { return normStr(m.title) === normStr(mvName); });
+        if (foundMv) {
+          var bMv = el('button', 'badge badge-ok', '▶ ' + mvName);
+          bMv.type = 'button';
+          bMv.style.cursor = 'pointer';
+          bMv.onclick = function() { openMoveModal(foundMv.moveId); };
+          mvBox.appendChild(bMv);
+        } else {
+          mvBox.appendChild(el('span', 'badge', mvName));
+        }
+      });
+    } else {
+      mvBox.appendChild(el('div', 'hint', 'Связки к этому уроку не привязывались.'));
+    }
+    detailCard.appendChild(mvBox);
+
+    // Блок списка учеников
+    var attHdr = el('div', '', '👥 Посетили урок (' + ((lesson.attendees && lesson.attendees.length) || 0) + '):');
+    attHdr.style.cssText = 'font-size:13.5px;font-weight:600;margin-top:12px;margin-bottom:6px;';
+    detailCard.appendChild(attHdr);
+
+    if (!lesson.attendees || !lesson.attendees.length) {
+      detailCard.appendChild(el('div', 'hint', 'Нет отмеченных учеников.'));
+    } else {
+      lesson.attendees.forEach(function(a) {
+        var attRow = el('div', 'row');
+        attRow.style.cssText = 'padding:6px 8px;background:#fff;border:1px solid var(--b);border-radius:10px;margin-bottom:5px;justify-content:space-between;';
+
+        var leftName = el('span');
+        leftName.appendChild(makeClientLink(a.name, a.phone));
+        attRow.appendChild(leftName);
+
+        var bRev = el('button', 'btn-d btn-sm', '✕ Откатить');
         bRev.type = 'button';
         bRev.title = 'Откатить ошибочный визит';
-        bRev.style.padding = '1px 5px';
         bRev.onclick = function() {
-          if (!confirm('Откатить визит ' + a.name + ' (' + fmtDate(item.date) + ')?')) return;
+          if (!confirm('Откатить визит ' + a.name + ' (' + fmtDate(lesson.date) + ')? Занятие вернётся на баланс.')) return;
           api({ action: 'revert_visit', visitId: a.visitId }, function() {
-            showToast('Визит откачен.');
+            showToast('Визит откачен, занятие возвращено на баланс.');
             loadVisitArchiveForSelectedMonth();
             refreshAppData(false);
           });
         };
-        pill.appendChild(bRev);
-        attWrap.appendChild(pill);
+        attRow.appendChild(bRev);
+        detailCard.appendChild(attRow);
       });
-      row.appendChild(attWrap);
-      box.appendChild(row);
-    });
-  }, null, { readOnly: true });
+    }
+
+    box.appendChild(detailCard);
+  }
+
+  drawCurrentLevel();
 }
 
 function openPhotoLightbox(photoUrl, personName) {
