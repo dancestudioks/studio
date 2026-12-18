@@ -1083,13 +1083,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.17.1</div>
+<div class="app-ver" id="appVerBadge">UI v4.17.2</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.17.1';
+var APP_VERSION = 'v4.17.2';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzFonwLjiTGa2L7o7CxcSYtzwG6T3ZblOcxSrXqsV4-DTvWDXDmtcMqFqI4jF0eJezJqg/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzfjAt02OL9FgHwrFgx0AFV-wo-WgtEl3Reydb0tHy6ngnMGBWQ17ek1RmzdT_txIlpjg/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -2328,12 +2328,18 @@ function openMoveModal(moveId) {
   showModalWithFocus(modal);
 }
 
-function openUserModal(phoneOrId) {
-  if (!state.user || !phoneOrId) return;
-  var key = String(phoneOrId);
+function openUserModal(phoneOrId, fallbackName) {
+  if (!state.user || (!phoneOrId && !fallbackName)) return;
+  var key = String(phoneOrId || '');
+  var nameNorm = normStr(fallbackName || phoneOrId);
   var cl = (state.clients || []).find(function(c) {
-    return (c.phone && String(c.phone) === key) || (c.id && String(c.id) === key);
+    return (key && c.phone && String(c.phone) === key) ||
+           (key && c.id && String(c.id) === key) ||
+           (nameNorm && c.name && normStr(c.name) === nameNorm);
   });
+  if (!cl && fallbackName) {
+    cl = { id: '', name: fallbackName, phone: '', gender: 'F', vk: '', photo: '' };
+  }
   if (!cl) return;
 
   var isAdm = state.user.role === 'admin';
@@ -2704,7 +2710,7 @@ function openLessonRosterModal(s, allowBooking) {
         chip.type = 'button';
         chip.appendChild(makeAvatarNode(a.name, a.photo, false));
         chip.appendChild(el('span', '', (a.gender === 'M' ? '🕺 ' : '💃 ') + a.name));
-        chip.onclick = function() { openUserModal(a.phone || a.clientId); };
+        chip.onclick = function() { openUserModal(a.clientId || a.phone || a.name, a.name); };
         listWrap.appendChild(chip);
       });
       bodyEl.appendChild(listWrap);
