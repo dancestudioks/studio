@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.6</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.7</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.6';
+var APP_VERSION = 'v4.19.7';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz9mJ487g1M2Fy6lJuEllyzeZIhvTrvitlGd5qc_tkviYXuR0zRpwPsr-vw8JXmQcp9Ow/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -5868,6 +5868,30 @@ function renderManualClientsCombo(forceOpen) {
     menu.appendChild(item);
   });
 }
+function confirmFutureLessonIfNeeded(dateYmd, timeHHMM) {
+  var d = normalizeYMD(dateYmd);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+  var msk = getMoscowNowInfo();
+  var isFutureLesson = false;
+
+  if (d > msk.todayYMD) {
+    isFutureLesson = true;
+  } else if (d === msk.todayYMD) {
+    var t = normalizeTimeClient(timeHHMM);
+    if (t && t.indexOf(':') !== -1) {
+      var tp = t.split(':');
+      var lessonStartMins = Number(tp[0]) * 60 + Number(tp[1] || 0);
+      if (msk.nowMins < lessonStartMins) {
+        isFutureLesson = true;
+      }
+    }
+  }
+
+  if (isFutureLesson) {
+    return window.confirm('Вы уверены? Урок ещё не состоялся (' + fmtDate(d) + (timeHHMM ? (' в ' + normalizeTimeClient(timeHHMM)) : '') + ').');
+  }
+  return true;
+}
 
 function submitManualVisits() {
   if (!manualSelectedPhones.length) { showToast('Выберите хотя бы одного ученика из списка', true); return; }
@@ -5922,6 +5946,11 @@ function submitManualVisits() {
     showToast('⚠️ Ученик уже отмечен на этот урок (' + alreadyMarkedNames.join(', ') + '). Повторная отметка не ставится!', true);
     return;
   }
+
+  if (!confirmFutureLessonIfNeeded(info.date, info.time)) {
+    return;
+  }
+
   if (alreadyMarkedNames.length > 0) {
     showToast('Пропущены уже отмеченные: ' + alreadyMarkedNames.join(', '), false);
   }
@@ -6067,6 +6096,9 @@ function renderAdmin() {
         });
         if (dupVis) {
           showToast('⚠️ У ученика ' + (v.clientName || v.phone) + ' уже стоит отметка о посещении этого урока (' + fmtDate(v.date) + ' ' + (v.time || '') + ')!', true);
+          return;
+        }
+        if (!confirmFutureLessonIfNeeded(v.date, v.time)) {
           return;
         }
         api({
