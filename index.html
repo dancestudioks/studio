@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.5</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.6</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.5';
+var APP_VERSION = 'v4.19.6';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz9mJ487g1M2Fy6lJuEllyzeZIhvTrvitlGd5qc_tkviYXuR0zRpwPsr-vw8JXmQcp9Ow/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -5927,9 +5927,17 @@ function submitManualVisits() {
   }
 
   api({
-    action: 'admin_manual_visit', phones: freshPhones.join(','), classId: info.classId,
-    teacher: info.teacher, location: info.location
+    action: 'admin_manual_visit',
+    phones: freshPhones.join(','),
+    classId: info.classId,
+    date: info.date,
+    day: info.day || getRuDayShort(info.date),
+    time: info.time,
+    title: info.title,
+    teacher: info.teacher,
+    location: info.location
   }, function(res) {
+
     manualSelectedPhones = [];
     renderManualPickedChips();
     var sInp = document.getElementById('admManualSearch');
