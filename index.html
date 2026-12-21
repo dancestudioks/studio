@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.0</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.1</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.0';
+var APP_VERSION = 'v4.19.1';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxi5t90w1MBHIPNsQXbuH5GByBajYMB8-kA97HtoGbu8dPmd9V59HQIaGncVBVUwkZ8RA/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -4270,6 +4270,33 @@ function renderClientIndAndSubs() {
   perLine.style.cssText = 'font-size:13px;color:var(--m);margin-top:4px;';
   sumEl.appendChild(perLine);
 
+  var todayYmd = getMoscowNowInfo().todayYMD;
+  var expYmd = normalizeYMD(u.expireDate);
+  var isExpired = !!(expYmd && expYmd < todayYmd);
+  var isLastLesson = (Number(u.balance) === 1);
+  var daysLeft = -1;
+  if (expYmd && !isExpired) {
+    var pExp = expYmd.split('-');
+    var pNow = todayYmd.split('-');
+    if (pExp.length === 3 && pNow.length === 3) {
+      var msExp = Date.UTC(Number(pExp[0]), Number(pExp[1]) - 1, Number(pExp[2]));
+      var msNow = Date.UTC(Number(pNow[0]), Number(pNow[1]) - 1, Number(pNow[2]));
+      daysLeft = Math.round((msExp - msNow) / 86400000);
+    }
+  }
+  var isExpiringSoon = (!isExpired && daysLeft >= 0 && daysLeft <= 3);
+
+  if (isLastLesson || isExpiringSoon) {
+    var warnParts = [];
+    if (isLastLesson) warnParts.push('осталось последнее (1) занятие');
+    if (isExpiringSoon) {
+      warnParts.push(daysLeft === 0 ? 'срок истекает сегодня' : ('до окончания срока осталось ' + daysLeft + ' дн.'));
+    }
+    var warnBanner = el('div', '', '⏳ Внимание: ' + warnParts.join(' и ') + '. Не забудьте продлить абонемент заранее!');
+    warnBanner.style.cssText = 'margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-size:13px;font-weight:600;';
+    sumEl.appendChild(warnBanner);
+  }
+
   if (u.partnerPhone) {
     var pLine = el('div', 'badge badge-ok', '💃🕺 Парный абонемент активен (общий баланс и срок)');
     pLine.style.marginTop = '6px';
@@ -7072,6 +7099,11 @@ function openPhotoLightbox(photoUrl, personName) {
     var pngUrl = c.toDataURL('image/png');
     var appleLink = document.getElementById('appleTouchIcon');
     if (appleLink) appleLink.href = pngUrl;
+    var favLink = document.getElementById('mainFaviconLink');
+    if (favLink) {
+      favLink.type = 'image/png';
+      favLink.href = pngUrl;
+    }
   } catch (e) {}
 })();
 </script>
