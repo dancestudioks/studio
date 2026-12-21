@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.2</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.3</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.2';
+var APP_VERSION = 'v4.19.3';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxi5t90w1MBHIPNsQXbuH5GByBajYMB8-kA97HtoGbu8dPmd9V59HQIaGncVBVUwkZ8RA/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1902,19 +1902,23 @@ function triggerBioAutofill() {
   var phInp = document.getElementById('lPhone');
   var pinInp = document.getElementById('lPin');
   if (window.PasswordCredential && navigator.credentials && navigator.credentials.get) {
-    navigator.credentials.get({ password: true, mediation: 'required' }).then(function(cred) {
+    navigator.credentials.get({ password: true, mediation: 'optional' }).then(function(cred) {
       if (cred && cred.id && cred.password) {
         if (phInp) phInp.value = cred.id;
         if (pinInp) pinInp.value = cred.password;
         handleLoginSubmit(null);
-      } else if (phInp) {
-        phInp.focus();
+      } else {
+        showToast('Сначала войдите по PIN-коду и нажмите «Сохранить пароль» в браузере, чтобы включить вход по Face ID / отпечатку.', true);
+        if (phInp && !phInp.value) phInp.focus();
+        else if (pinInp) pinInp.focus();
       }
     }).catch(function() {
-      if (phInp) phInp.focus();
+      showToast('Автозаполнение отменено или не настроено. Введите телефон и PIN-код вручную.', true);
+      if (pinInp) pinInp.focus();
     });
-  } else if (phInp) {
-    phInp.focus();
+  } else {
+    showToast('На этом устройстве быстрый вход по Face ID не поддерживается браузером. Введите телефон и PIN-код.', true);
+    if (pinInp) pinInp.focus();
   }
 }
 
