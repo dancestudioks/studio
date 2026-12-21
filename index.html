@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d28d9">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link id="mainFaviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d28d9'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='38' fill='%23ffffff'%3ER%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="appleTouchIcon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Студия Танцев RUSH! — CRM</title>
@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.1</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.2</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.1';
+var APP_VERSION = 'v4.19.2';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxi5t90w1MBHIPNsQXbuH5GByBajYMB8-kA97HtoGbu8dPmd9V59HQIaGncVBVUwkZ8RA/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -7099,11 +7099,16 @@ function openPhotoLightbox(photoUrl, personName) {
     var pngUrl = c.toDataURL('image/png');
     var appleLink = document.getElementById('appleTouchIcon');
     if (appleLink) appleLink.href = pngUrl;
-    var favLink = document.getElementById('mainFaviconLink');
-    if (favLink) {
-      favLink.type = 'image/png';
-      favLink.href = pngUrl;
-    }
+
+    var oldFav = document.getElementById('mainFaviconLink');
+    if (oldFav && oldFav.parentNode) oldFav.parentNode.removeChild(oldFav);
+    var newFav = document.createElement('link');
+    newFav.id = 'mainFaviconLink';
+    newFav.rel = 'icon';
+    newFav.type = 'image/png';
+    newFav.sizes = '512x512';
+    newFav.href = pngUrl;
+    document.head.appendChild(newFav);
   } catch (e) {}
 })();
 </script>
