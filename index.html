@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.3</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.4</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.3';
+var APP_VERSION = 'v4.19.4';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzeES5FVAhT005OZiyvajsnWDvdCIr34IiwFw3e0xjBRoFi-N33vGyE4WLh5HFiNH1ThQ/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -2651,13 +2651,7 @@ function openUserModal(phoneOrId, fallbackName) {
 
       var movesWrap = el('div');
       movesWrap.style.marginTop = '8px';
-      learnedM.forEach(function(item) {
-        var bMv = el('button', 'badge badge-ok', item.move.title + ' • ' + fmtDate(item.lastDate));
-        bMv.type = 'button';
-        bMv.style.cssText = 'cursor:pointer;text-align:left;justify-content:flex-start;display:block;width:100%;';
-        bMv.onclick = function() { openMoveModal(item.move.moveId); };
-        movesWrap.appendChild(bMv);
-      });
+      renderLearnedMovesAccordion(movesWrap, learnedM, false);
       detMoves.appendChild(movesWrap);
       bodyEl.appendChild(detMoves);
     }
@@ -3373,6 +3367,110 @@ function getLearnedMovesForPhone(phone) {
   return Object.keys(byMove)
     .map(function(k) { return byMove[k]; })
     .sort(function(a, b) { return String(b.lastDate).localeCompare(String(a.lastDate)); });
+}
+
+function renderLearnedMovesAccordion(container, learnedArr, showHints) {
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!learnedArr || !learnedArr.length) {
+    container.appendChild(el('div', 'hint', 'Пройденных связок пока нет.'));
+    return;
+  }
+
+  var inpSearch = el('input');
+  inpSearch.type = 'text';
+  inpSearch.placeholder = '🔍 Поиск пройденной связки по названию, стилю или тегу...';
+  inpSearch.style.marginBottom = '8px';
+  container.appendChild(inpSearch);
+
+  var groupsBox = el('div');
+  container.appendChild(groupsBox);
+
+  function renderGroups() {
+    groupsBox.innerHTML = '';
+    var q = normStr(inpSearch.value);
+
+    var filtered = learnedArr.filter(function(item) {
+      var mv = item.move;
+      if (!q) return true;
+      var parsed = parseMoveLevelAndTags(mv.tags);
+      return normStr(mv.title).indexOf(q) !== -1 ||
+             normStr(mv.style).indexOf(q) !== -1 ||
+             normStr(mv.cue).indexOf(q) !== -1 ||
+             normStr(parsed.level).indexOf(q) !== -1 ||
+             normStr(parsed.cleanTags).indexOf(q) !== -1;
+    });
+
+    if (!filtered.length) {
+      groupsBox.appendChild(el('div', 'hint', 'По вашему запросу ничего не найдено.'));
+      return;
+    }
+
+    var byStyle = {};
+    filtered.forEach(function(item) {
+      var st = String(item.move.style || '').trim() || 'Без стиля';
+      if (!byStyle[st]) byStyle[st] = [];
+      byStyle[st].push(item);
+    });
+
+    Object.keys(byStyle).sort(function(a, b) {
+      return a.localeCompare(b);
+    }).forEach(function(styleName) {
+      var items = byStyle[styleName].slice().sort(function(a, b) {
+        return String(b.lastDate || '').localeCompare(String(a.lastDate || ''));
+      });
+
+      var det = document.createElement('details');
+      det.className = 'style-group';
+      det.open = !!q;
+
+      var sum = document.createElement('summary');
+      sum.textContent = styleName + ' (' + items.length + ')';
+      det.appendChild(sum);
+
+      items.forEach(function(item) {
+        var mv = item.move;
+        var parsed = parseMoveLevelAndTags(mv.tags);
+        var row = el('div', 'move-row');
+
+        var bMv = el('button', 'link-user', mv.title + ' • ' + fmtDate(item.lastDate));
+        bMv.type = 'button';
+        bMv.style.textAlign = 'left';
+        bMv.onclick = function() { openMoveModal(mv.moveId); };
+        row.appendChild(bMv);
+
+        if (parsed.level) {
+          var bLvl = el('span', 'badge badge-loc', '📊 ' + parsed.level);
+          bLvl.style.marginLeft = '6px';
+          row.appendChild(bLvl);
+        }
+
+        if (showHints && mv.cue) {
+          var cEl = el('div', '', mv.cue);
+          cEl.style.cssText = 'font-size:13px;margin-top:3px;';
+          row.appendChild(cEl);
+        }
+
+        var safeV = buildVideoUrlWithTimecode(sanitizeExternalUrl(mv.videoUrl), mv.timecode);
+        if (safeV) {
+          var aV = el('a', '', '▶ Разбор' + (mv.timecode ? (' (' + mv.timecode + ')') : ''));
+          aV.href = safeV;
+          aV.target = '_blank';
+          aV.rel = 'noopener noreferrer';
+          aV.style.cssText = 'display:inline-block;margin-top:4px;color:var(--p);font-size:13px;';
+          row.appendChild(aV);
+        }
+
+        det.appendChild(row);
+      });
+
+      groupsBox.appendChild(det);
+    });
+  }
+
+  inpSearch.oninput = renderGroups;
+  renderGroups();
 }
 
 function isWishWindowOpenClient(ymd, timeHHMM) {
@@ -5118,28 +5216,7 @@ function renderClientProfileAndNotifs() {
     if (!learned.length) {
       learnedBox.appendChild(el('div', 'hint', 'Когда педагог привяжет связку к посещённому уроку, она появится здесь.'));
     } else {
-      learned.forEach(function(item) {
-        var row = el('div', 'move-row');
-        var bMv = el('button', 'link-user', item.move.title + ' • ' + fmtDate(item.lastDate));
-        bMv.type = 'button';
-        bMv.onclick = function() { openMoveModal(item.move.moveId); };
-        row.appendChild(bMv);
-        if (item.move.cue) {
-          var cEl = el('div', '', item.move.cue);
-          cEl.style.cssText = 'font-size:13px;margin-top:2px;';
-          row.appendChild(cEl);
-        }
-        var safeV = sanitizeExternalUrl(item.move.videoUrl);
-        if (safeV) {
-          var aV = el('a', '', '▶ Разбор' + (item.move.timecode ? (' (' + item.move.timecode + ')') : ''));
-          aV.href = safeV;
-          aV.target = '_blank';
-          aV.rel = 'noopener noreferrer';
-          aV.style.cssText = 'display:inline-block;margin-top:3px;color:var(--p);font-size:13px;';
-          row.appendChild(aV);
-        }
-        learnedBox.appendChild(row);
-      });
+      renderLearnedMovesAccordion(learnedBox, learned, true);
     }
   }
 
