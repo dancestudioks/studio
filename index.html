@@ -1088,13 +1088,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.4</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.5</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.4';
+var APP_VERSION = 'v4.19.5';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzeES5FVAhT005OZiyvajsnWDvdCIr34IiwFw3e0xjBRoFi-N33vGyE4WLh5HFiNH1ThQ/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz9mJ487g1M2Fy6lJuEllyzeZIhvTrvitlGd5qc_tkviYXuR0zRpwPsr-vw8JXmQcp9Ow/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -2675,7 +2675,33 @@ function openUserModal(phoneOrId, fallbackName) {
     if (!clVisits.length) {
       visitsWrap.appendChild(el('div', 'hint', 'Визитов пока нет.'));
     } else {
-      clVisits.slice(0, 10).forEach(function(v) {
+      var prevSubKey = null;
+      clVisits.slice(0, 10).forEach(function(v, idx) {
+        var curSubKey = (v.status === 'booked')
+          ? 'BOOKED'
+          : (String(v.subId || '').trim() || 'NO_SUB');
+
+        if (idx > 0 && prevSubKey !== null && curSubKey !== prevSubKey) {
+          var divBar = el('div');
+          divBar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:8px 0;color:#6d28d9;font-size:11.5px;font-weight:700;';
+          var lineL = el('div');
+          lineL.style.cssText = 'flex:1;height:2px;background:#8b5cf6;border-radius:2px;';
+          var lblTxt = (prevSubKey === 'В_ДОЛГ')
+            ? '▲ Посещения в долг'
+            : (prevSubKey === 'BOOKED'
+              ? '▲ Предстоящие записи'
+              : ('▲ Новый абонемент' + (prevSubKey !== 'NO_SUB' ? (' (' + prevSubKey + ')') : '')));
+          var lblSpan = el('span', '', lblTxt);
+          lblSpan.style.whiteSpace = 'nowrap';
+          var lineR = el('div');
+          lineR.style.cssText = 'flex:1;height:2px;background:#8b5cf6;border-radius:2px;';
+          divBar.appendChild(lineL);
+          divBar.appendChild(lblSpan);
+          divBar.appendChild(lineR);
+          visitsWrap.appendChild(divBar);
+        }
+        prevSubKey = curSubKey;
+
         var r = el('div', 'row');
         r.style.cssText = 'font-size:13px;padding:5px 0;border-bottom:1px solid var(--b);justify-content:space-between;';
         var sp = el('span', '', (v.status === 'booked' ? '⏳ ' : '✅ ') + fmtDate(v.date) + ' ' + (v.time || '') + ' — ' + v.title + ' (' + v.location + ')');
@@ -5232,7 +5258,28 @@ function renderClientProfileAndNotifs() {
     if (!myVis.length) {
       vHistEl.appendChild(el('div', 'hint', 'Подтверждённых посещений пока нет.'));
     } else {
-      myVis.slice(0, 40).forEach(function(v) {
+      var prevMySub = null;
+      myVis.slice(0, 40).forEach(function(v, idx) {
+        var curMySub = String(v.subId || '').trim() || 'NO_SUB';
+        if (idx > 0 && prevMySub !== null && curMySub !== prevMySub) {
+          var divBar = el('div');
+          divBar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:8px 0;color:#6d28d9;font-size:11.5px;font-weight:700;';
+          var lineL = el('div');
+          lineL.style.cssText = 'flex:1;height:2px;background:#8b5cf6;border-radius:2px;';
+          var lblTxt = (prevMySub === 'В_ДОЛГ')
+            ? '▲ Посещения в долг'
+            : ('▲ Новый абонемент' + (prevMySub !== 'NO_SUB' ? (' (' + prevMySub + ')') : ''));
+          var lblSpan = el('span', '', lblTxt);
+          lblSpan.style.whiteSpace = 'nowrap';
+          var lineR = el('div');
+          lineR.style.cssText = 'flex:1;height:2px;background:#8b5cf6;border-radius:2px;';
+          divBar.appendChild(lineL);
+          divBar.appendChild(lblSpan);
+          divBar.appendChild(lineR);
+          vHistEl.appendChild(divBar);
+        }
+        prevMySub = curMySub;
+
         var row = el('div');
         row.style.cssText = 'padding:7px 0;border-bottom:1px solid var(--b);font-size:13.5px;';
         row.textContent = '✅ ' + fmtDate(v.date) + ' ' + (v.time || '') + ' — ' + v.title + ' (' + v.location + ')';
