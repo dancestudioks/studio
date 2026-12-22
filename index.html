@@ -579,8 +579,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <h3>Вход в кабинет</h3>
       <form id="loginForm" onsubmit="handleLoginSubmit(event); return false;">
         <label for="lPhone">Номер телефона</label>
-        <input type="tel" id="lPhone" name="username" autocomplete="username" inputmode="tel" pattern="[\+\d\s\-\(\)]{10,18}" maxlength="18" placeholder="79991234567" required>
-        <div class="hint">Только цифры, начиная с 7, без «+», пробелов и скобок</div>
+        <input type="tel" id="lPhone" name="username" autocomplete="username" inputmode="tel" pattern="[\+\d\s\-\u2010-\u2015\(\)]{10,24}" maxlength="24" placeholder="7-999-123-45-67" required>
+        <div class="hint">Можно с 7, +7 или 8, с дефисами, тире и пробелами</div>
         <label for="lPin">Ваш 4-значный PIN-код</label>
         <div class="row">
           <input type="password" id="lPin" name="password" inputmode="numeric" pattern="[0-9]{4}" autocomplete="current-password" maxlength="4" placeholder="••••" required>
@@ -602,8 +602,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         <input type="text" id="regFirstName" placeholder="Анна" required>
 
         <label for="regPhone">Номер телефона</label>
-        <input type="tel" id="regPhone" name="tel" autocomplete="tel" inputmode="tel" pattern="[\+\d\s\-\(\)]{10,18}" maxlength="18" placeholder="79991234567" required>
-        <div class="hint">11 цифр, начиная с 7</div>
+        <input type="tel" id="regPhone" name="tel" autocomplete="tel" inputmode="tel" pattern="[\+\d\s\-\u2010-\u2015\(\)]{10,24}" maxlength="24" placeholder="7-999-123-45-67" required>
+        <div class="hint">Можно с 7, +7 или 8, с дефисами, тире и пробелами</div>
 
         <label for="regPin">Придумайте 4-значный PIN-код</label>
         <input type="password" id="regPin" name="new-password" inputmode="numeric" pattern="[0-9]{4}" autocomplete="new-password" maxlength="4" placeholder="1234" required>
@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.9</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.10</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.9';
+var APP_VERSION = 'v4.19.10';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz9mJ487g1M2Fy6lJuEllyzeZIhvTrvitlGd5qc_tkviYXuR0zRpwPsr-vw8JXmQcp9Ow/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -4061,8 +4061,10 @@ function renderGuestViews() {
       inpFromName.placeholder = 'Ваши Фамилия и Имя (даритель)';
       var inpFromPhone = el('input');
       inpFromPhone.type = 'tel';
-      inpFromPhone.inputMode = 'numeric';
-      inpFromPhone.placeholder = 'Ваш телефон (79991234567)';
+      inpFromPhone.inputMode = 'tel';
+      inpFromPhone.pattern = '[\\+\\d\\s\\-\\u2010-\\u2015\\(\\)]{10,24}';
+      inpFromPhone.maxLength = 24;
+      inpFromPhone.placeholder = 'Ваш телефон (7-999-123-45-67)';
       inpFromPhone.style.marginTop = '6px';
 
       var inpToName = el('input');
