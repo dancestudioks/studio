@@ -2480,7 +2480,7 @@ function openUserModal(phoneOrId, fallbackName) {
     var subBox = el('div', 'card');
     subBox.style.cssText = 'background:#f8fafc;margin-top:12px;padding:11px;';
     var balTxt = Number(cl.balance || 0) >= 999 ? 'Безлимит' : (Number(cl.balance || 0) + ' зан.');
-    subBox.appendChild(el('h4', '', 'Абонемент: ' + (cl.tariffName || 'Не активен') + ' (' + balTxt + ')'));
+    subBox.appendChild(el('h4', '', 'Абонемент: ' + (cl.tariffName || 'Не активен') + ' (Остаток: ' + balTxt + ')'));
     var perTxt = cl.expireDate ? ('Срок: ' + fmtDate(cl.startDate) + ' — ' + fmtDate(cl.expireDate)) : 'Срок: не активирован';
     var l1 = el('div', '', perTxt + ' • Посещено: ' + Number(cl.usedCount || 0));
     l1.style.cssText = 'font-size:13px;color:var(--m);';
