@@ -1088,11 +1088,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.10</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.11</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.10';
+var APP_VERSION = 'v4.19.11';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyAkyBsye_31Pm70R7zhmTROgDGVcS8K6Qbamp30XUmtkEU3RBs9fGhfp3tCez59utbrA/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -2396,6 +2396,62 @@ function openMoveModal(moveId) {
     aVid.rel = 'noopener noreferrer';
     aVid.style.cssText = 'margin-top:12px;text-decoration:none;';
     bodyEl.appendChild(aVid);
+  }
+
+  if (state.user && String(state.user.role || '').trim().toLowerCase() === 'admin') {
+    var moveSlots = {};
+    (state.lessonMoves || []).forEach(function(lm) {
+      if (String(lm.moveId) === String(moveId)) {
+        moveSlots[String(lm.classId) + '|' + normalizeYMD(lm.date)] = true;
+      }
+    });
+
+    var passedByKey = {};
+    (state.visits || []).forEach(function(v) {
+      if (v.status !== 'visited' && v.status !== 'confirmed') return;
+      var vDate = normalizeYMD(v.date);
+      if (!moveSlots[String(v.classId) + '|' + vDate]) return;
+      var key = String(v.phone || v.clientId || normStr(v.clientName));
+      if (!key) return;
+      if (!passedByKey[key]) {
+        passedByKey[key] = {
+          phone: v.phone || '',
+          name: v.clientName || v.phone || 'Ученик',
+          dates: []
+        };
+      }
+      if (vDate && passedByKey[key].dates.indexOf(vDate) === -1) {
+        passedByKey[key].dates.push(vDate);
+      }
+    });
+
+    var passedList = Object.keys(passedByKey).map(function(k) {
+      var item = passedByKey[k];
+      item.dates.sort(function(a, b) { return String(b).localeCompare(String(a)); });
+      return item;
+    }).sort(function(a, b) {
+      return String(b.dates[0] || '').localeCompare(String(a.dates[0] || ''));
+    });
+
+    var passedBox = el('div', 'card');
+    passedBox.style.cssText = 'background:#f8fafc;margin-top:12px;padding:11px;';
+    passedBox.appendChild(el('h4', '', '👥 Кто и когда прошёл (' + passedList.length + ')'));
+
+    if (!passedList.length) {
+      passedBox.appendChild(el('div', 'hint', 'Подтверждённых прохождений этой связки пока нет.'));
+    } else {
+      passedList.forEach(function(item) {
+        var row = el('div', 'move-row');
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;';
+        row.appendChild(makeClientLink(item.name, item.phone));
+        var dSpan = el('span', 'hint', item.dates.map(fmtDate).join(', '));
+        dSpan.style.cssText = 'margin:0;text-align:right;white-space:nowrap;';
+        row.appendChild(dSpan);
+        passedBox.appendChild(row);
+      });
+    }
+
+    bodyEl.appendChild(passedBox);
   }
 
   showModalWithFocus(modal);
