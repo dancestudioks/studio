@@ -987,7 +987,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
       <div class="hidden" id="schRefsBox">
         <div class="card">
-          <h4>💧👟 Памятка для всех учеников</h4>
+          <h4>💧👟👗 Памятка для всех учеников</h4>
           <label class="row" style="justify-content:flex-start;margin:6px 0;cursor:pointer;">
             <input type="checkbox" id="admRemindWater" style="width:auto;" onchange="saveStudioGearSettings()">
             <span>💧 Возьмите с собой воду</span>
@@ -995,6 +995,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
           <label class="row" style="justify-content:flex-start;margin:6px 0;cursor:pointer;">
             <input type="checkbox" id="admRemindShoes" style="width:auto;" onchange="saveStudioGearSettings()">
             <span>👟 Возьмите с собой сменку</span>
+          </label>
+          <label class="row" style="justify-content:flex-start;margin:6px 0;cursor:pointer;">
+            <input type="checkbox" id="admRemindCostume" style="width:auto;" onchange="saveStudioGearSettings()">
+            <span>👗 Возьмите танцевальный костюм</span>
           </label>
           <div class="hint">Включается и выключается сразу у всех в будущих уроках и в профиле.</div>
         </div>
@@ -1131,7 +1135,7 @@ var state = {
   canceledSlots: [],
   moveWishes: [],
   moveFilterStyles: [],
-  studioSettings: { remindWater: true, remindShoes: true },
+  studioSettings: { remindWater: true, remindShoes: true, remindCostume: true },
   schedMode: 'list',
   selectedDayFilter: 'all',
   clientTab: 'sched',
@@ -1688,7 +1692,8 @@ function applyServerState(data, skipSave) {
   if (data.studioSettings && typeof data.studioSettings === 'object') {
     state.studioSettings = {
       remindWater: data.studioSettings.remindWater !== false,
-      remindShoes: data.studioSettings.remindShoes !== false
+      remindShoes: data.studioSettings.remindShoes !== false,
+      remindCostume: data.studioSettings.remindCostume !== false
     };
   }
   if (!skipSave && state.user) saveSnapshot();
@@ -3382,11 +3387,12 @@ function renderSmart2300Banner() {
 }
 
 function buildGearReminderNode() {
-  var cfg = state.studioSettings || { remindWater: true, remindShoes: true };
-  if (!cfg.remindWater && !cfg.remindShoes) return null;
+  var cfg = state.studioSettings || { remindWater: true, remindShoes: true, remindCostume: true };
+  if (!cfg.remindWater && !cfg.remindShoes && !cfg.remindCostume) return null;
   var wrap = el('div', 'gear-remind');
   if (cfg.remindWater) wrap.appendChild(el('div', 'gear-pill', '💧 Возьмите с собой воду'));
   if (cfg.remindShoes) wrap.appendChild(el('div', 'gear-pill', '👟 Возьмите с собой сменку'));
+  if (cfg.remindCostume) wrap.appendChild(el('div', 'gear-pill', '👗 Возьмите танцевальный костюм'));
   return wrap;
 }
 
@@ -6131,60 +6137,179 @@ function renderAdmin() {
   bookedEl.innerHTML = '';
   var bookedVisits = (state.visits || []).filter(function(v) {
     return v.status === 'booked' && !getCanceledSlotInfo(v.classId, v.date);
-  }).sort(function(a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+  }).sort(function(a, b) {
+    var cmpD = String(a.date || '').localeCompare(String(b.date || ''));
+    if (cmpD !== 0) return cmpD;
+    return String(a.time || '').localeCompare(String(b.time || ''));
+  });
 
   if (!bookedVisits.length) {
     bookedEl.appendChild(el('div', 'card', 'Нет ожидающих подтверждения записей.'));
   } else {
+    var groupsMap = {};
+    var groupsOrder = [];
     bookedVisits.forEach(function(v) {
+      var gKey = [
+        normStr(v.title),
+        normalizeYMD(v.date),
+        normalizeTimeClient(v.time),
+        normStr(v.location),
+        String(v.classId || '')
+      ].join('|');
+      if (!groupsMap[gKey]) {
+        groupsMap[gKey] = {
+          key: gKey,
+          title: v.title || 'Без названия урока',
+          date: v.date,
+          day: v.day || getRuDayShort(v.date),
+          time: v.time || '',
+          location: v.location || '',
+          items: []
+        };
+        groupsOrder.push(groupsMap[gKey]);
+      }
+      groupsMap[gKey].items.push(v);
+    });
+
+    groupsOrder.forEach(function(grp) {
       var c = el('div', 'card');
-      c.appendChild(el('span', 'badge', (v.day || getRuDayShort(v.date)) + ' ' + fmtDate(v.date) + ' ' + (v.time || '')));
-      c.appendChild(el('span', 'badge badge-loc', v.location));
-      var h = el('h4', '', v.title);
+
+      var topBadges = el('div', 'row');
+      topBadges.style.cssText = 'justify-content:space-between;align-items:flex-start;flex-wrap:wrap;';
+      var badgesLeft = el('div');
+      badgesLeft.style.flex = '1';
+      badgesLeft.appendChild(el('span', 'badge', grp.day + ' ' + fmtDate(grp.date) + (grp.time ? (' ' + grp.time) : '')));
+      if (grp.location) badgesLeft.appendChild(el('span', 'badge badge-loc', grp.location));
+      topBadges.appendChild(badgesLeft);
+
+      var allLbl = el('label', 'row');
+      allLbl.style.cssText = 'flex:0 0 auto;margin:0;gap:6px;cursor:pointer;font-size:13px;';
+      var allChk = document.createElement('input');
+      allChk.type = 'checkbox';
+      allChk.checked = true;
+      allLbl.appendChild(allChk);
+      allLbl.appendChild(el('span', '', 'Все (' + grp.items.length + ')'));
+      topBadges.appendChild(allLbl);
+      c.appendChild(topBadges);
+
+      var h = el('h4', '', grp.title);
       h.style.marginTop = '6px';
       c.appendChild(h);
 
-      var uLine = el('div', '', 'Ученик: ');
-      uLine.appendChild(makeClientLink(v.clientName, v.phone));
-      c.appendChild(uLine);
+      var rowChecks = [];
+      grp.items.forEach(function(v) {
+        var uRow = el('div', 'row');
+        uRow.style.cssText = 'justify-content:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid var(--b);';
+        var chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = true;
+        chk.onchange = function() {
+          allChk.checked = rowChecks.every(function(pair) { return pair.chk.checked; });
+        };
+        uRow.appendChild(chk);
+        uRow.appendChild(makeClientLink(v.clientName, v.phone));
+        c.appendChild(uRow);
+        rowChecks.push({ visit: v, chk: chk });
+      });
+
+      allChk.onchange = function() {
+        rowChecks.forEach(function(pair) {
+          pair.chk.checked = allChk.checked;
+        });
+      };
+
+      function getPickedVisits() {
+        return rowChecks
+          .filter(function(pair) { return pair.chk.checked; })
+          .map(function(pair) { return pair.visit; });
+      }
+
+      function runSequentialRequests(list, makeParams, onDone) {
+        var idx = 0;
+        var okCount = 0;
+        function next() {
+          if (idx >= list.length) {
+            onDone(okCount);
+            return;
+          }
+          var current = list[idx++];
+          api(makeParams(current), function() {
+            okCount++;
+            next();
+          }, function() {
+            next();
+          });
+        }
+        next();
+      }
 
       var bRow = el('div', 'row');
       bRow.style.marginTop = '10px';
+
       var bOk = el('button', 'btn-s', '✅ Пришел');
       bOk.type = 'button';
       bOk.onclick = function() {
-        var dupVis = (state.visits || []).find(function(x) {
-          if (String(x.visitId) === String(v.visitId)) return false;
-          if (String(x.phone) !== String(v.phone)) return false;
-          if (x.date !== v.date) return false;
-          if (x.status !== 'visited' && x.status !== 'confirmed') return false;
-          var sameClass = (v.classId && v.classId !== 'CUSTOM' && String(x.classId) === String(v.classId));
-          var sameTime = (v.time && x.time && normalizeTimeClient(x.time) === normalizeTimeClient(v.time));
-          return sameClass || sameTime;
+        var picked = getPickedVisits();
+        if (!picked.length) {
+          showToast('Отметьте галочкой хотя бы одного ученика', true);
+          return;
+        }
+        if (!confirmFutureLessonIfNeeded(grp.date, grp.time)) {
+          return;
+        }
+        var fresh = [];
+        var skipped = [];
+        picked.forEach(function(v) {
+          var dupVis = (state.visits || []).find(function(x) {
+            if (String(x.visitId) === String(v.visitId)) return false;
+            if (String(x.phone) !== String(v.phone)) return false;
+            if (x.date !== v.date) return false;
+            if (x.status !== 'visited' && x.status !== 'confirmed') return false;
+            var sameClass = (v.classId && v.classId !== 'CUSTOM' && String(x.classId) === String(v.classId));
+            var sameTime = (v.time && x.time && normalizeTimeClient(x.time) === normalizeTimeClient(v.time));
+            return sameClass || sameTime;
+          });
+          if (dupVis) skipped.push(v.clientName || v.phone);
+          else fresh.push(v);
         });
-        if (dupVis) {
-          showToast('⚠️ У ученика ' + (v.clientName || v.phone) + ' уже стоит отметка о посещении этого урока (' + fmtDate(v.date) + ' ' + (v.time || '') + ')!', true);
+        if (!fresh.length) {
+          showToast('⚠️ Выбранные ученики уже отмечены на этот урок (' + skipped.join(', ') + ')', true);
           return;
         }
-        if (!confirmFutureLessonIfNeeded(v.date, v.time)) {
-          return;
+        if (skipped.length) {
+          showToast('Пропущены уже отмеченные: ' + skipped.join(', '), false);
         }
-        api({
-          action: 'confirm_visit', visitId: v.visitId, classId: v.classId,
-          phone: v.phone, date: v.date, day: v.day || getRuDayShort(v.date)
-        }, function() {
-          showToast('Посещение подтверждено!');
+        runSequentialRequests(fresh, function(v) {
+          return {
+            action: 'confirm_visit',
+            visitId: v.visitId,
+            classId: v.classId,
+            phone: v.phone,
+            date: v.date,
+            day: v.day || getRuDayShort(v.date)
+          };
+        }, function(cnt) {
+          showToast('Посещение подтверждено (' + cnt + ' чел.)!');
           refreshAppData(false);
         });
       };
+
       var bNo = el('button', 'btn-d', '❌ Не пришел');
       bNo.type = 'button';
       bNo.onclick = function() {
-        api({ action: 'admin_cancel_visit', visitId: v.visitId }, function() {
-          showToast('Отмечено как неявка.');
+        var picked = getPickedVisits();
+        if (!picked.length) {
+          showToast('Отметьте галочкой хотя бы одного ученика', true);
+          return;
+        }
+        runSequentialRequests(picked, function(v) {
+          return { action: 'admin_cancel_visit', visitId: v.visitId };
+        }, function(cnt) {
+          showToast('Отмечено как неявка (' + cnt + ' чел.).');
           refreshAppData(false);
         });
       };
+
       bRow.appendChild(bOk);
       bRow.appendChild(bNo);
       c.appendChild(bRow);
@@ -6345,8 +6470,19 @@ function submitSendNews() {
 function saveStudioGearSettings() {
   var w = document.getElementById('admRemindWater').checked ? '1' : '0';
   var s = document.getElementById('admRemindShoes').checked ? '1' : '0';
-  api({ action: 'save_studio_settings', remindWater: w, remindShoes: s }, function(res) {
-    if (res && res.studioSettings) state.studioSettings = res.studioSettings;
+  var c = document.getElementById('admRemindCostume').checked ? '1' : '0';
+  state.studioSettings.remindWater = (w === '1');
+  state.studioSettings.remindShoes = (s === '1');
+  state.studioSettings.remindCostume = (c === '1');
+  saveSnapshot();
+  api({ action: 'save_studio_settings', remindWater: w, remindShoes: s, remindCostume: c }, function(res) {
+    if (res && res.studioSettings) {
+      state.studioSettings = {
+        remindWater: res.studioSettings.remindWater !== false,
+        remindShoes: res.studioSettings.remindShoes !== false,
+        remindCostume: res.studioSettings.remindCostume !== false
+      };
+    }
     showToast('Настройки памятки обновлены!');
   });
 }
@@ -6354,8 +6490,10 @@ function saveStudioGearSettings() {
 function renderAdminSchoolAndReports() {
   var wChk = document.getElementById('admRemindWater');
   var sChk = document.getElementById('admRemindShoes');
+  var cChk = document.getElementById('admRemindCostume');
   if (wChk) wChk.checked = state.studioSettings.remindWater !== false;
   if (sChk) sChk.checked = state.studioSettings.remindShoes !== false;
+  if (cChk) cChk.checked = state.studioSettings.remindCostume !== false;
 
   renderMovesManager('adminMovesManager');
 
