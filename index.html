@@ -791,6 +791,25 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
     <div class="hidden" id="tTabProf">
       <div class="card" id="teacherProfileCard"></div>
       <div class="card">
+        <h4>📢 Сообщение ученикам</h4>
+        <select id="tNewsTarget" onchange="syncNewsGroupFilter('tNewsTarget','tNewsGroupWrap','tNewsGroupSelect',true)">
+          <option value="school_m">🕺 Всем партнёрам (М) всей школы</option>
+          <option value="school_f">💃 Всем партнёршам (Ж) всей школы</option>
+          <option value="teacher_all">👥 Всем ученикам моих групп</option>
+          <option value="teacher_m">🕺 Партнёрам (М) моих групп</option>
+          <option value="teacher_f">💃 Партнёршам (Ж) моих групп</option>
+          <option value="group_all">🎯 Всем ученикам конкретной моей группы</option>
+          <option value="group_m">🕺 Партнёрам (М) конкретной моей группы</option>
+          <option value="group_f">💃 Партнёршам (Ж) конкретной моей группы</option>
+        </select>
+        <div id="tNewsGroupWrap" class="hidden" style="margin-top:8px;">
+          <label for="tNewsGroupSelect">Моя группа</label>
+          <select id="tNewsGroupSelect"></select>
+        </div>
+        <textarea id="tNewsText" rows="3" style="margin-top:8px;" placeholder="Текст сообщения..."></textarea>
+        <button type="button" class="btn-p" style="margin-top:8px;" onclick="submitTeacherSendNews()">Отправить сообщение</button>
+      </div>
+      <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
           <h4 style="margin:0;">🔔 Уведомления</h4>
           <button type="button" class="btn-g btn-sm" onclick="markMyNotifsRead()">Прочитано</button>
@@ -1004,12 +1023,21 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         </div>
 
         <div class="card">
-          <h4>📢 Объявление / новость для всех пользователей</h4>
-          <select id="newsTarget">
-            <option value="all">Отправить всем пользователям</option>
+          <h4>📢 Объявление / адресная рассылка</h4>
+          <select id="newsTarget" onchange="syncNewsGroupFilter('newsTarget','newsGroupWrap','newsGroupSelect',false)">
+            <option value="all">Всем пользователям</option>
             <option value="clients">Только ученикам</option>
             <option value="teachers">Только преподавателям</option>
+            <option value="school_m">🕺 Всем партнёрам (М) всей школы</option>
+            <option value="school_f">💃 Всем партнёршам (Ж) всей школы</option>
+            <option value="group_all">👥 Всем ученикам выбранной группы</option>
+            <option value="group_m">🕺 Партнёрам (М) выбранной группы</option>
+            <option value="group_f">💃 Партнёршам (Ж) выбранной группы</option>
           </select>
+          <div id="newsGroupWrap" class="hidden" style="margin-top:8px;">
+            <label for="newsGroupSelect">Группа / направление</label>
+            <select id="newsGroupSelect"></select>
+          </div>
           <textarea id="newsText" rows="3" style="margin-top:8px;" placeholder="Текст объявления..."></textarea>
           <button type="button" class="btn-p" style="margin-top:8px;" onclick="submitSendNews()">Отправить уведомления</button>
         </div>
@@ -1092,13 +1120,13 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.15</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.16</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.15';
+var APP_VERSION = 'v4.19.16';
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxLV8dujIAEpXMWY--BKaImBpL0WPFeZruSEx7jTHKHn78hChClnoLfV13tS6MN2XdY-A/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzHil87j6WisM9LdrAOK0RC9Cb_f_3cpUJE8IylxQkA5FJdgT2fw4n-QDVyIPbRnIm-2A/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -5798,6 +5826,7 @@ function renderTeacher() {
   pCard.appendChild(pInfo);
 
   renderUnifiedNotifsList('teacherNotifsList', 'teacherNotifDot');
+  syncNewsGroupFilter('tNewsTarget', 'tNewsGroupWrap', 'tNewsGroupSelect', true);
 }
 
 function switchAdminTab(tab) {
@@ -6490,16 +6519,81 @@ function submitAddDirection() {
   });
 }
 
+function syncNewsGroupFilter(targetId, wrapId, selId, onlyMyTeacher) {
+  var tgt = document.getElementById(targetId);
+  var wrap = document.getElementById(wrapId);
+  var sel = document.getElementById(selId);
+  if (!tgt || !wrap || !sel) return;
+
+  var needGroup = (tgt.value === 'group_all' || tgt.value === 'group_m' || tgt.value === 'group_f');
+  wrap.classList.toggle('hidden', !needGroup);
+  if (!needGroup) return;
+
+  var prev = sel.value;
+  var myName = (onlyMyTeacher && state.user) ? normStr(state.user.name) : '';
+  var map = {};
+  (state.schedule || []).forEach(function(s) {
+    var title = String(s.title || '').trim();
+    if (!title) return;
+    if (onlyMyTeacher) {
+      var tn = normStr(s.teacher);
+      if (!tn || (myName.indexOf(tn) === -1 && tn.indexOf(myName) === -1)) return;
+    }
+    map[title] = true;
+  });
+
+  sel.innerHTML = '';
+  var names = Object.keys(map).sort(function(a, b) { return a.localeCompare(b); });
+  if (!names.length) {
+    var emptyOpt = el('option', '', 'Нет доступных групп');
+    emptyOpt.value = '';
+    sel.appendChild(emptyOpt);
+    return;
+  }
+  names.forEach(function(nm) {
+    var o = el('option', '', nm);
+    o.value = nm;
+    sel.appendChild(o);
+  });
+  if (prev && map[prev]) sel.value = prev;
+}
+
 function submitSendNews() {
   var target = document.getElementById('newsTarget').value;
   var text = String(document.getElementById('newsText').value || '').trim();
+  var needGroup = (target === 'group_all' || target === 'group_m' || target === 'group_f');
+  var groupTitle = needGroup ? String((document.getElementById('newsGroupSelect') || {}).value || '').trim() : '';
   if (!text) {
     showToast('Введите текст объявления', true);
     return;
   }
-  api({ action: 'send_news', target: target, text: text }, function() {
+  if (needGroup && !groupTitle) {
+    showToast('Выберите группу из списка', true);
+    return;
+  }
+  api({ action: 'send_news', target: target, groupTitle: groupTitle, text: text }, function(res) {
     document.getElementById('newsText').value = '';
-    showToast('Уведомления успешно отправлены!');
+    showToast('Уведомления отправлены (' + ((res && res.sentCount) || 0) + ' чел.)!');
+    refreshAppData(false);
+  });
+}
+
+function submitTeacherSendNews() {
+  var target = document.getElementById('tNewsTarget').value;
+  var text = String(document.getElementById('tNewsText').value || '').trim();
+  var needGroup = (target === 'group_all' || target === 'group_m' || target === 'group_f');
+  var groupTitle = needGroup ? String((document.getElementById('tNewsGroupSelect') || {}).value || '').trim() : '';
+  if (!text) {
+    showToast('Введите текст сообщения', true);
+    return;
+  }
+  if (needGroup && !groupTitle) {
+    showToast('Выберите вашу группу из списка', true);
+    return;
+  }
+  api({ action: 'send_news', target: target, groupTitle: groupTitle, text: text }, function(res) {
+    document.getElementById('tNewsText').value = '';
+    showToast('Сообщение отправлено (' + ((res && res.sentCount) || 0) + ' чел.)!');
     refreshAppData(false);
   });
 }
@@ -6651,6 +6745,7 @@ function renderAdminSchoolAndReports() {
   });
   if (prevM && monthsMap[prevM]) mSel.value = prevM;
 
+  syncNewsGroupFilter('newsTarget', 'newsGroupWrap', 'newsGroupSelect', false);
   renderAdminReports();
 }
 
