@@ -1092,11 +1092,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.13</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.15</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.13';
+var APP_VERSION = 'v4.19.15';
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxLV8dujIAEpXMWY--BKaImBpL0WPFeZruSEx7jTHKHn78hChClnoLfV13tS6MN2XdY-A/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -2041,15 +2041,27 @@ function apiPost(payload, onSuccess) {
   setStatusBanner(true, 'Выполнение запроса...', false);
   inFlightMutations++;
   document.body.classList.add('busy');
-  fetch(getApiUrl(), {
+
+  var postCtrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var postTimer = postCtrl ? setTimeout(function() { postCtrl.abort(); }, 22000) : null;
+  var fetchOpts = {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload || {})
-  })
+  };
+  if (postCtrl) fetchOpts.signal = postCtrl.signal;
+
+  fetch(getApiUrl(), fetchOpts)
     .then(function(r) { return r.text(); })
     .then(function(txt) {
+      if (postTimer) clearTimeout(postTimer);
       if (reqEpoch !== sessionEpoch) return;
-      var data = JSON.parse(txt);
+      var data;
+      try {
+        data = JSON.parse(txt);
+      } catch (parseErr) {
+        throw new Error('Сервер вернул некорректный ответ. Повторите попытку позже.');
+      }
       if (!data || data.ok === false) {
         var errMsg = (data && data.error) ? data.error : 'Ошибка сервера';
         var isAuthErr = !!(data && data.authError) ||
@@ -2057,8 +2069,8 @@ function apiPost(payload, onSuccess) {
           errMsg.toLowerCase().indexOf('авториз') !== -1 ||
           errMsg.toLowerCase().indexOf('токен') !== -1;
         if (isAuthErr) {
-        clearPrivateStateAndStorage();
-        closeUserModal();
+          clearPrivateStateAndStorage();
+          closeUserModal();
           initApp();
         }
         throw new Error(errMsg);
@@ -2067,10 +2079,12 @@ function apiPost(payload, onSuccess) {
       if (typeof onSuccess === 'function') onSuccess(data);
     })
     .catch(function(err) {
+      if (postTimer) clearTimeout(postTimer);
       if (reqEpoch !== sessionEpoch) return;
       showToast((err && err.message) ? err.message : 'Нет связи с сервером', true);
     })
     .finally(function() {
+      if (postTimer) clearTimeout(postTimer);
       setStatusBanner(false);
       inFlightMutations = Math.max(0, inFlightMutations - 1);
       if (inFlightMutations === 0) document.body.classList.remove('busy');
@@ -2324,7 +2338,7 @@ function closeUserModal(fromPopState) {
   } else {
     modalHistoryPushed = false;
   }
-  if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+  if (lastFocusedEl && document.body.contains(lastFocusedEl) && typeof lastFocusedEl.focus === 'function') {
     lastFocusedEl.focus();
   }
 }
@@ -2342,6 +2356,7 @@ function parseTimecodeToSeconds(tc) {
   var clean = s.replace(/[^\d:]/g, '');
   if (!clean) return 0;
   var parts = clean.split(':').filter(function(x) { return x !== ''; }).map(Number);
+  if (parts.some(isNaN)) return 0;
   if (parts.length === 3) return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
   if (parts.length === 2) return (parts[0] * 60) + parts[1];
   if (parts.length === 1 && !isNaN(parts[0])) return parts[0];
@@ -2602,21 +2617,36 @@ function openUserModal(phoneOrId, fallbackName) {
     var bSaveEdit = el('button', 'btn-p btn-sm', '💾 Сохранить изменения профиля');
     bSaveEdit.type = 'button';
     bSaveEdit.style.cssText = 'width:100%;margin-top:10px;';
-    bSaveEdit.onclick = function() {
-      api({
-        action: 'update_profile',
-        oldPhone: cl.phone,
-        phone: inpEditPhone.value.trim(),
-        name: inpEditName.value.trim(),
-        pin: inpEditPin.value.trim(),
-        role: selEditRole.value,
-        balance: inpEditBal.value
-      }, function() {
-        showToast('Профиль ученика обновлён!');
-        closeUserModal();
-        refreshAppData(false);
-      });
-    };
+  bSaveEdit.onclick = function() {
+    var nextEdName = inpEditName.value.trim();
+    var nextEdPhone = normalizePhoneClient(inpEditPhone.value);
+    var nextEdPin = inpEditPin.value.trim();
+    if (!nextEdName || !/^7\d{10}$/.test(nextEdPhone)) {
+      showToast('Укажите ФИО и корректный номер телефона (11 цифр)', true);
+      return;
+    }
+    if (nextEdPin && !/^\d{4}$/.test(nextEdPin)) {
+      showToast('PIN-код должен состоять ровно из 4 цифр', true);
+      return;
+    }
+    api({
+      action: 'update_profile',
+      oldPhone: cl.phone,
+      phone: nextEdPhone,
+      name: nextEdName,
+      pin: nextEdPin,
+      role: selEditRole.value,
+      balance: inpEditBal.value
+    }, function() {
+      if (state.user && String(state.user.phone) === String(cl.phone)) {
+        state.user.phone = nextEdPhone;
+        saveSession(state.token, nextEdPhone);
+      }
+      showToast('Профиль ученика обновлён!');
+      closeUserModal();
+      refreshAppData(false);
+    });
+  };
     editWrap.appendChild(bSaveEdit);
     editAcc.appendChild(editWrap);
     bodyEl.appendChild(editAcc);
@@ -2753,7 +2783,9 @@ function openUserModal(phoneOrId, fallbackName) {
             ? '▲ Посещения в долг'
             : (prevSubKey === 'BOOKED'
               ? '▲ Предстоящие записи'
-              : ('▲ Новый абонемент' + (prevSubKey !== 'NO_SUB' ? (' (' + prevSubKey + ')') : '')));
+              : (prevSubKey === 'NO_SUB'
+                ? '▲ Без абонемента / разовые'
+                : ('▲ Предыдущий абонемент (' + prevSubKey + ')')));
           var lblSpan = el('span', '', lblTxt);
           lblSpan.style.whiteSpace = 'nowrap';
           var lineR = el('div');
@@ -5282,6 +5314,7 @@ function renderClientProfileAndNotifs() {
       pin: nextPin
     }, function() {
       saveSession(state.token, nextPhone);
+      state.user.phone = nextPhone;
       if (nextPin) saveCredentialToDevice(nextPhone, nextPin, nextName);
       showToast('Данные профиля сохранены!');
       refreshAppData(false);
@@ -5342,7 +5375,9 @@ function renderClientProfileAndNotifs() {
           lineL.style.cssText = 'flex:1;height:2px;background:#8b5cf6;border-radius:2px;';
           var lblTxt = (prevMySub === 'В_ДОЛГ')
             ? '▲ Посещения в долг'
-            : ('▲ Новый абонемент' + (prevMySub !== 'NO_SUB' ? (' (' + prevMySub + ')') : ''));
+            : (prevMySub === 'NO_SUB'
+              ? '▲ Без абонемента / разовые'
+              : ('▲ Предыдущий абонемент (' + prevMySub + ')'));
           var lblSpan = el('span', '', lblTxt);
           lblSpan.style.whiteSpace = 'nowrap';
           var lineR = el('div');
@@ -6359,8 +6394,10 @@ function submitSaveTariff() {
   var price = document.getElementById('tfPrice').value;
   var count = document.getElementById('tfCount').value;
 
-  if (!name || !price || !count) {
-    showToast('Заполните название, цену и количество занятий', true);
+  var priceNum = Number(price);
+  var countNum = Number(count);
+  if (!name || price === '' || count === '' || !isFinite(priceNum) || priceNum < 0 || !isFinite(countNum) || countNum < 1 || countNum > 999) {
+    showToast('Проверьте название, цену (≥ 0) и количество занятий (1–999)', true);
     return;
   }
 
@@ -6649,7 +6686,7 @@ function onSchoolClientSearch(forceOpen) {
   }
 
   list.forEach(function(c) {
-    var ph = String(c.phone);
+    var ph = c.phone ? String(c.phone) : '';
     var item = el('button', 'combo-item');
     item.type = 'button';
     item.appendChild(el('span', '', c.name + ' (' + ph + ')'));
@@ -6707,7 +6744,8 @@ function renderExpiredActiveClientsReport() {
     var isExpired = !!(expYMD && expYMD < todayYMD);
     var visitedAfterExp = isExpired && cVisits.some(function(v) { return v.date > expYMD; });
     var hasRecentActivity = (lastVis.date >= cutoff60YMD);
-    var expiredLogEntry = hasRecentActivity ? (state.clientLog || []).find(function(logItem) {
+    var hasActiveFutureSub = (bal > 0 && (!expYMD || expYMD >= todayYMD) && !c.creditDate);
+    var expiredLogEntry = (hasRecentActivity && !hasActiveFutureSub) ? (state.clientLog || []).find(function(logItem) {
       return String(logItem.phone || '') === ph &&
              String(logItem.text || '').indexOf('Истёк срок действия абонемента') !== -1;
     }) : null;
@@ -7045,6 +7083,7 @@ function loadArchiveDayLessons(ymd) {
 
   api({ action: 'admin_archive_day', date: ymd }, function(res) {
     if (loader.parentNode) loader.parentNode.removeChild(loader);
+    if (archiveCalState.selectedDate !== ymd) return;
     var lessons = (res && Array.isArray(res.lessons)) ? res.lessons : [];
     if (!lessons.length) {
       box.appendChild(el('div', 'hint', 'За ' + fmtDate(ymd) + ' подтверждённых занятий не найдено.'));
@@ -7462,6 +7501,7 @@ function openPhotoLightbox(photoUrl, personName) {
     c.width = 512;
     c.height = 512;
     var ctx = c.getContext('2d');
+    if (!ctx) return;
     var g = ctx.createLinearGradient(0, 0, 512, 512);
     g.addColorStop(0, '#5b21b6');
     g.addColorStop(1, '#db2777');
