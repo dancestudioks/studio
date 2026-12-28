@@ -1126,12 +1126,12 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.17</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.18</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.17';
-var INSTALL_VIDEO_URL = ' https://vkvideo.ru/clip-221979502_456240944'; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
+var APP_VERSION = 'v4.19.18';
+var INSTALL_VIDEO_URL = 'https://vkvideo.ru/clip-221979502_456240944'; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby94ZbZfCVLh4jP_ojCLW9z4Kd7MZfJ58R62JOtsGGG8WRfVG37s_jfrAF_3kwxCeyc8Q/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1870,16 +1870,25 @@ function initApp() {
 }
 
 function logout() {
+  var oldToken = state.token;
   sessionEpoch++;
   closeUserModal();
   clearPrivateStateAndStorage();
   switchAuthTab('login');
   initApp();
+  if (oldToken) {
+    fetch(getApiUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'logout', token: oldToken })
+    }).catch(function() {});
+  }
   api({ action: 'public_init' }, function(data) {
     applyServerState(data, true);
     initApp();
   }, null, { silent: true, readOnly: true });
 }
+
 document.addEventListener('DOMContentLoaded', function() {
   var indDate = document.getElementById('indDate');
   if (indDate) indDate.value = getMoscowNowInfo().todayYMD;
