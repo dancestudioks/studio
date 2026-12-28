@@ -6,8 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d28d9">
-<link id="mainFaviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236d28d9'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='38' fill='%23ffffff'%3ER%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" id="appleTouchIcon" href="icon.svg">
+<link id="mainFaviconLink" rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" id="appleTouchIcon" sizes="512x512" href="./icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Студия Танцев RUSH! — CRM</title>
 <style>
@@ -2397,11 +2398,7 @@ function renderInstallAppGuide(containerId) {
   acc.className = 'card';
   acc.style.padding = '11px 14px';
 
-  var sumTitle = (plat === 'ios')
-    ? '📲 Добавить иконку на экран iPhone / iPad'
-    : (plat === 'android'
-      ? '📲 Добавить иконку на экран Android'
-      : '📲 Как добавить иконку приложения на смартфон');
+  var sumTitle = '📲 Добавить иконку на экран';
   var sum = document.createElement('summary');
   sum.style.cssText = 'cursor:pointer;font-weight:600;font-size:14.5px;color:#0f172a;user-select:none;';
   sum.textContent = sumTitle;
