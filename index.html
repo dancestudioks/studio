@@ -539,7 +539,9 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .toast-item.err { background: #b91c1c; }
 .scroll-top-btn { position: fixed; right: 14px; bottom: calc(82px + env(safe-area-inset-bottom)); width: 44px; height: 44px; border-radius: 50%; background: var(--p); color: #fff; font-size: 19px; box-shadow: 0 4px 12px rgba(109, 40, 217, 0.35); z-index: 42; }
 .combo-menu { border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; max-height: 210px; overflow-y: auto; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); margin-top: 4px; }
-.combo-item { width: 100%; padding: 9px 12px; border-bottom: 1px solid var(--b); font-size: 14px; background: #fff; color: var(--t); justify-content: space-between; border-radius: 0; }
+.combo-item { width: 100%; padding: 9px 12px; border-bottom: 1px solid var(--b); font-size: 14px; line-height: 20px; background: #fff; color: var(--t); justify-content: space-between; border-radius: 0; }
+.combo-user-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; text-align: left; }
+.avatar-mini { width: 20px; height: 20px; min-width: 20px; max-width: 20px; flex: 0 0 20px; border-radius: 50%; object-fit: cover; background: #e2e8f0; color: var(--t); font-size: 10.5px; line-height: 20px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; }
 .combo-item.picked { background: #f5f3ff; color: var(--p); }
 </style>
 </head>
@@ -642,6 +644,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
       <div id="guestTariffsList"></div>
     </div>
 
+    <div id="guestInstallAppBox"></div>
+
     <nav class="bottom-nav" aria-label="Навигация гостя">
       <button type="button" class="nav-btn active" id="gNavLogin" onclick="switchAuthTab('login')">
         <span class="nav-ico"><svg class="nav-svg-ico" viewBox="0 0 36 36"><rect x="3" y="3" width="30" height="30" rx="9" fill="#ede9fe"/><circle cx="15" cy="16" r="5" fill="#7c3aed"/><path d="M19 16h10v4h-3v3h-3v-3h-4z" fill="#f59e0b"/></svg></span>
@@ -716,6 +720,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     <div id="cTabProf" class="hidden">
       <div class="card" id="clientProfileCard"></div>
+      <div id="clientInstallAppBox"></div>
       <div class="card" id="clientProgressCard"></div>
       <div class="card">
         <h4>💃 Что я проходил(а) на уроках</h4>
@@ -1120,11 +1125,12 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.16</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.17</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.16';
+var APP_VERSION = 'v4.19.17';
+var INSTALL_VIDEO_URL = ''; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzHil87j6WisM9LdrAOK0RC9Cb_f_3cpUJE8IylxQkA5FJdgT2fw4n-QDVyIPbRnIm-2A/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -1839,6 +1845,7 @@ function initApp() {
     logoutBtn.classList.add('hidden');
     hdrSub.textContent = 'Красное Село • Кировский завод';
     renderGuestViews();
+    renderInstallAppGuide('guestInstallAppBox');
     return;
   }
 
@@ -1857,6 +1864,7 @@ function initApp() {
   } else {
     clientApp.classList.remove('hidden');
     renderClient();
+    renderInstallAppGuide('clientInstallAppBox');
   }
 }
 
@@ -2341,6 +2349,149 @@ function makeAvatarNode(name, photoUrl, isLarge) {
 }
 
 var modalHistoryPushed = false;
+function makeComboUserLabel(name, photoUrl, textLabel) {
+  var wrap = el('span', 'combo-user-wrap');
+  var av;
+  if (photoUrl && (photoUrl.indexOf('data:image/') === 0 || /^https?:\/\//i.test(photoUrl))) {
+    av = document.createElement('img');
+    av.className = 'avatar-mini';
+    av.src = photoUrl;
+    av.alt = '';
+  } else {
+    var letter = String(name || '?').trim().charAt(0).toUpperCase() || '?';
+    av = el('span', 'avatar-mini', letter);
+  }
+  wrap.appendChild(av);
+  wrap.appendChild(el('span', '', textLabel));
+  return wrap;
+}
+
+var deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function(ev) {
+  ev.preventDefault();
+  deferredInstallPrompt = ev;
+  renderInstallAppGuide('guestInstallAppBox');
+  renderInstallAppGuide('clientInstallAppBox');
+});
+
+function detectMobilePlatform() {
+  var ua = String(navigator.userAgent || '');
+  var isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(ua) ||
+    (/Macintosh/i.test(ua) && Number(navigator.maxTouchPoints || 0) > 1);
+  if (isIPhoneOrIPad) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'other';
+}
+
+function renderInstallAppGuide(containerId) {
+  var box = document.getElementById(containerId);
+  if (!box) return;
+  box.innerHTML = '';
+
+  var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  var plat = detectMobilePlatform();
+  var acc = document.createElement('details');
+  acc.className = 'card';
+  acc.style.padding = '11px 14px';
+
+  var sumTitle = (plat === 'ios')
+    ? '📲 Добавить иконку на экран iPhone / iPad'
+    : (plat === 'android'
+      ? '📲 Добавить иконку на экран Android'
+      : '📲 Как добавить иконку приложения на смартфон');
+  var sum = document.createElement('summary');
+  sum.style.cssText = 'cursor:pointer;font-weight:600;font-size:14.5px;color:#0f172a;user-select:none;';
+  sum.textContent = sumTitle;
+  acc.appendChild(sum);
+
+  var body = el('div');
+  body.style.marginTop = '10px';
+
+  function buildStepsNode(targetPlat) {
+    var wrap = el('div');
+    var steps = (targetPlat === 'ios')
+      ? [
+          '1. Откройте эту страницу в браузере Safari.',
+          '2. Нажмите кнопку «Поделиться» (квадрат со стрелкой вверх внизу экрана).',
+          '3. Пролистайте меню и выберите «На экран «Домой»».',
+          '4. Нажмите «Добавить» в правом верхнем углу — появится иконка RUSH!.'
+        ]
+      : [
+          '1. Откройте эту страницу в браузере Chrome или Яндекс.Браузере.',
+          '2. Нажмите меню «⋮» (три точки в правом верхнем углу).',
+          '3. Выберите «Добавить на главный экран» или «Установить приложение».',
+          '4. Подтвердите добавление — иконка RUSH! появится на рабочем столе.'
+        ];
+    steps.forEach(function(line) {
+      var pLine = el('div', '', line);
+      pLine.style.cssText = 'font-size:13.5px;line-height:1.45;padding:3px 0;';
+      wrap.appendChild(pLine);
+    });
+    return wrap;
+  }
+
+  if (plat === 'ios' || plat === 'android') {
+    body.appendChild(buildStepsNode(plat));
+    if (plat === 'android' && deferredInstallPrompt) {
+      var bNative = el('button', 'btn-p btn-sm', '📲 Установить сейчас в 1 нажатие');
+      bNative.type = 'button';
+      bNative.style.cssText = 'width:100%;margin-top:8px;';
+      bNative.onclick = function() {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(function() {
+          deferredInstallPrompt = null;
+          renderInstallAppGuide('guestInstallAppBox');
+          renderInstallAppGuide('clientInstallAppBox');
+        }).catch(function() {});
+      };
+      body.appendChild(bNative);
+    }
+  } else {
+    var curTab = 'ios';
+    var swRow = el('div', 'row');
+    swRow.style.marginBottom = '8px';
+    var bIos = el('button', 'btn-p btn-sm', 'iPhone / iPad (iOS)');
+    bIos.type = 'button';
+    var bAnd = el('button', 'btn-g btn-sm', 'Android');
+    bAnd.type = 'button';
+    var stepsSlot = el('div');
+    stepsSlot.appendChild(buildStepsNode('ios'));
+    bIos.onclick = function() {
+      curTab = 'ios';
+      bIos.className = 'btn-p btn-sm';
+      bAnd.className = 'btn-g btn-sm';
+      stepsSlot.innerHTML = '';
+      stepsSlot.appendChild(buildStepsNode('ios'));
+    };
+    bAnd.onclick = function() {
+      curTab = 'android';
+      bIos.className = 'btn-g btn-sm';
+      bAnd.className = 'btn-p btn-sm';
+      stepsSlot.innerHTML = '';
+      stepsSlot.appendChild(buildStepsNode('android'));
+    };
+    swRow.appendChild(bIos);
+    swRow.appendChild(bAnd);
+    body.appendChild(swRow);
+    body.appendChild(stepsSlot);
+  }
+
+  var safeVideo = sanitizeExternalUrl(INSTALL_VIDEO_URL);
+  if (safeVideo) {
+    var aVid = el('a', 'btn-g btn-sm', '▶ Смотреть видео-инструкцию');
+    aVid.href = safeVideo;
+    aVid.target = '_blank';
+    aVid.rel = 'noopener noreferrer';
+    aVid.style.cssText = 'width:100%;margin-top:10px;text-decoration:none;';
+    body.appendChild(aVid);
+  }
+
+  acc.appendChild(body);
+  box.appendChild(acc);
+}
 
 function showModalWithFocus(modal) {
   lastFocusedEl = document.activeElement;
@@ -4232,7 +4383,7 @@ function renderGuestViews() {
           var cleanName = String(cl.name).trim();
           var item = el('button', 'combo-item');
           item.type = 'button';
-          item.appendChild(el('span', '', cleanName));
+          item.appendChild(makeComboUserLabel(cleanName, cl.photo, cleanName));
           item.onclick = function(ev) {
             ev.stopPropagation();
             inpToName.value = cleanName;
@@ -4630,7 +4781,7 @@ function renderClientIndAndSubs() {
       var cleanName = String(c.name).trim();
       var item = el('button', 'combo-item');
       item.type = 'button';
-      item.appendChild(el('span', '', cleanName));
+      item.appendChild(makeComboUserLabel(cleanName, c.photo, cleanName));
       item.onclick = function(ev) {
         ev.stopPropagation();
         inpGiftToName.value = cleanName;
@@ -5984,8 +6135,7 @@ function renderManualClientsCombo(forceOpen) {
     var item = el('button', 'combo-item' + (picked ? ' picked' : ''));
     item.type = 'button';
 
-    var leftSpan = el('span', '', c.name + (isBooked ? ' (записан)' : '') + (picked ? ' ✔' : ''));
-    item.appendChild(leftSpan);
+    item.appendChild(makeComboUserLabel(c.name, c.photo, c.name + (isBooked ? ' (записан)' : '') + (picked ? ' ✔' : '')));
 
     var balTxt = Number(c.balance || 0) >= 999 ? '∞' : (Number(c.balance || 0) + ' зан.');
     var bBadge = el('span', 'badge ' + (isBooked ? 'badge-ok' : (Number(c.balance || 0) > 0 ? '' : 'badge-err')), balTxt);
@@ -6784,7 +6934,7 @@ function onSchoolClientSearch(forceOpen) {
     var ph = c.phone ? String(c.phone) : '';
     var item = el('button', 'combo-item');
     item.type = 'button';
-    item.appendChild(el('span', '', c.name + ' (' + ph + ')'));
+    item.appendChild(makeComboUserLabel(c.name, c.photo, c.name + ' (' + ph + ')'));
 
     var bal = Number(c.balance || 0);
     var balLbl = bal >= 999 ? '∞' : (bal + ' зан.');
