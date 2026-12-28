@@ -1115,7 +1115,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="modal-bg hidden" id="userModal" role="dialog" aria-modal="true" aria-labelledby="uModalTitle" onclick="if(event.target===this)closeUserModal()">
+<div class="modal-bg hidden" id="userModal" role="dialog" aria-modal="true" aria-labelledby="uModalTitle">
   <div class="modal-box">
     <div class="row" style="margin-bottom:8px;">
       <h3 style="margin:0;" id="uModalTitle">Участник студии</h3>
@@ -2506,14 +2506,8 @@ function renderInstallAppGuide(containerId) {
 
 function showModalWithFocus(modal) {
   lastFocusedEl = document.activeElement;
-  var wasHidden = modal.classList.contains('hidden');
   modal.classList.remove('hidden');
-  if (wasHidden && window.history && window.history.pushState) {
-    try {
-      window.history.pushState({ rushModal: true }, '');
-      modalHistoryPushed = true;
-    } catch (e) {}
-  }
+  modalHistoryPushed = false;
   var closeBtn = document.getElementById('uModalCloseBtn');
   if (closeBtn) closeBtn.focus();
 }
@@ -2532,6 +2526,21 @@ function closeUserModal(fromPopState) {
     lastFocusedEl.focus();
   }
 }
+
+(function bindSafeModalBackdropClose() {
+  var modal = document.getElementById('userModal');
+  if (!modal) return;
+  var startedOnBackdrop = false;
+  modal.addEventListener('pointerdown', function(ev) {
+    startedOnBackdrop = (ev.target === modal);
+  });
+  modal.addEventListener('click', function(ev) {
+    if (startedOnBackdrop && ev.target === modal) {
+      closeUserModal();
+    }
+    startedOnBackdrop = false;
+  });
+})();
 
 window.addEventListener('popstate', function(ev) {
   if (ev && ev.state && ev.state.rushModal) return;
