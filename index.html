@@ -1126,11 +1126,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.18</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.19</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.18';
+var APP_VERSION = 'v4.19.19';
 var INSTALL_VIDEO_URL = 'https://vkvideo.ru/clip-221979502_456240944'; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby94ZbZfCVLh4jP_ojCLW9z4Kd7MZfJ58R62JOtsGGG8WRfVG37s_jfrAF_3kwxCeyc8Q/exec';
@@ -1915,7 +1915,12 @@ if (hasSnap) {
     api({ action: 'session_refresh', token: sess.token }, function(data) {
       saveSession(data.token || sess.token, sess.phone);
       applyServerState(data, false);
-      initApp();
+      var modalOpen = document.getElementById('userModal') && !document.getElementById('userModal').classList.contains('hidden');
+      var activeTag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toLowerCase() : '';
+      var isTyping = (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select');
+      if (!modalOpen && !isTyping) {
+        initApp();
+      }
     }, function(err, isAuthErr) {
       if (isAuthErr) {
         clearPrivateStateAndStorage();
@@ -2528,7 +2533,8 @@ function closeUserModal(fromPopState) {
   }
 }
 
-window.addEventListener('popstate', function() {
+window.addEventListener('popstate', function(ev) {
+  if (ev && ev.state && ev.state.rushModal) return;
   var modal = document.getElementById('userModal');
   if (modal && !modal.classList.contains('hidden')) {
     closeUserModal(true);
@@ -2795,7 +2801,9 @@ function openUserModal(phoneOrId, fallbackName) {
 
     var inpEditBal = el('input');
     inpEditBal.type = 'number';
-    inpEditBal.value = cl.balance || 0;
+    inpEditBal.inputMode = 'numeric';
+    inpEditBal.step = '1';
+    inpEditBal.value = (cl.balance !== undefined && cl.balance !== null) ? String(cl.balance) : '0';
     editWrap.appendChild(el('label', '', 'Остаток занятий (999 = безлимит)'));
     editWrap.appendChild(inpEditBal);
 
@@ -2814,6 +2822,12 @@ function openUserModal(phoneOrId, fallbackName) {
       showToast('PIN-код должен состоять ровно из 4 цифр', true);
       return;
     }
+    var rawBalStr = String(inpEditBal.value || '').trim();
+    var nextEdBal = Number(rawBalStr);
+    if (rawBalStr === '' || !isFinite(nextEdBal) || Math.floor(nextEdBal) !== nextEdBal || nextEdBal < -99 || nextEdBal > 999) {
+      showToast('Укажите целое число занятий от -99 до 999', true);
+      return;
+    }
     api({
       action: 'update_profile',
       oldPhone: cl.phone,
@@ -2821,7 +2835,7 @@ function openUserModal(phoneOrId, fallbackName) {
       name: nextEdName,
       pin: nextEdPin,
       role: selEditRole.value,
-      balance: inpEditBal.value
+      balance: String(nextEdBal)
     }, function() {
       if (state.user && String(state.user.phone) === String(cl.phone)) {
         state.user.phone = nextEdPhone;
