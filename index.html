@@ -1126,14 +1126,14 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.19</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.20</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.19';
+var APP_VERSION = 'v4.19.20';
 var INSTALL_VIDEO_URL = 'https://vkvideo.ru/clip-221979502_456240944'; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby94ZbZfCVLh4jP_ojCLW9z4Kd7MZfJ58R62JOtsGGG8WRfVG37s_jfrAF_3kwxCeyc8Q/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzaVmhTbfcB7WTFoHMqTau6w5kRSBN1n9EDKLHDqLzFac-A_bDnULnEqNGn0Zm-gP1qdw/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1528,7 +1528,7 @@ function restoreUserPrefs() {
 function api(params, onSuccess, onError, opts) {
   opts = opts || {};
   var reqEpoch = sessionEpoch;
-  var isMutating = !opts.readOnly;
+  var isMutating = !opts.readOnly || (params && params.action === 'session_refresh');
   var readSeq = isMutating ? 0 : (++latestReadSeq);
 
   if (!opts.silent) setStatusBanner(true, 'Обновление данных...', false);
