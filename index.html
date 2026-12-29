@@ -1126,12 +1126,14 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.21</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.22</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.21';
-var INSTALL_VIDEO_URL = 'https://vkvideo.ru/clip-221979502_456240944'; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
+var APP_VERSION = 'v4.19.22';
+var INSTALL_VIDEO_URL_ANDROID = 'https://vkvideo.ru/clip-221979502_456240944';
+var INSTALL_VIDEO_URL_IOS = 'https://vkvideo.ru/clip-221979502_456240954'; // вставьте сюда ссылку на видео установки для iPhone / iPad
+var multiBookSelected = {};
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzaVmhTbfcB7WTFoHMqTau6w5kRSBN1n9EDKLHDqLzFac-A_bDnULnEqNGn0Zm-gP1qdw/exec';
 var SESSION_KEY = 'studio_session_v4';
@@ -2472,12 +2474,28 @@ function renderInstallAppGuide(containerId) {
     bAnd.type = 'button';
     var stepsSlot = el('div');
     stepsSlot.appendChild(buildStepsNode('ios'));
+    var desktopVideoSlot = el('div');
+    function renderDesktopVideoBtn(targetPlat) {
+      desktopVideoSlot.innerHTML = '';
+      var rawU = (targetPlat === 'ios') ? INSTALL_VIDEO_URL_IOS : INSTALL_VIDEO_URL_ANDROID;
+      var safeU = sanitizeExternalUrl(rawU);
+      if (!safeU) return;
+      var aV = el('a', 'btn-g btn-sm', targetPlat === 'ios' ? '▶ Видео-инструкция для iPhone' : '▶ Видео-инструкция для Android');
+      aV.href = safeU;
+      aV.target = '_blank';
+      aV.rel = 'noopener noreferrer';
+      aV.style.cssText = 'width:100%;margin-top:10px;text-decoration:none;';
+      desktopVideoSlot.appendChild(aV);
+    }
+    renderDesktopVideoBtn('ios');
+
     bIos.onclick = function() {
       curTab = 'ios';
       bIos.className = 'btn-p btn-sm';
       bAnd.className = 'btn-g btn-sm';
       stepsSlot.innerHTML = '';
       stepsSlot.appendChild(buildStepsNode('ios'));
+      renderDesktopVideoBtn('ios');
     };
     bAnd.onclick = function() {
       curTab = 'android';
@@ -2485,21 +2503,26 @@ function renderInstallAppGuide(containerId) {
       bAnd.className = 'btn-p btn-sm';
       stepsSlot.innerHTML = '';
       stepsSlot.appendChild(buildStepsNode('android'));
+      renderDesktopVideoBtn('android');
     };
     swRow.appendChild(bIos);
     swRow.appendChild(bAnd);
     body.appendChild(swRow);
     body.appendChild(stepsSlot);
+    body.appendChild(desktopVideoSlot);
   }
 
-  var safeVideo = sanitizeExternalUrl(INSTALL_VIDEO_URL);
-  if (safeVideo) {
-    var aVid = el('a', 'btn-g btn-sm', '▶ Смотреть видео-инструкцию');
-    aVid.href = safeVideo;
-    aVid.target = '_blank';
-    aVid.rel = 'noopener noreferrer';
-    aVid.style.cssText = 'width:100%;margin-top:10px;text-decoration:none;';
-    body.appendChild(aVid);
+  if (plat === 'ios' || plat === 'android') {
+    var platRawVideo = (plat === 'ios') ? INSTALL_VIDEO_URL_IOS : INSTALL_VIDEO_URL_ANDROID;
+    var safeVideo = sanitizeExternalUrl(platRawVideo);
+    if (safeVideo) {
+      var aVid = el('a', 'btn-g btn-sm', plat === 'ios' ? '▶ Видео-инструкция для iPhone' : '▶ Видео-инструкция для Android');
+      aVid.href = safeVideo;
+      aVid.target = '_blank';
+      aVid.rel = 'noopener noreferrer';
+      aVid.style.cssText = 'width:100%;margin-top:10px;text-decoration:none;';
+      body.appendChild(aVid);
+    }
   }
 
   acc.appendChild(body);
@@ -4536,6 +4559,36 @@ function renderWeekGrid(container, lessons, allowBooking) {
           var bDone = el('div', '', myBooked.status !== 'booked' ? '✅ Посещено' : '✔ Вы записаны');
           bDone.style.cssText = 'margin-top:4px;color:#15803d;';
           slot.appendChild(bDone);
+        } else {
+          var pickKey = String(s.classId) + '|' + String(s.date);
+          var isPicked = !!multiBookSelected[pickKey];
+          var pickRow = el('label', 'row');
+          pickRow.style.cssText = 'justify-content:flex-start;gap:6px;margin:6px 0 0;cursor:pointer;font-size:12px;font-weight:700;';
+          var pickChk = document.createElement('input');
+          pickChk.type = 'checkbox';
+          pickChk.checked = isPicked;
+          pickChk.onclick = function(ev) {
+            ev.stopPropagation();
+          };
+          pickChk.onchange = function(ev) {
+            ev.stopPropagation();
+            if (pickChk.checked) {
+              multiBookSelected[pickKey] = s;
+            } else {
+              delete multiBookSelected[pickKey];
+            }
+            renderClient();
+          };
+          pickRow.onclick = function(ev) {
+            ev.stopPropagation();
+          };
+          pickRow.appendChild(pickChk);
+          pickRow.appendChild(el('span', '', isPicked ? 'Выбрано для записи' : 'Выбрать урок'));
+          slot.appendChild(pickRow);
+          if (isPicked) {
+            slot.style.outline = '2.5px solid #6d28d9';
+            slot.style.outlineOffset = '1px';
+          }
         }
       }
 
@@ -4548,7 +4601,88 @@ function renderWeekGrid(container, lessons, allowBooking) {
     grid.appendChild(col);
   });
 
+  if (allowBooking && state.user && state.user.role === 'client') {
+    var pickedKeys = Object.keys(multiBookSelected);
+    if (pickedKeys.length > 0) {
+      var bar = el('div', 'card');
+      bar.style.cssText = 'position:sticky;top:64px;z-index:25;border:2px solid var(--p);background:#faf5ff;margin-bottom:10px;padding:11px 13px;';
+      var barTitle = el('div', '', 'Выбрано занятий: ' + pickedKeys.length);
+      barTitle.style.cssText = 'font-size:14px;font-weight:700;color:var(--p);margin-bottom:8px;';
+      bar.appendChild(barTitle);
+
+      var btnRow = el('div', 'row');
+      var bBookAll = el('button', 'btn-p btn-sm', 'Записаться на урок (' + pickedKeys.length + ')');
+      bBookAll.type = 'button';
+      bBookAll.style.flex = '1';
+      bBookAll.onclick = function() {
+        bookSelectedLessonsBatch(false);
+      };
+      btnRow.appendChild(bBookAll);
+
+      if (state.user.partnerPhone) {
+        var bPairAll = el('button', 'btn-g btn-sm', '💃🕺 Вдвоём (' + pickedKeys.length + ')');
+        bPairAll.type = 'button';
+        bPairAll.onclick = function() {
+          bookSelectedLessonsBatch(true);
+        };
+        btnRow.appendChild(bPairAll);
+      }
+
+      var bClear = el('button', 'btn-g btn-sm', '✕');
+      bClear.type = 'button';
+      bClear.title = 'Снять выбор';
+      bClear.onclick = function() {
+        multiBookSelected = {};
+        renderClient();
+      };
+      btnRow.appendChild(bClear);
+
+      bar.appendChild(btnRow);
+      container.appendChild(bar);
+    }
+  }
+
   container.appendChild(grid);
+}
+
+function bookSelectedLessonsBatch(withPartner) {
+  if (!state.user) return;
+  var keys = Object.keys(multiBookSelected);
+  if (!keys.length) return;
+  var queue = keys.map(function(k) { return multiBookSelected[k]; }).filter(function(s) {
+    return s && !getCanceledSlotInfo(s.classId, s.date);
+  });
+  multiBookSelected = {};
+  if (!queue.length) {
+    renderClient();
+    return;
+  }
+  var idx = 0;
+  var okCount = 0;
+  function next() {
+    if (idx >= queue.length) {
+      showToast(withPartner
+        ? ('Вы записаны вдвоём на ' + okCount + ' зан.!')
+        : ('Вы записаны на ' + okCount + ' зан.!'));
+      refreshAppData(false);
+      return;
+    }
+    var cur = queue[idx++];
+    var payload = {
+      action: 'book_visit',
+      classId: cur.classId,
+      phone: state.user.phone,
+      date: cur.date
+    };
+    if (withPartner) payload.withPartner = '1';
+    api(payload, function() {
+      okCount++;
+      next();
+    }, function() {
+      next();
+    });
+  }
+  next();
 }
 
 function switchClientTab(tab) {
