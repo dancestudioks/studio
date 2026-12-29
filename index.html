@@ -7552,7 +7552,7 @@ function openPhotoLightbox(photoUrl, personName) {
 
   var holiday = null;
   if ((m === 11 && d >= 15) || (m === 0 && d <= 14)) {
-    holiday = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', badge: '🎄✨ ', garland: true, fireworks: true, icicles: true, santaChase: (m === 11 && d === 31), presets: [
+    holiday = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', badge: '🎄✨ ', garland: true, fireworks: true, icicles: true, santaChase: ((m === 11 && d === 31) || (m === 0 && d === 1)), presets: [
       { mode: 'blizzard', icons: ['❄', '❅', '✨', '•'], count: 16, driftX: -95, dur: 2100 },
       { mode: 'snowfall', icons: ['❄', '✨', '❅'], count: 10, driftX: 14, dur: 4200 }
     ]};
@@ -7734,34 +7734,9 @@ function openPhotoLightbox(photoUrl, personName) {
         layer.appendChild(fEl);
       });
     }
-    if (cfg.santaChase && (window.innerWidth || 360) <= 640) {
-      var chaseTrack = document.createElement('div');
-      chaseTrack.style.cssText = 'position:absolute;left:-60px;bottom:6px;white-space:nowrap;font-size:18px;line-height:1;z-index:2;pointer-events:none;';
-      var santaRunner = document.createElement('span');
-      santaRunner.textContent = '🎁🎅';
-      santaRunner.style.cssText = 'display:inline-block;position:relative;top:0px;';
-      chaseTrack.appendChild(santaRunner);
-      layer.appendChild(chaseTrack);
-
-      var startTs = Date.now();
-      var durationMs = 7000;
-      var chaseTimer = setInterval(function() {
-        if (!document.body.contains(chaseTrack)) {
-          clearInterval(chaseTimer);
-          return;
-        }
-        if ((window.innerWidth || 360) > 640) {
-          chaseTrack.style.display = 'none';
-          return;
-        }
-        chaseTrack.style.display = 'block';
-        var elapsed = Date.now() - startTs;
-        var hdrW = hdr.clientWidth || window.innerWidth || 360;
-        var trackW = chaseTrack.offsetWidth || 48;
-        var progress = (elapsed % durationMs) / durationMs;
-        chaseTrack.style.left = (-trackW + progress * (hdrW + trackW + 30)).toFixed(1) + 'px';
-        santaRunner.style.top = (-Math.abs(Math.sin(elapsed * 0.015)) * 5).toFixed(1) + 'px';
-      }, 25);
+    if (cfg.santaChase && tEl && !tEl.dataset.santaAdded) {
+      tEl.dataset.santaAdded = '1';
+      tEl.textContent = tEl.textContent + ' 🎅🎁';
     }
 
     if (!document.getElementById('rushHdrAnimCss')) {
