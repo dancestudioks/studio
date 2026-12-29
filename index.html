@@ -1126,11 +1126,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.20</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.21</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.20';
+var APP_VERSION = 'v4.19.21';
 var INSTALL_VIDEO_URL = 'https://vkvideo.ru/clip-221979502_456240944'; // вставьте сюда ссылку на VK Видео / RuTube / Google Диск
 // Тут вставлять ссылку с Google Scripts
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzaVmhTbfcB7WTFoHMqTau6w5kRSBN1n9EDKLHDqLzFac-A_bDnULnEqNGn0Zm-gP1qdw/exec';
@@ -2056,13 +2056,15 @@ function switchAuthTab(tab) {
 function previewRegPhoto(inp) {
   var file = inp.files && inp.files[0];
   if (!file) return;
-  if (!file.type || file.type.indexOf('image/') !== 0) {
-    showToast('Выберите изображение (JPG или PNG)', true);
+  var isRegImgType = file.type && file.type.indexOf('image/') === 0;
+  var isRegImgExt = /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(String(file.name || ''));
+  if (!isRegImgType && !isRegImgExt) {
+    showToast('Выберите изображение (JPG, PNG или WebP)', true);
     inp.value = '';
     return;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    showToast('Размер фото не должен превышать 5 МБ', true);
+  if (file.size > 25 * 1024 * 1024) {
+    showToast('Размер фото не должен превышать 25 МБ', true);
     inp.value = '';
     return;
   }
@@ -4985,13 +4987,15 @@ function renderClientIndAndSubs() {
 function handlePhotoUpload(inp) {
   var file = inp.files && inp.files[0];
   if (!file || !state.user) return;
-  if (!file.type || file.type.indexOf('image/') !== 0) {
-    showToast('Выберите файл изображения (JPG или PNG)', true);
+  var isImgByType = file.type && file.type.indexOf('image/') === 0;
+  var isImgByExt = /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(String(file.name || ''));
+  if (!isImgByType && !isImgByExt) {
+    showToast('Выберите файл изображения (JPG, PNG или WebP)', true);
     inp.value = '';
     return;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    showToast('Файл слишком большой (максимум 5 МБ)', true);
+  if (file.size > 25 * 1024 * 1024) {
+    showToast('Файл слишком большой (максимум 25 МБ)', true);
     inp.value = '';
     return;
   }
