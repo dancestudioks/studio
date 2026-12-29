@@ -7552,7 +7552,7 @@ function openPhotoLightbox(photoUrl, personName) {
 
   var holiday = null;
   if ((m === 11 && d >= 15) || (m === 0 && d <= 14)) {
-    holiday = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', badge: '🎄✨ ', garland: true, fireworks: true, icicles: true, presets: [
+    holiday = { bg: 'linear-gradient(135deg, #0f172a, #1d4ed8)', badge: '🎄✨ ', garland: true, fireworks: true, icicles: true, santaChase: (m === 11 && (d === 29 || d === 31)), presets: [
       { mode: 'blizzard', icons: ['❄', '❅', '✨', '•'], count: 16, driftX: -95, dur: 2100 },
       { mode: 'snowfall', icons: ['❄', '✨', '❅'], count: 10, driftX: 14, dur: 4200 }
     ]};
@@ -7733,6 +7733,45 @@ function openPhotoLightbox(photoUrl, personName) {
         fEl.style.cssText = 'left:' + fw[0] + 'px;top:' + fw[1] + 'px;animation-delay:' + fw[2] + 's;';
         layer.appendChild(fEl);
       });
+    }
+    if (cfg.santaChase) {
+      var chaseTrack = document.createElement('div');
+      chaseTrack.style.cssText = 'position:absolute;left:0;bottom:9px;display:inline-flex;align-items:flex-end;gap:4px;white-space:nowrap;font-size:17px;line-height:1;z-index:4;pointer-events:none;will-change:transform;';
+      var runners = [];
+      ['🦌', '🦌', '🦌', '🦌', '🦌'].forEach(function(deer, idx) {
+        var dOuter = document.createElement('span');
+        dOuter.style.cssText = 'display:inline-block;';
+        var dFlip = document.createElement('span');
+        dFlip.textContent = deer;
+        dFlip.style.cssText = 'display:inline-block;transform:scaleX(-1);';
+        dOuter.appendChild(dFlip);
+        chaseTrack.appendChild(dOuter);
+        runners.push({ el: dOuter, phase: idx * 0.9, amp: 4 });
+      });
+      var santaRunner = document.createElement('span');
+      santaRunner.textContent = '🎁🎅';
+      santaRunner.style.cssText = 'display:inline-block;margin-left:12px;font-size:18px;';
+      chaseTrack.appendChild(santaRunner);
+      runners.push({ el: santaRunner, phase: 0, amp: 5 });
+      layer.appendChild(chaseTrack);
+
+      var startTs = Date.now();
+      var durationMs = 7500;
+      (function tickChase() {
+        if (!document.body.contains(chaseTrack)) return;
+        var elapsed = Date.now() - startTs;
+        var hdrW = hdr.clientWidth || window.innerWidth || 360;
+        var trackW = chaseTrack.offsetWidth || 170;
+        var progress = (elapsed % durationMs) / durationMs;
+        var x = -trackW + progress * (hdrW + trackW * 2);
+        chaseTrack.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+        for (var rIdx = 0; rIdx < runners.length; rIdx++) {
+          var rn = runners[rIdx];
+          var y = -Math.abs(Math.sin(elapsed * 0.014 + rn.phase)) * rn.amp;
+          rn.el.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+        }
+        requestAnimationFrame(tickChase);
+      })();
     }
 
     if (!document.getElementById('rushHdrAnimCss')) {
