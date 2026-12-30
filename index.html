@@ -1131,17 +1131,17 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.26</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.27</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.26';
+var APP_VERSION = 'v4.19.27';
 var manualNoDeductPhones = {};
 var INSTALL_VIDEO_URL_ANDROID = 'https://vkvideo.ru/clip-221979502_456240944';
 var INSTALL_VIDEO_URL_IOS = 'https://vkvideo.ru/clip-221979502_456240954'; // вставьте сюда ссылку на видео установки для iPhone / iPad
 var multiBookSelected = {};
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxG-5AkfnGgwZwvIY0UVahnRdgGTbdkMQ_DBNxVDmJ4kKT1XjSCQo1AqBPGwV0MSXlL/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby40HfbJry0aBE15NcViPhj0GoLmASvQrCmP1APAkDKpeaop_OTjsbvF2xkrtsB-xbOAg/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1610,7 +1610,9 @@ function restoreUserPrefs() {
 function api(params, onSuccess, onError, opts) {
   opts = opts || {};
   var reqEpoch = sessionEpoch;
-  var isMutating = !opts.readOnly || (params && params.action === 'session_refresh');
+  var isRefreshAction = !!(params && params.action === 'session_refresh');
+  var usePost = !opts.readOnly || isRefreshAction;
+  var isMutating = !opts.readOnly && !isRefreshAction;
   var readSeq = isMutating ? 0 : (++latestReadSeq);
 
   if (!opts.silent) setStatusBanner(true, 'Обновление данных...', false);
@@ -1624,7 +1626,7 @@ function api(params, onSuccess, onError, opts) {
     q.token = state.token;
   }
 
-  if (isMutating) {
+  if (usePost) {
     fetch(getApiUrl(), {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1633,9 +1635,10 @@ function api(params, onSuccess, onError, opts) {
       .then(function(r) { return r.text(); })
       .then(function(txt) {
         if (!opts.silent) setStatusBanner(false);
-        inFlightMutations = Math.max(0, inFlightMutations - 1);
-        if (inFlightMutations === 0) document.body.classList.remove('busy');
-
+        if (isMutating) {
+          inFlightMutations = Math.max(0, inFlightMutations - 1);
+          if (inFlightMutations === 0) document.body.classList.remove('busy');
+        }
         if (reqEpoch !== sessionEpoch) return;
         var data = JSON.parse(txt);
         if (!data || data.ok === false) {
@@ -1661,8 +1664,10 @@ function api(params, onSuccess, onError, opts) {
       })
       .catch(function(err) {
         if (!opts.silent) setStatusBanner(false);
-        inFlightMutations = Math.max(0, inFlightMutations - 1);
-        if (inFlightMutations === 0) document.body.classList.remove('busy');
+        if (isMutating) {
+          inFlightMutations = Math.max(0, inFlightMutations - 1);
+          if (inFlightMutations === 0) document.body.classList.remove('busy');
+        }
 
         if (reqEpoch !== sessionEpoch) return;
         var netMsg = (err && err.message) ? err.message : 'Нет связи с сервером';
@@ -1915,11 +1920,7 @@ function initApp() {
   teacherApp.classList.add('hidden');
   adminApp.classList.add('hidden');
 
-  if (state.user && state.isOfflineSnapshot) {
-    setStatusBanner(true, '⚠️ Офлайн-режим: данные из кэша не подтверждены сервером', true);
-  } else {
-    setStatusBanner(false);
-  }
+  setStatusBanner(false);
 
   if (!state.user) {
     var topBoxEmpty = document.getElementById('topActionCenterBox');
@@ -1994,13 +1995,33 @@ if (hasSnap) {
 
   var sess = getSavedSession();
   if (sess && sess.token) {
+    function makeStateSig() {
+      var pendP = (state.payments || []).filter(function(p) { return p.status === 'pending'; }).length;
+      var pendI = (state.individual || []).filter(function(i) { return i.status === 'pending'; }).length;
+      var bookedV = (state.visits || []).filter(function(v) { return v.status === 'booked'; }).length;
+      return JSON.stringify([
+        state.user ? state.user.role : null,
+        state.user ? state.user.balance : null,
+        state.user ? state.user.expireDate : null,
+        (state.visits || []).length,
+        bookedV,
+        (state.payments || []).length,
+        pendP,
+        pendI,
+        (state.notifications || []).length,
+        (state.schedule || []).length,
+        (state.canceledSlots || []).length
+      ]);
+    }
+    var prevSig = makeStateSig();
     api({ action: 'session_refresh', token: sess.token }, function(data) {
       saveSession(data.token || sess.token, sess.phone);
       applyServerState(data, false);
+      var nextSig = makeStateSig();
       var modalOpen = document.getElementById('userModal') && !document.getElementById('userModal').classList.contains('hidden');
       var activeTag = (document.activeElement && document.activeElement.tagName) ? document.activeElement.tagName.toLowerCase() : '';
       var isTyping = (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select');
-      if (!modalOpen && !isTyping) {
+      if (!hasSnap || (!modalOpen && !isTyping && prevSig !== nextSig)) {
         initApp();
       }
     }, function(err, isAuthErr) {
