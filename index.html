@@ -1131,17 +1131,17 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.25</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.26</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.25';
+var APP_VERSION = 'v4.19.26';
 var manualNoDeductPhones = {};
 var INSTALL_VIDEO_URL_ANDROID = 'https://vkvideo.ru/clip-221979502_456240944';
 var INSTALL_VIDEO_URL_IOS = 'https://vkvideo.ru/clip-221979502_456240954'; // вставьте сюда ссылку на видео установки для iPhone / iPad
 var multiBookSelected = {};
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx8mZXzbqfJh9tJyzdjKIE38jpTcd9GxzaNtgs3Nu-e-cN-S3i2gy266CfzEgaXlR27pQ/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxG-5AkfnGgwZwvIY0UVahnRdgGTbdkMQ_DBNxVDmJ4kKT1XjSCQo1AqBPGwV0MSXlL/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -5777,6 +5777,23 @@ function renderClientProfileAndNotifs() {
   editWrap.appendChild(el('label', '', 'Ссылка на ВКонтакте'));
   editWrap.appendChild(inpVk);
 
+  var inpSecQEdit = el('input');
+  inpSecQEdit.type = 'text';
+  inpSecQEdit.maxLength = 140;
+  inpSecQEdit.value = u.securityQuestion || '';
+  inpSecQEdit.placeholder = 'Например: Кличка первого питомца';
+  editWrap.appendChild(el('label', '', 'Контрольный вопрос (для сброса PIN)'));
+  editWrap.appendChild(inpSecQEdit);
+
+  var inpSecAEdit = el('input');
+  inpSecAEdit.type = 'text';
+  inpSecAEdit.maxLength = 100;
+  inpSecAEdit.placeholder = u.hasSecurityQuestion
+    ? 'Ответ сохранён (введите новый, чтобы обновить)'
+    : 'Введите ответ (регистр не важен)';
+  editWrap.appendChild(el('label', '', 'Ответ на контрольный вопрос'));
+  editWrap.appendChild(inpSecAEdit);
+
   var photoBtn = el('button', 'btn-g', '📷 Загрузить новое фото с устройства');
   photoBtn.type = 'button';
   photoBtn.style.width = '100%';
@@ -5838,6 +5855,12 @@ function renderClientProfileAndNotifs() {
       showToast('PIN-код должен состоять ровно из 4 цифр', true);
       return;
     }
+    var nextSecQ = String(inpSecQEdit.value || '').trim();
+    var nextSecA = String(inpSecAEdit.value || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+    if (nextSecA && (!nextSecQ || nextSecA.length < 2)) {
+      showToast('Укажите текст контрольного вопроса и ответ (минимум 2 символа)', true);
+      return;
+    }
     api({
       action: 'update_profile',
       oldPhone: u.phone,
@@ -5850,8 +5873,18 @@ function renderClientProfileAndNotifs() {
       saveSession(state.token, nextPhone);
       state.user.phone = nextPhone;
       if (nextPin) saveCredentialToDevice(nextPhone, nextPin, nextName);
-      showToast('Данные профиля сохранены!');
-      refreshAppData(false);
+      if (nextSecQ && nextSecA.length >= 2) {
+        api({ action: 'save_sec_question', question: nextSecQ, answer: nextSecA }, function() {
+          state.user.hasSecurityQuestion = true;
+          state.user.securityQuestion = nextSecQ;
+          saveSnapshot();
+          showToast('Профиль и контрольный вопрос сохранены!');
+          refreshAppData(false);
+        });
+      } else {
+        showToast('Данные профиля сохранены!');
+        refreshAppData(false);
+      }
     });
   };
   editWrap.appendChild(btnSaveProf);
