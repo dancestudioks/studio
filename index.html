@@ -591,6 +591,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
         </div>
         <button type="submit" class="btn-p" style="margin-top:14px;">Войти</button>
         <button type="button" id="bioQuickLoginBtn" class="btn-s hidden" style="margin-top:8px;" onclick="triggerBioAutofill()">🔐 Войти по Face ID / отпечатку</button>
+        <button type="button" class="btn-g" style="width:100%;margin-top:8px;" onclick="openPinRecoveryModal()">🔑 Забыли PIN-код?</button>
         <button type="button" class="btn-g" style="width:100%;margin-top:8px;" onclick="switchAuthTab('reg')">Создать личный кабинет</button>
       </form>
     </div>
@@ -610,6 +611,10 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
         <label for="regPin">Придумайте 4-значный PIN-код</label>
         <input type="password" id="regPin" name="new-password" inputmode="numeric" pattern="[0-9]{4}" autocomplete="new-password" maxlength="4" placeholder="1234" required>
+        <label for="regSecQ">Контрольный вопрос (для сброса PIN)</label>
+        <input type="text" id="regSecQ" placeholder="Например: Кличка первого питомца" maxlength="140" required>
+        <label for="regSecA">Ответ на контрольный вопрос</label>
+        <input type="text" id="regSecA" placeholder="Ваш ответ (регистр не важен)" maxlength="100" required>
         <label for="regGender">Ваш пол</label>
         <select id="regGender">
           <option value="F">💃 Девочка (Ж)</option>
@@ -1126,16 +1131,17 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   </div>
 </div>
 
-<div class="app-ver" id="appVerBadge">UI v4.19.22</div>
+<div class="app-ver" id="appVerBadge">UI v4.19.24</div>
 <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">↑</button>
 
 <script>
-var APP_VERSION = 'v4.19.22';
+var APP_VERSION = 'v4.19.24';
+var manualNoDeductPhones = {};
 var INSTALL_VIDEO_URL_ANDROID = 'https://vkvideo.ru/clip-221979502_456240944';
 var INSTALL_VIDEO_URL_IOS = 'https://vkvideo.ru/clip-221979502_456240954'; // вставьте сюда ссылку на видео установки для iPhone / iPad
 var multiBookSelected = {};
 // Тут вставлять ссылку с Google Scripts
-var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzaVmhTbfcB7WTFoHMqTau6w5kRSBN1n9EDKLHDqLzFac-A_bDnULnEqNGn0Zm-gP1qdw/exec';
+var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxX-0HbNUTveSdvKU_7GubO45-1uEGQT-hqQkoxpl0tGsl_7Zdbxw4hWAx2JSQJy51VDw/exec';
 var SESSION_KEY = 'studio_session_v4';
 var SNAPSHOT_KEY = 'studio_snapshot_v4';
 var CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1377,6 +1383,76 @@ function sanitizeExternalUrl(rawUrl) {
     if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
   } catch (e) {}
   return '';
+}
+
+function openPinRecoveryModal() {
+  var modal = document.getElementById('userModal');
+  var titleEl = document.getElementById('uModalTitle');
+  var bodyEl = document.getElementById('uModalBody');
+  if (!modal || !titleEl || !bodyEl) return;
+  titleEl.textContent = 'Восстановление PIN-кода';
+  bodyEl.innerHTML = '';
+
+  var inpPh = el('input');
+  inpPh.type = 'tel';
+  inpPh.placeholder = 'Ваш телефон (7-999-123-45-67)';
+  var lPhVal = (document.getElementById('lPhone') || {}).value || '';
+  if (lPhVal) inpPh.value = lPhVal;
+  bodyEl.appendChild(inpPh);
+
+  var step2 = el('div', 'hidden');
+  step2.style.marginTop = '10px';
+  var qLabel = el('div', 'badge', '');
+  var inpAns = el('input');
+  inpAns.placeholder = 'Ответ на контрольный вопрос';
+  inpAns.style.marginTop = '6px';
+  var inpNewPin = el('input');
+  inpNewPin.type = 'password';
+  inpNewPin.maxLength = 4;
+  inpNewPin.inputMode = 'numeric';
+  inpNewPin.placeholder = 'Новый PIN-код (4 цифры)';
+  inpNewPin.style.marginTop = '6px';
+  var bReset = el('button', 'btn-s', 'Сменить PIN-код');
+  bReset.type = 'button';
+  bReset.style.marginTop = '8px';
+  step2.appendChild(qLabel);
+  step2.appendChild(inpAns);
+  step2.appendChild(inpNewPin);
+  step2.appendChild(bReset);
+
+  var bGetQ = el('button', 'btn-p', 'Показать контрольный вопрос');
+  bGetQ.type = 'button';
+  bGetQ.style.marginTop = '8px';
+  bGetQ.onclick = function() {
+    var ph = normalizePhoneClient(inpPh.value);
+    if (!/^7\d{10}$/.test(ph)) {
+      showToast('Введите корректный телефон (11 цифр)', true);
+      return;
+    }
+    api({ action: 'get_sec_question', phone: ph }, function(res) {
+      qLabel.textContent = 'Вопрос: ' + ((res && res.question) || '');
+      step2.classList.remove('hidden');
+      bReset.onclick = function() {
+        var ans = inpAns.value.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+        var np = inpNewPin.value.trim();
+        if (!ans || !/^\d{4}$/.test(np)) {
+          showToast('Введите ответ и новый 4-значный PIN', true);
+          return;
+        }
+        api({ action: 'reset_pin_by_answer', phone: ph, answer: ans, newPin: np }, function() {
+          closeUserModal();
+          var loginPh = document.getElementById('lPhone');
+          var loginPin = document.getElementById('lPin');
+          if (loginPh) loginPh.value = ph;
+          if (loginPin) loginPin.value = np;
+          showToast('PIN-код обновлён! Нажмите «Войти».');
+        });
+      };
+    });
+  };
+  bodyEl.appendChild(bGetQ);
+  bodyEl.appendChild(step2);
+  showModalWithFocus(modal);
 }
 
 function togglePinEye(inputId) {
@@ -2174,9 +2250,11 @@ function handleRegSubmit(ev) {
   var pin = String(document.getElementById('regPin').value || '').trim();
   var gender = document.getElementById('regGender').value || 'F';
   var vk = String(document.getElementById('regVk').value || '').trim();
+  var secQ = String((document.getElementById('regSecQ') || {}).value || '').trim();
+  var secA = String((document.getElementById('regSecA') || {}).value || '').trim();
 
-  if (!ln || !fn || !/^7\d{10}$/.test(ph) || !/^\d{4}$/.test(pin)) {
-    showToast('Заполните Фамилию, Имя, телефон (11 цифр, начиная с 7) и PIN (4 цифры)', true);
+  if (!ln || !fn || !/^7\d{10}$/.test(ph) || !/^\d{4}$/.test(pin) || !secQ || secA.length < 2) {
+    showToast('Заполните ФИО, телефон (11 цифр), PIN (4 цифры), контрольный вопрос и ответ', true);
     return;
   }
 
@@ -2199,7 +2277,9 @@ function handleRegSubmit(ev) {
     phone: ph,
     pin: pin,
     gender: gender,
-    vk: vk
+    vk: vk,
+    secQuestion: secQ,
+    secAnswer: secA
   }, function(data) {
     saveSession(data.token, ph);
     applyServerState(data, false);
@@ -3597,6 +3677,69 @@ function renderSmart2300Banner() {
         cItems.push('• ' + l.time + ' — ' + l.title + ' (' + l.location + ')');
       }
     });
+    var uSub = state.user;
+    var subExpYmd = normalizeYMD(uSub.expireDate);
+    var subExpired = !!(subExpYmd && subExpYmd < msk.todayYMD);
+    var subLastLesson = (Number(uSub.balance) === 1);
+    var subDaysLeft = -1;
+    if (subExpYmd && !subExpired) {
+      var pE = subExpYmd.split('-');
+      var pN = msk.todayYMD.split('-');
+      if (pE.length === 3 && pN.length === 3) {
+        subDaysLeft = Math.round((Date.UTC(Number(pE[0]), Number(pE[1]) - 1, Number(pE[2])) - Date.UTC(Number(pN[0]), Number(pN[1]) - 1, Number(pN[2]))) / 86400000);
+      }
+    }
+    var subExpiringSoon = (!subExpired && subDaysLeft >= 0 && subDaysLeft <= 3);
+    if (subExpired) {
+      var expTop = el('div', 'alert-box', '⚠️ Абонемент закончился (' + fmtDate(subExpYmd) + '). Для продолжения занятий оформите новый абонемент.');
+      expTop.style.cssText = 'background:#fef2f2;border-color:#fca5a5;border-left-color:#ef4444;color:#991b1b;font-weight:600;';
+      cBox.appendChild(expTop);
+    } else if (subLastLesson || subExpiringSoon) {
+      var subWarnParts = [];
+      if (subLastLesson) subWarnParts.push('осталось последнее (1) занятие');
+      if (subExpiringSoon) {
+        subWarnParts.push(subDaysLeft === 0 ? 'срок истекает сегодня' : ('до окончания срока осталось ' + subDaysLeft + ' дн.'));
+      }
+      var warnTop = el('div', 'alert-box', '⏳ Внимание: ' + subWarnParts.join(' и ') + '. Не забудьте продлить абонемент заранее!');
+      warnTop.style.cssText = 'background:#fff7ed;border-color:#fdba74;border-left-color:#f97316;color:#9a3412;font-weight:600;';
+      cBox.appendChild(warnTop);
+    }
+
+    if (uSub.hasSecurityQuestion === false) {
+      var sqCard = el('div', 'alert-box');
+      sqCard.style.cssText = 'background:#f5f3ff;border-color:#c4b5fd;border-left-color:#6d28d9;color:#1e1b4b;';
+      var sqTitle = document.createElement('strong');
+      sqTitle.textContent = '🔐 Задайте контрольный вопрос (чтобы самим восстанавливать PIN-код)';
+      sqCard.appendChild(sqTitle);
+      var sqInpQ = el('input');
+      sqInpQ.placeholder = 'Вопрос (например: Девичья фамилия мамы)';
+      sqInpQ.style.marginTop = '8px';
+      var sqInpA = el('input');
+      sqInpA.placeholder = 'Ответ на вопрос';
+      sqInpA.style.marginTop = '6px';
+      var sqBtn = el('button', 'btn-p btn-sm', 'Сохранить вопрос и ответ');
+      sqBtn.type = 'button';
+      sqBtn.style.cssText = 'width:100%;margin-top:8px;';
+      sqBtn.onclick = function() {
+        var qVal = sqInpQ.value.trim();
+        var aVal = sqInpA.value.trim();
+        if (!qVal || aVal.length < 2) {
+          showToast('Введите вопрос и ответ (минимум 2 символа)', true);
+          return;
+        }
+        api({ action: 'save_sec_question', question: qVal, answer: aVal }, function() {
+          state.user.hasSecurityQuestion = true;
+          saveSnapshot();
+          showToast('Контрольный вопрос сохранён!');
+          renderSmart2300Banner();
+        });
+      };
+      sqCard.appendChild(sqInpQ);
+      sqCard.appendChild(sqInpA);
+      sqCard.appendChild(sqBtn);
+      cBox.appendChild(sqCard);
+    }
+
     if (cItems.length > 0) {
       cBox.appendChild(buildSafeAlertCard('🔥 Вы записаны на занятия ' + dayWord + ':', cItems));
     }
@@ -4473,19 +4616,21 @@ function renderGuestViews() {
           showToast('Укажите ваши ФИО, корректный телефон (11 цифр) и кому подарок', true);
           return;
         }
-        if (!confirm('Подтверждаете оплату подарочного абонемента «' + t.name + '» для: ' + toName + '?')) return;
-        api({
-          action: 'gift_tariff_guest',
-          tariffId: t.tariffId,
-          fromName: fName,
-          fromPhone: fPh,
-          giftToName: toName,
-          giftToPhone: ''
-        }, function() {
-          giftBox.classList.add('hidden');
-          inpToName.value = '';
-          gGiftPickedBadge.classList.add('hidden');
-          showToast('Заявка на подарочный абонемент отправлена администратору!');
+        askPaymentMethodModal(t.name, t.price, function(payMethod) {
+          api({
+            action: 'gift_tariff_guest',
+            tariffId: t.tariffId,
+            payMethod: payMethod,
+            fromName: fName,
+            fromPhone: fPh,
+            giftToName: toName,
+            giftToPhone: ''
+          }, function() {
+            giftBox.classList.add('hidden');
+            inpToName.value = '';
+            gGiftPickedBadge.classList.add('hidden');
+            showToast('Заявка на подарочный абонемент отправлена администратору!');
+          });
         });
       };
 
@@ -4787,6 +4932,41 @@ function submitIndBooking() {
   });
 }
 
+function askPaymentMethodModal(tariffTitle, priceVal, onPicked) {
+  var modal = document.getElementById('userModal');
+  var titleEl = document.getElementById('uModalTitle');
+  var bodyEl = document.getElementById('uModalBody');
+  if (!modal || !titleEl || !bodyEl) {
+    onPicked('transfer');
+    return;
+  }
+  titleEl.textContent = 'Способ оплаты';
+  bodyEl.innerHTML = '';
+
+  var info = el('div', '', 'Как вы планируете оплатить «' + tariffTitle + '» (' + priceVal + ' ₽)?');
+  info.style.cssText = 'font-size:14.5px;line-height:1.45;margin-bottom:12px;';
+  bodyEl.appendChild(info);
+
+  var bTransfer = el('button', 'btn-p', '💳 Переводом');
+  bTransfer.type = 'button';
+  bTransfer.style.marginBottom = '8px';
+  bTransfer.onclick = function() {
+    closeUserModal();
+    onPicked('transfer');
+  };
+  bodyEl.appendChild(bTransfer);
+
+  var bCash = el('button', 'btn-s', '💵 Наличными');
+  bCash.type = 'button';
+  bCash.onclick = function() {
+    closeUserModal();
+    onPicked('cash');
+  };
+  bodyEl.appendChild(bCash);
+
+  showModalWithFocus(modal);
+}
+
 function renderClientIndAndSubs() {
   var u = state.user;
   if (!u) return;
@@ -5031,17 +5211,19 @@ function renderClientIndAndSubs() {
               showToast('Выберите получателя или впишите его ФИО', true);
               return;
             }
-            if (!confirm('Отправить уведомление об оплате подарочного абонемента «' + t.name + '» (' + t.price + ' ₽) для: ' + gName + '?')) return;
-            api({
-              action: 'buy_tariff',
-              phone: u.phone,
-              tariffId: t.tariffId,
-              isGift: '1',
-              giftToName: gName,
-              giftToPhone: ''
-            }, function() {
-              showToast('Уведомление о подарке отправлено администратору!');
-              refreshAppData(false);
+            askPaymentMethodModal(t.name, t.price, function(payMethod) {
+              api({
+                action: 'buy_tariff',
+                phone: u.phone,
+                tariffId: t.tariffId,
+                payMethod: payMethod,
+                isGift: '1',
+                giftToName: gName,
+                giftToPhone: ''
+              }, function() {
+                showToast('Уведомление о подарке отправлено администратору!');
+                refreshAppData(false);
+              });
             });
             return;
           }
@@ -5051,16 +5233,18 @@ function renderClientIndAndSubs() {
             showToast('Выберите партнёра для парного абонемента', true);
             return;
           }
-          if (!confirm('Вы оплатили тариф «' + t.name + '» (' + t.price + ' ₽) и хотите отправить уведомление администратору?')) return;
-          var payload = {
-            action: 'buy_tariff',
-            phone: u.phone,
-            tariffId: t.tariffId
-          };
-          if (isPair) payload.partnerId = partnerId;
-          api(payload, function() {
-            showToast('Уведомление об оплате отправлено администратору!');
-            refreshAppData(false);
+          askPaymentMethodModal(t.name, t.price, function(payMethod) {
+            var payload = {
+              action: 'buy_tariff',
+              phone: u.phone,
+              tariffId: t.tariffId,
+              payMethod: payMethod
+            };
+            if (isPair) payload.partnerId = partnerId;
+            api(payload, function() {
+              showToast('Уведомление об оплате отправлено администратору!');
+              refreshAppData(false);
+            });
           });
         };
         row.appendChild(btn);
@@ -6213,6 +6397,16 @@ function renderManualPickedChips() {
     var chip = el('span', 'badge badge-ok');
     chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 10px;';
     chip.appendChild(document.createTextNode((cl ? cl.name : ph) + ' '));
+    var dChk = document.createElement('input');
+    dChk.type = 'checkbox';
+    dChk.checked = !manualNoDeductPhones[ph];
+    dChk.title = 'Списывать занятие с абонемента';
+    dChk.onchange = function() {
+      if (dChk.checked) delete manualNoDeductPhones[ph];
+      else manualNoDeductPhones[ph] = true;
+    };
+    chip.appendChild(dChk);
+    chip.appendChild(el('span', '', 'Списывать'));
     var x = el('button', 'btn-g btn-sm', '✕');
     x.type = 'button';
     x.style.padding = '1px 6px';
@@ -6410,9 +6604,11 @@ function submitManualVisits() {
     showToast('Пропущены уже отмеченные: ' + alreadyMarkedNames.join(', '), false);
   }
 
+  var noDeductList = freshPhones.filter(function(ph) { return !!manualNoDeductPhones[ph]; });
   api({
     action: 'admin_manual_visit',
     phones: freshPhones.join(','),
+    noDeductPhones: noDeductList.join(','),
     classId: info.classId,
     date: info.date,
     day: info.day || getRuDayShort(info.date),
@@ -6423,6 +6619,7 @@ function submitManualVisits() {
   }, function(res) {
 
     manualSelectedPhones = [];
+    manualNoDeductPhones = {};
     renderManualPickedChips();
     var sInp = document.getElementById('admManualSearch');
     if (sInp) sInp.value = '';
@@ -6588,9 +6785,19 @@ function renderAdmin() {
           allChk.checked = rowChecks.every(function(pair) { return pair.chk.checked; });
         };
         uRow.appendChild(chk);
-        uRow.appendChild(makeClientLink(v.clientName, v.phone));
+        var linkNode = makeClientLink(v.clientName, v.phone);
+        linkNode.style.flex = '1';
+        uRow.appendChild(linkNode);
+        var dedLbl = el('label', 'row');
+        dedLbl.style.cssText = 'flex:0 0 auto;margin:0;gap:5px;cursor:pointer;font-size:12.5px;color:var(--m);';
+        var dedChk = document.createElement('input');
+        dedChk.type = 'checkbox';
+        dedChk.checked = true;
+        dedLbl.appendChild(dedChk);
+        dedLbl.appendChild(el('span', '', 'Списывать'));
+        uRow.appendChild(dedLbl);
         c.appendChild(uRow);
-        rowChecks.push({ visit: v, chk: chk });
+        rowChecks.push({ visit: v, chk: chk, dedChk: dedChk });
       });
 
       allChk.onchange = function() {
@@ -6661,13 +6868,16 @@ function renderAdmin() {
           showToast('Пропущены уже отмеченные: ' + skipped.join(', '), false);
         }
         runSequentialRequests(fresh, function(v) {
+          var matchedPair = rowChecks.find(function(pr) { return String(pr.visit.visitId) === String(v.visitId); });
+          var shouldDeduct = matchedPair && matchedPair.dedChk ? matchedPair.dedChk.checked : true;
           return {
             action: 'confirm_visit',
             visitId: v.visitId,
             classId: v.classId,
             phone: v.phone,
             date: v.date,
-            day: v.day || getRuDayShort(v.date)
+            day: v.day || getRuDayShort(v.date),
+            deduct: shouldDeduct ? '1' : '0'
           };
         }, function(cnt) {
           showToast('Посещение подтверждено (' + cnt + ' чел.)!');
